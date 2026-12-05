@@ -37,6 +37,7 @@
 - [x] Export single course bundle (one .md) + whole-course `found_videos.txt` list
 - [x] Auto-start the crawl when a course page is opened (`auto.crawl_on_course_open`, `skip_if_fresh_hours`)
 - [x] Build the bundle automatically when the crawl finishes (no extra clicks)
+- [x] Inline PDF text extraction during the crawl (pdf.js vendored, up to 40 pages/file, 20 MB cap); briefs and slide PDFs land in the bundle, not just as links
 
 ## Phase 3b: Transcripts
 - [x] Native messaging host (`tools/transcriber/host.py`, `host.cmd`, `install.ps1`, `selftest.py`) using the owner's yt-dlp + Whisper pipeline

@@ -55,6 +55,44 @@ function run(h, overrides) {
   }, overrides || {}));
 }
 
+test("PDF resources get inline text when extraction succeeds", async () => {
+  const h = harness();
+  await run(h, {
+    fetchDoc: async (url) => {
+      if (url.includes("resource/view.php")) {
+        return {
+          contentType: "application/pdf",
+          url: "https://elearning.htu.edu.jo/pluginfile.php/9/mod_resource/content/1/Brief.pdf",
+          bytes: new Uint8Array([1, 2, 3]).buffer,
+          status: 200,
+        };
+      }
+      return sampleFetcher(h.w)(url);
+    },
+    extractPdf: async () => ({ markdown: "Tasks: 1. Design  2. Implement", pages: 2, pageCount: 4, truncated: false }),
+  });
+  const pdf = h.pages.find((p) => p.type === "resource");
+  assert.match(pdf.markdown, /PDF text \(2\/4 pages\)/);
+  assert.match(pdf.markdown, /Tasks: 1\. Design/);
+  assert.match(pdf.attachments[0].url, /pluginfile\.php/);
+});
+
+test("PDF extraction failure falls back to a link note instead of aborting the crawl", async () => {
+  const h = harness();
+  await run(h, {
+    fetchDoc: async (url) => {
+      if (url.includes("resource/view.php")) {
+        return { contentType: "application/pdf", url: "https://elearning.htu.edu.jo/x.pdf", bytes: new Uint8Array([9]).buffer, status: 200 };
+      }
+      return sampleFetcher(h.w)(url);
+    },
+    extractPdf: async () => { throw new Error("bad xref"); },
+  });
+  const pdf = h.pages.find((p) => p.type === "resource");
+  assert.match(pdf.markdown, /extraction failed: bad xref/);
+  assert.equal(h.pages.length, 5);
+});
+
 test("crawl walks the course state, skipping modules not in config", async () => {
   const h = harness();
   const result = await run(h);

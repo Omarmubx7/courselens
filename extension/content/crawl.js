@@ -61,6 +61,33 @@
         const res = await fetchDoc(url);
         if (/text\/html/i.test(res.contentType || "") && res.html) {
           page = extractFrom(parseDoc(res.html), cfg, url, htmlToMd, { baseUrl: res.url || url });
+        } else if (res.bytes || res.tooBig) {
+          let body = res.tooBig
+            ? "> PDF larger than 20 MB — open the link instead."
+            : "> PDF text could not be extracted; open the link.";
+          if (res.bytes) {
+            try {
+              const extract = opts.extractPdf || (globalThis.HTPdf && HTPdf.extractPdf);
+              const ex = extract ? await extract(res.bytes) : null;
+              if (ex && ex.markdown) {
+                body = "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + "):\n\n" + ex.markdown;
+              }
+            } catch (e) {
+              body = "> PDF text extraction failed: " + ((e && e.message) || e) + " — open the link instead.";
+            }
+          }
+          page = {
+            type: "resource",
+            title: cm.name || url.split("/").pop(),
+            course: homePage.course || "",
+            section: "",
+            source_url: res.url || url,
+            captured_at: new Date().toISOString(),
+            markdown: body,
+            videos: [],
+            attachments: [{ name: cm.name || "file", url: res.url || url }],
+            deadlines: [],
+          };
         } else {
           page = {
             type: "resource",
@@ -104,6 +131,13 @@
     if (res.redirected && /\/login\//.test(res.url)) throw new Error("Session expired while fetching " + url);
     const contentType = res.headers.get("content-type") || "";
     if (!res.ok) throw new Error("HTTP " + res.status + " loading " + url);
+    const isPdf = /application\/pdf/i.test(contentType) || /\.pdf(\?|#|$)/i.test(url);
+    if (isPdf) {
+      const len = Number(res.headers.get("content-length") || 0);
+      if (len && len > 20 * 1024 * 1024) return { contentType, url: res.url, status: res.status, tooBig: true };
+      const bytes = await res.arrayBuffer();
+      return { contentType, url: res.url, bytes, status: res.status };
+    }
     if (!/text\/html/i.test(contentType)) return { contentType, url: res.url, html: "", status: res.status };
     return { contentType, url: res.url, html: await res.text(), status: res.status };
   }

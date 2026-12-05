@@ -1,0 +1,11 @@
+HTU Bridge bundles these third-party components:
+
+pdf.js (pdfjs-dist) — https://github.com/mozilla/pdf.js — Apache License 2.0.
+  Vendored at extension/vendor/pdfjs/ (pdf.min.js, pdf.worker.min.js, standard_fonts/).
+
+openai-whisper (transcriber, optional local install) — MIT — https://github.com/openai/whisper
+yt-dlp (transcriber, optional local install) — Unlicense — https://github.com/yt-dlp/yt-dlp
+ffmpeg (required by the transcriber) — LGPL/GPL family — https://ffmpeg.org
+
+HTU Bridge itself is not affiliated with HTU, Moodle, Pearson or Vimeo.
+All trademarks belong to their respective owners.

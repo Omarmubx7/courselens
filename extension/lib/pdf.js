@@ -1,0 +1,59 @@
+// PDF text extraction: content scripts get bytes from same-origin pluginfile.php URLs.
+// pdfjs (vendor/pdfjs/pdf.min.js, loaded as a content script) does the parsing.
+// The worker may be blocked in the isolated world; pdf.js falls back to its
+// built-in fake worker, so extraction still works (just on this thread).
+(function () {
+  const DEFAULTS = { maxPages: 40, maxChars: 60000, maxFileBytes: 20 * 1024 * 1024 };
+
+  // Pure: shape extracted page texts into a markdown body with caps. Exported for tests.
+  function pdfMarkdown(pageTexts, opts) {
+    const maxChars = (opts && opts.maxChars) || DEFAULTS.maxChars;
+    const out = [];
+    let chars = 0, pages = 0, truncated = false;
+    for (let i = 0; i < (pageTexts || []).length; i++) {
+      const t = String(pageTexts[i] || "").replace(/\s+/g, " ").trim();
+      if (!t) continue;
+      if (chars + t.length > maxChars) {
+        const room = Math.max(0, maxChars - chars);
+        if (room > 200) { out.push(t.slice(0, room)); chars += room; }
+        truncated = true;
+        pages++;
+        break;
+      }
+      out.push(t);
+      chars += t.length;
+      pages++;
+    }
+    return { markdown: out.join("\n\n"), pages, truncated };
+  }
+
+  async function extractPdf(bytes, opts) {
+    const o = Object.assign({}, DEFAULTS, opts || {});
+    const lib = globalThis.pdfjsLib;
+    if (!lib) throw new Error("pdf.js is not loaded");
+    if (!bytes || bytes.byteLength === 0) throw new Error("empty PDF payload");
+    if (bytes.byteLength > o.maxFileBytes) throw new Error("PDF too large (> " + Math.round(o.maxFileBytes / 1048576) + " MB)");
+    const getURL = (p) => { try { return chrome.runtime.getURL(p); } catch (e) { return p; } };
+    try {
+      lib.GlobalWorkerOptions.workerSrc = getURL("vendor/pdfjs/pdf.worker.min.js");
+    } catch (e) { /* worker optional; fake worker will be used */ }
+    const doc = await lib.getDocument({
+      data: bytes,
+      isEvalSupported: false,
+      useSystemFonts: true,
+      standardFontDataUrl: getURL("vendor/pdfjs/standard_fonts/"),
+    }).promise;
+    const pageTexts = [];
+    const pages = Math.min(doc.numPages, o.maxPages);
+    for (let i = 1; i <= pages; i++) {
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      pageTexts.push(content.items.map((it) => it.str).join(" "));
+    }
+    const base = pdfMarkdown(pageTexts, o);
+    return { markdown: base.markdown, pages: base.pages, pageCount: doc.numPages, truncated: base.truncated || doc.numPages > o.maxPages };
+  }
+
+  globalThis.HTPdf = { extractPdf, pdfMarkdown };
+  if (typeof module !== "undefined" && module.exports) module.exports = { pdfMarkdown };
+})();
