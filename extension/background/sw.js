@@ -230,6 +230,7 @@ async function transcribeCourse(crawl) {
         await save(crawl);
       } catch (e) {
         if (transcribeCancelled) break;
+        console.error("transcribe failed for video " + video.id + ":", e);
         crawl.transcribeError = (e && e.message) || "transcription failed";
         break; // helper missing or broken: keep going with links, do not stall the course
       }

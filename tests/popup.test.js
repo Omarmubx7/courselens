@@ -66,7 +66,7 @@ function popup(opts) {
       onChanged: { addListener: (fn) => storageListeners.push(fn) },
     },
   };
-  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/bundle.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };
@@ -219,5 +219,7 @@ test("unchecking every video blocks the transcripts export", async () => {
 test("transcriber problems are surfaced in the popup", async () => {
   const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
   await tick(p.w);
-  assert.match(p.text("crawlbar"), /Transcripts: Specified native messaging host not found\./);
+  assert.match(p.text("crawlbar"), /Transcripts: Transcript helper not installed/);
+  assert.match(p.text("crawlbar"), /install\.ps1/);
+  assert.match(p.w.document.getElementById("crawlbar").title, /native messaging host not found/i);
 });

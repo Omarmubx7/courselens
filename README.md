@@ -40,6 +40,20 @@ Model is `small` by default; set `HTU_WHISPER_MODEL=base` (faster) or `medium` (
 environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out
 in Arabic; `medium` is noticeably better for Arabic if you can wait.
 
+## If something fails
+Every error says what broke and how to fix it; hovering the status line or progress line shows the raw message for bug reports.
+
+| You see | Fix |
+|---|---|
+| Transcript helper not installed | `powershell -ExecutionPolicy Bypass -File tools\transcriber\install.ps1 -ExtensionId <extension-id>`, then reload the extension |
+| Transcript helper is broken | `python tools\transcriber\selftest.py ping`; if that fails, `pip install -U yt-dlp openai-whisper` and check `ffmpeg` is on PATH |
+| Session expired / HTTP 401/403 | Sign in at elearning.htu.edu.jo again, open the course, press Re-crawl |
+| Page not found (404) | The activity is hidden or moved — tell your lecturer the link is broken |
+| HTTP 5xx | eLearning is down — wait and press Resume; persistent = HTU IT |
+| Cannot reach elearning.htu.edu.jo | Check connection/VPN; confirm the site opens in a normal tab |
+| Storage full | Browser storage is full (crawls + transcripts share ~10 MB): clear this extension's site data at `chrome://extensions` |
+| No speech was detected | Nothing to transcribe for that video; its link stays in the bundle |
+
 ## Tests
 `npm install` then `npm test` (Node + jsdom against the sanitized pages in `samples/`).
 

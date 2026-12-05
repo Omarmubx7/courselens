@@ -29,9 +29,12 @@
     const homeUrl = BASE + "/course/view.php?id=" + courseId;
 
     const home = await fetchDoc(homeUrl);
-    if (!home.html) throw new Error("Course page returned no HTML (session expired?)");
+    if (!home.html) {
+      throw new Error("Session expired while loading the course page (HTTP " + (home.status || "?") +
+        ", no HTML — sign in again at elearning.htu.edu.jo)");
+    }
     const sesskey = readSesskey(home.html);
-    if (!sesskey) throw new Error("sesskey not found on the course page (session expired?)");
+    if (!sesskey) throw new Error("sesskey not found on the course page — the session expired; sign in and reopen the course");
 
     const cms = await postJson(cfg, courseId, sesskey);
     const state = Array.isArray(cms) ? cms : (cms && cms.cm) || [];
@@ -80,7 +83,7 @@
           section: "",
           source_url: url,
           captured_at: new Date().toISOString(),
-          markdown: "> Could not fetch this page: " + (e && e.message ? e.message : e),
+          markdown: "> Could not fetch this page: " + (e && e.message ? e.message : e) + "\n> Open the link in the browser to check access or availability.",
           videos: [], attachments: [], deadlines: [],
         };
       }
@@ -92,11 +95,17 @@
 
   // Browser adapters -------------------------------------------------------
   async function defaultFetchDoc(url) {
-    const res = await fetch(url, { credentials: "same-origin" });
-    if (res.redirected && /\/login\//.test(res.url)) throw new Error("Session expired");
+    let res;
+    try {
+      res = await fetch(url, { credentials: "same-origin" });
+    } catch (e) {
+      throw new Error("Cannot reach elearning.htu.edu.jo — " + ((e && e.message) || e));
+    }
+    if (res.redirected && /\/login\//.test(res.url)) throw new Error("Session expired while fetching " + url);
     const contentType = res.headers.get("content-type") || "";
-    if (!/text\/html/i.test(contentType)) return { contentType, url: res.url, html: "" };
-    return { contentType, url: res.url, html: await res.text() };
+    if (!res.ok) throw new Error("HTTP " + res.status + " loading " + url);
+    if (!/text\/html/i.test(contentType)) return { contentType, url: res.url, html: "", status: res.status };
+    return { contentType, url: res.url, html: await res.text(), status: res.status };
   }
 
   async function defaultPostJson(cfg, courseId, sesskey) {
@@ -108,10 +117,10 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify([{ index: 0, methodname: method, args: { courseid: Number(courseId) } }]),
     });
-    if (!res.ok) throw new Error("course state request failed: HTTP " + res.status);
+    if (!res.ok) throw new Error("HTTP " + res.status + " listing the course activities (session expired?)");
     const json = await res.json();
     const first = Array.isArray(json) ? json[0] : null;
-    if (first && first.error) throw new Error("course state error: " + (first.exception && first.exception.message ? first.exception.message : "unknown"));
+    if (first && first.error) throw new Error("Course index request failed: " + (first.exception && first.exception.message ? first.exception.message : "unknown Moodle error") + " — sign in again and reopen the course");
     const data = first ? first.data : null;
     return typeof data === "string" ? JSON.parse(data) : data;
   }
