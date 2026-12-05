@@ -7,6 +7,8 @@ tools/transcripts/audio/
 tools/transcripts/transcripts/
 tools/transcripts/found_videos.txt
 tools/transcripts/all_transcripts.txt
+tools/transcriber/cache/
+tools/transcriber/com.htu.bridge.transcriber.json
 
 # Node
 node_modules/
@@ -15,3 +17,4 @@ npm-debug.log*
 # OS / editor
 .DS_Store
 Thumbs.db
+.vscode/

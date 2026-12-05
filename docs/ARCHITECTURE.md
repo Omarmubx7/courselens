@@ -7,13 +7,13 @@
  |    ^ DOM                                                    |
  |  Content script (extract.js + html2md.js + crawl.js)        |
  |    ^ messages                                               |
- |  Popup / Options  <->  Service worker (crawl state, cache)  |
- |                          |                                  |
- |        chrome.storage.local / sync (local only)             |
- +--------------------------|----------------------------------+
-        copy / download .md |        native messaging (phase 4)
-                            v                    v
-                 Student's AI (paste)     Local MCP server -> Claude Desktop / Code / OpenCode
+ |  Popup / Options  <->  Service worker (crawl + transcripts) |
+ |                          |                |                 |
+ |        chrome.storage.local / sync        | native messaging|
+ +--------------------------|----------------|-----------------+
+        copy / download .md |                v
+                            v        Local transcriber (yt-dlp + Whisper)
+                 Student's AI (paste) -> transcripts cached on disk, returned in-session
  Remote (phase 5, data only): updates/config.json  (selectors + pack versions)
 ```
 
@@ -21,9 +21,10 @@
 - **Content script:** runs on eLearning pages. Picks the main content container using selector config, strips chrome (nav, scripts), converts to Markdown, returns it with metadata.
 - **html2md:** small DOM-to-Markdown converter (headings, lists, links, tables, code, images as links).
 - **crawl.js (content script, course pages):** same-origin `fetch` of every activity in `core_courseformat_get_state`, one at a time with `config.crawl.delay_ms` (>=1500 ms), user-initiated and cancellable. Runs in the page, so the student's session is used and nothing is read from cookies.
-- **Service worker:** persists crawl state per course in `chrome.storage.local` (`crawl:<courseId>`), serializes writes, serves the popup. Fetching never happens here.
-- **bundle.js:** turns a stored crawl into one Markdown bundle (front-matter, contents, page sections) and a whole-course `found_videos.txt` list.
-- **Popup:** Copy for AI, Download .md, Video list (.txt), Crawl course (progress/cancel/resume), Course bundle (.md).
+- **Service worker:** persists crawl state per course in `chrome.storage.local` (`crawl:<courseId>`), serializes writes, serves the popup, runs the transcript pass. Fetching course pages never happens here.
+- **bundle.js:** turns a stored crawl into one Markdown bundle (front-matter, contents, page sections, transcripts) and a whole-course `found_videos.txt` list.
+- **Native transcriber (`tools/transcriber/`):** Python native-messaging host (`host.cmd` + `host.py`) launched by Chrome. Per video: tries Vimeo captions, else downloads audio and runs local Whisper. Caches text in `tools/transcriber/cache/`. `nativeMessaging` permission only; installed once with `install.ps1`.
+- **Popup:** Copy for AI, Download .md, Video list (.txt), Crawl course (progress/cancel/resume), Course bundle (.md), transcript progress/cancel.
 - **Options:** student profile (major, courses, language) in `chrome.storage.sync`.
 - **Context packs (`extension/packs/`):** `htu-core.md`, `pearson-criteria.md`, `courses/<code>.md`. Composed into the export header.
 - **MCP server (phase 4):** Node/TypeScript, talks to the extension via Chrome native messaging (safer than an open localhost port). Tools: `list_courses`, `get_page`, `get_assignment_criteria`, `search_course`.
@@ -52,6 +53,7 @@ course_id: <id>
 source_url: <course home url>
 captured_at: <ISO time>
 pages: <n>
+transcripts: <n>
 ---
 <!-- CONTEXT PACK -->
 ## Contents
@@ -61,6 +63,10 @@ pages: <n>
 ## 1. <title>
 - Type / Section / Source / Captured
 ...markdown, deadlines, videos, attachments...
+- Video (iframe): https://player.vimeo.com/video/<id>
+#### Transcript — <title>
+_Source: vimeo-captions | whisper:small_
+...spoken text...
 ```
 
 ## Key decisions
@@ -70,12 +76,13 @@ pages: <n>
 | AI | Student's own | Zero cost, no keys |
 | Extraction | Selector config + generic fallback | Survives site changes via config |
 | Bridge | Native messaging | Safer than open localhost port |
+| Transcripts | Local host: captions then Whisper | Vimeo has no captions here; no cloud cost or upload |
 | Updates | JSON data only | No remote code (store policy) |
 | Build | Plain JS first, TS/Vite later | Fast to load and test |
 
 ## Open items
-- eLearning platform (Moodle?) and exact domain: fill `host_permissions` and selectors.
-- How video transcripts are exposed (captions track, transcript endpoint, or none).
+- Capture an assignment (`mod/assign`) and a quiz page to tune those extractors.
+- Storage quota if a course grows past the ~10 MB `chrome.storage.local` limit.
 
 ## Moodle specifics (confirmed)
 - Platform: Moodle, `https://elearning.htu.edu.jo`. Course discovery via `core_courseformat_get_state` (needs `sesskey` parsed from the course page HTML).
@@ -84,8 +91,11 @@ pages: <n>
 
 ## Video / transcript pipeline
 ```
-Extension (in-session)  --finds-->  video links (+ captions if exposed)  --export-->  found_videos.txt / bundle
-Local tool (tools/transcripts/transcribe.py): yt-dlp captions -> Whisper fallback -> transcripts/*.txt
-(Phase 4) MCP server can serve transcripts to the student's AI
+Crawl (in-session)  ->  video links  ->  native host (Chrome stdio)
+                                        -> Vimeo captions?  yes -> VTT -> text
+                                        -> no  -> download audio -> Whisper -> text
+                                        -> cache (tools/transcriber/cache/)
+Bundle = pages + transcripts (one .md for the AI)
+found_videos.txt stays valid input for tools/transcripts/transcribe.py
 ```
 `extract.py` is the reference implementation for the phase 3 crawler (port to in-browser fetch, no cookie handling).

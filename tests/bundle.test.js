@@ -75,3 +75,22 @@ test("course video list dedupes urls and skips empty pages", () => {
 test("stats count pages, videos, attachments and deadlines", () => {
   assert.deepEqual(bundleStats(CRAWL.pages), { pages: 2, videos: 1, attachments: 1, deadlines: 1 });
 });
+
+test("transcripts are embedded under their video and counted in front-matter", () => {
+  const transcripts = {
+    1098115072: { text: "We start with the OSI model.", source: "whisper:small" },
+  };
+  const md = bundleMarkdown(CRAWL, { transcripts });
+  assert.match(md, /^transcripts: 1$/m);
+  assert.match(md, /#### Transcript — Key Concepts in Networking/);
+  assert.match(md, /_Source: whisper:small_/);
+  assert.match(md, /We start with the OSI model\./);
+  assert.ok(md.indexOf("We start with the OSI model.") < md.indexOf("## 2. Assignment Brief"));
+});
+
+test("a video without a transcript section falls back to the link only", () => {
+  const md = bundleMarkdown(CRAWL, { transcripts: {} });
+  assert.doesNotMatch(md, /#### Transcript/);
+  assert.doesNotMatch(md, /^transcripts:/m);
+  assert.match(md, /- Video \(iframe\): https:\/\/player\.vimeo\.com\/video\/1098115072/);
+});

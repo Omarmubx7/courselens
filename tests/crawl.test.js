@@ -117,3 +117,22 @@ test("crawl fails clearly when the course page has no sesskey", async () => {
     /sesskey/
   );
 });
+
+test("auto-start only crawls when configured, idle and not recently captured", () => {
+  const h = harness();
+  const auto = { crawl_on_course_open: true, skip_if_fresh_hours: 24 };
+  const now = Date.parse("2026-12-05T12:00:00.000Z");
+  assert.equal(h.w.HTUBridge.shouldAutoStart(null, auto, now), true);
+  assert.equal(h.w.HTUBridge.shouldAutoStart(null, { crawl_on_course_open: false }, now), false);
+  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "running" }, auto, now), false);
+  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "cancelled", pages: [{}] }, auto, now), false);
+  assert.equal(
+    h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: new Date(now - 3600e3).toISOString() }, auto, now),
+    false
+  );
+  assert.equal(
+    h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: new Date(now - 25 * 3600e3).toISOString() }, auto, now),
+    true
+  );
+  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done" }, auto, now), true);
+});

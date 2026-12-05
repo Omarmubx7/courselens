@@ -15,9 +15,7 @@ async function packText() {
   const base = await Promise.all(["packs/htu-core.md", "packs/pearson-criteria.md"].map(loadPack));
   const codes = (profile.courses || "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
   const course = await Promise.all(codes.map((c) => loadPack("packs/courses/" + c + ".md")));
-  return base.join("\n\n") + "\n\n" + course.join("\n\n") +
-    "\n\n## Student profile\n- Major: " + (profile.major || "n/a") + "\n- Courses: " + (profile.courses || "n/a") +
-    "\n- Language: " + (profile.language || "English");
+  return HTBundle.packMarkdown(base.concat(course), profile);
 }
 
 async function build(page, withPack) {
@@ -105,18 +103,48 @@ $("vid").onclick = async () => {
 };
 
 // --- Course crawl ---------------------------------------------------------
-const current = { tab: null, courseId: "", crawl: null };
+const current = { tab: null, courseId: "", crawl: null, bundle: null };
+
+function humanSize(n) {
+  if (!n) return "0 KB";
+  return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+}
+
+async function storedBundle(courseId) {
+  const key = "bundle:" + courseId;
+  const data = await chrome.storage.local.get(key);
+  return data[key] || null;
+}
+
+// Transcript text cached by the service worker, keyed by video id.
+async function cachedTranscripts(crawl) {
+  const videos = HTTranscripts.collect(crawl.pages || []);
+  if (!videos.length) return {};
+  const data = await chrome.storage.local.get(videos.map((v) => "tx:" + v.id));
+  const out = {};
+  videos.forEach((v) => { const rec = data["tx:" + v.id]; if (rec && rec.text) out[v.id] = rec; });
+  return out;
+}
 
 function crawlStatusText() {
   const c = current.crawl;
   if (!c) return "Not crawled yet.";
   if (c.status === "running") return "Crawling " + c.done + "/" + (c.total || "?") + (c.current ? " — " + c.current : "");
+  if (c.status === "transcribing") {
+    const tr = c.tr || {};
+    return "Transcribing " + (tr.done || 0) + "/" + (tr.total || "?") + (tr.current ? " — " + tr.current : "") +
+      ". Runs locally; you can close this popup.";
+  }
   if (c.status === "error") return "Stopped: " + (c.error || "unknown error");
   const stats = HTBundle.bundleStats(c.pages);
   const label = c.status === "done" ? "Crawled" : "Partial";
   const n = (v, word) => v + " " + word + (v === 1 ? "" : "s");
+  const ready = current.bundle ? " Bundle ready (" + humanSize(current.bundle.size || (current.bundle.markdown || "").length) + ")." : "";
+  const tx = c.transcriptCount ? " " + n(c.transcriptCount, "transcript") + "." : "";
+  const problem = c.transcribeError ? " Transcripts: " + c.transcribeError : "";
+  const note = c.transcribeNote ? " " + c.transcribeNote : "";
   return label + ": " + n(stats.pages, "page") + ", " + n(stats.videos, "video") + ", " +
-    n(stats.deadlines, "deadline") + ", " + n(stats.attachments, "file") + ".";
+    n(stats.deadlines, "deadline") + ", " + n(stats.attachments, "file") + "." + tx + ready + problem + note;
 }
 
 function renderCrawl() {
@@ -127,6 +155,7 @@ function renderCrawl() {
   const c = current.crawl;
   $("crawl").textContent = !c ? "Crawl course"
     : c.status === "running" ? "Cancel crawl"
+    : c.status === "transcribing" ? "Cancel transcript"
     : c.status === "done" ? "Re-crawl course"
     : c.status === "error" ? "Retry crawl"
     : "Resume crawl";
@@ -140,15 +169,35 @@ async function refreshCourse() {
   const m = COURSE_RE.exec(current.tab.url || "");
   current.courseId = m ? m[1] : "";
   current.crawl = current.courseId ? await chrome.runtime.sendMessage({ action: "crawlGet", courseId: current.courseId }) : null;
+  current.bundle = current.courseId ? await storedBundle(current.courseId) : null;
   renderCrawl();
+
+  // A service worker that was recycled mid-transcription leaves the state at
+  // "transcribing" with no job behind it; finish the bundle from cached text.
+  const c = current.crawl;
+  if (c && c.status === "transcribing") {
+    const age = Date.now() - (Date.parse(c.updatedAt || "") || 0);
+    if (age > 20 * 60 * 1000) {
+      const rebuilt = await chrome.runtime.sendMessage({ action: "bundleRebuild", courseId: current.courseId });
+      if (rebuilt && rebuilt.status) current.crawl = rebuilt;
+      current.bundle = await storedBundle(current.courseId);
+      renderCrawl();
+    }
+  }
 }
 
 $("crawl").onclick = async () => {
   const { tab, courseId, crawl } = current;
   if (!courseId) return;
   if (crawl && crawl.status === "running") {
-    await chrome.tabs.sendMessage(tab.id, { action: "crawlCancel" }).catch(() => {});
+    await chrome.tabs.sendMessage(tab.id, { action: "crawlCancel", courseId }).catch(() => {});
     return status("Cancelling…");
+  }
+  if (crawl && crawl.status === "transcribing") {
+    current.crawl = await chrome.runtime.sendMessage({ action: "transcribeCancel", courseId });
+    current.bundle = await storedBundle(courseId);
+    renderCrawl();
+    return status("Transcript stopped. Bundle keeps what was captured.");
   }
   const partial = crawl && (crawl.status === "cancelled" || crawl.status === "error") && (crawl.pages || []).length > 0;
   const resume = !!partial;
@@ -164,18 +213,30 @@ $("bundle").onclick = async () => {
   const c = current.crawl;
   if (!c || !(c.pages || []).length) return status("Crawl the course first.");
   try {
-    const pack = $("pack").checked ? await packText() : "";
-    const md = HTBundle.bundleMarkdown(c, { pack });
+    // The service worker builds the bundle when the crawl (and transcript pass)
+    // finishes. Reuse it only when the pack setting matches; otherwise rebuild.
+    const withPack = $("pack").checked;
+    const stored = await storedBundle(current.courseId);
+    let md;
+    if (withPack && stored && stored.markdown) {
+      md = stored.markdown;
+    } else {
+      const pack = withPack ? await packText() : "";
+      md = HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c) });
+    }
     download(md, slug(c.courseTitle) + "-bundle.md", "text/markdown");
-    status("Bundle: " + c.pages.length + " pages, " + md.length + " chars");
+    const tx = (c.transcriptCount || (stored && stored.transcripts) || 0);
+    status("Bundle: " + c.pages.length + " pages, " + tx + " transcripts, " + md.length + " chars");
   } catch (e) { status("Error: " + e.message); }
 };
 
-// Live progress: the service worker rewrites the crawl key as pages arrive.
+// Live progress: the service worker rewrites the crawl key as pages/transcripts arrive.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || !current.courseId) return;
   const key = "crawl:" + current.courseId;
+  const bkey = "bundle:" + current.courseId;
   if (changes[key]) { current.crawl = changes[key].newValue; renderCrawl(); }
+  if (changes[bkey]) { current.bundle = changes[bkey].newValue; renderCrawl(); }
 });
 
 $("opt").onclick = () => chrome.runtime.openOptionsPage();

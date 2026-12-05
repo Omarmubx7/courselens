@@ -19,13 +19,15 @@
 - [x] Extractor collects video links on each page and adds them to the export
 - [x] Verify against samples that Vimeo embeds are detected; tune `video_pattern`
 - [x] Export a `found_videos.txt`-compatible list (`name | tag | url`) so `tools/transcripts/transcribe.py` works unchanged (popup: "Video list (.txt)")
-- [ ] Investigate fetching Vimeo captions in-browser (text tracks) as a no-install alternative to yt-dlp
+- [x] Investigate Vimeo captions: player config exposes no `text_tracks` for HTU lectures, and `player.vimeo.com` sends no CORS headers, so in-browser caption fetch is not viable
+- [x] Real transcripts instead of links: local native host (yt-dlp captions -> Whisper), cached, embedded in the bundle
 
 ## Phase 2: Context pack
 - [ ] Fill `packs/htu-core.md` with real HTU specifics ([VERIFY] items)
 - [ ] Fill `packs/pearson-criteria.md` from official spec / the owner's briefs
 - [ ] Add per-course pack (BPS first)
-- [ ] Options page: major, courses, language; included in export
+- [x] Options page: major, courses, language; included in export
+- [x] Auto-fill profile from the opened course (code + language; never overwrites manual fields)
 - [ ] Assignment mode: map brief to Pass/Merit/Distinction checklist in the export
 
 ## Phase 3: Course crawl
@@ -33,9 +35,18 @@
 - [x] Service worker crawl queue (concurrency 1, >=1.5 s delay, progress UI, cancel) — the crawl itself runs in the course-page content script (same session), the service worker persists state and serves the popup
 - [x] Cache in `chrome.storage.local` (no IndexedDB dependency); resume after closing the popup or reloading the course page
 - [x] Export single course bundle (one .md) + whole-course `found_videos.txt` list
+- [x] Auto-start the crawl when a course page is opened (`auto.crawl_on_course_open`, `skip_if_fresh_hours`)
+- [x] Build the bundle automatically when the crawl finishes (no extra clicks)
+
+## Phase 3b: Transcripts
+- [x] Native messaging host (`tools/transcriber/host.py`, `host.cmd`, `install.ps1`, `selftest.py`) using the owner's yt-dlp + Whisper pipeline
+- [x] Service worker transcript pass after the crawl: one video at a time, progress, cancel, failure-tolerant
+- [x] Transcript cache (`tx:<videoId>`) shared across courses/re-crawls; `tools/transcriber/cache/` on disk for the helper
+- [x] Embed transcripts in the bundle (`#### Transcript — …`, `transcripts:` front-matter), links stay when text is unavailable
+- [x] Popup shows transcript progress and a cancel control; stale states rebuilt from cache
 
 ## Phase 4: MCP bridge
-- [ ] Native messaging host (install script for Win/Mac/Linux)
+- [ ] Native messaging host (install script for Win/Mac/Linux) — the transcript helper already proves the channel; the MCP host will reuse `install.ps1`
 - [ ] MCP server with tools: list_courses, get_page, get_assignment_criteria, search_course
 - [ ] Pairing/approval prompt in extension; read-only by default
 - [ ] Docs: connect to Claude Desktop, Claude Code, OpenCode

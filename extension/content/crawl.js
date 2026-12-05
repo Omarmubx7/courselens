@@ -121,40 +121,115 @@
   const notify = (msg) => chrome.runtime.sendMessage(msg).catch(() => {});
   const reply = (send, msg) => { try { send(msg); } catch (e) { /* popup closed */ } };
 
-  chrome.runtime.onMessage.addListener((msg, _s, send) => {
-    if (!msg) return;
-    if (msg.action === "crawlCancel") { cancelled = true; send({ ok: true }); return; }
-    if (msg.action !== "crawlStart") return;
-    if (crawling) { reply(send, { ok: false, error: "A crawl is already running" }); return; }
-    const courseId = msg.courseId || courseIdFrom(location.href);
-    if (!courseId) { reply(send, { ok: false, error: "Not a course page" }); return; }
+  async function resolveCourseId(cfg) {
+    return courseIdFrom(location.href) || HTUBridge.courseIdFromDoc(document, cfg) || "";
+  }
+
+  async function startCrawl(msg) {
+    if (crawling) throw new Error("A crawl is already running");
+    const cfg = await HTUBridge.loadConfig();
+    const courseId = msg.courseId || (await resolveCourseId(cfg));
+    if (!courseId) throw new Error("Not a course page");
 
     crawling = true; cancelled = false;
-    (async () => {
-      try {
-        const cfg = await HTUBridge.loadConfig();
-        notify({ action: "crawlReset", courseId, resume: !!msg.resume, courseTitle: msg.courseTitle || "" });
-        const result = await crawlCourse({
-          cfg, htmlToMd: globalThis.htmlToMd, courseId,
-          fetchDoc: defaultFetchDoc, postJson: defaultPostJson,
-          extractFrom: HTUBridge.extractFrom,
-          skip: msg.skip || [],
-          shouldStop: () => cancelled,
-          onPage: (page) => notify({ action: "crawlPage", courseId, page }),
-          onProgress: (done, total, current) => notify({ action: "crawlProgress", courseId, done, total, current }),
-        });
-        notify({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
-        reply(send, { ok: true, ...result });
-      } catch (e) {
-        const error = e && e.message ? e.message : String(e);
-        notify({ action: "crawlError", courseId, error });
-        reply(send, { ok: false, error });
-      } finally {
-        crawling = false;
-      }
-    })();
+    try {
+      // Await the reset so no page write can land before it.
+      await notify({ action: "crawlReset", courseId, resume: !!msg.resume, courseTitle: msg.courseTitle || "" });
+      const result = await crawlCourse({
+        cfg, htmlToMd: globalThis.htmlToMd, courseId,
+        fetchDoc: defaultFetchDoc, postJson: defaultPostJson,
+        extractFrom: HTUBridge.extractFrom,
+        skip: msg.skip || [],
+        shouldStop: () => cancelled,
+        onPage: (page) => notify({ action: "crawlPage", courseId, page }),
+        onProgress: (done, total, current) => notify({ action: "crawlProgress", courseId, done, total, current }),
+      });
+      notify({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
+      return result;
+    } catch (e) {
+      notify({ action: "crawlError", courseId, error: e && e.message ? e.message : String(e) });
+      throw e;
+    } finally {
+      crawling = false;
+    }
+  }
+
+  chrome.runtime.onMessage.addListener((msg, _s, send) => {
+    if (!msg) return;
+    if (msg.action === "crawlCancel") {
+      cancelled = true;
+      // No crawl running in this tab means the stored state is stale (tab was
+      // reloaded or closed); clear it so the course is not stuck "running".
+      if (!crawling) notify({ action: "crawlCancel", courseId: msg.courseId || courseIdFrom(location.href) || "" });
+      send({ ok: true });
+      return;
+    }
+    if (msg.action !== "crawlStart") return;
+    startCrawl(msg)
+      .then((result) => reply(send, { ok: true, ...result }))
+      .catch((e) => reply(send, { ok: false, error: e && e.message ? e.message : String(e) }));
     return true;
   });
 
+  // --- Automation ---------------------------------------------------------
+  // Fill the student profile from the course the student opened: course codes
+  // feed pack lookup, language comes from the page.
+  async function syncProfile(cfg) {
+    const type = HTUBridge.detectType(cfg, location.href);
+    if (type === "other") return null;
+    const info = HTUBridge.courseInfo(document, cfg, type);
+    if (!info.courseCode) return null;
+
+    const { profile = {} } = await chrome.storage.sync.get("profile");
+    const codes = String(profile.courses || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const names = Object.assign({}, profile.courseNames || {});
+    let changed = false;
+    if (!codes.includes(info.courseCode)) { codes.push(info.courseCode); changed = true; }
+    if (info.courseName && names[info.courseCode] !== info.courseName) { names[info.courseCode] = info.courseName; changed = true; }
+    const language = profile.language || info.language || "English";
+    if (language !== profile.language) changed = true;
+
+    if (!changed) return profile;
+    const next = Object.assign({}, profile, { courses: codes.join(", "), courseNames: names, language });
+    await chrome.storage.sync.set({ profile: next });
+    return next;
+  }
+
+  // Never auto-resume a crawl the student cancelled, and do not re-crawl a
+  // course that was captured recently.
+  function shouldAutoStart(status, auto, now) {
+    if (!auto || !auto.crawl_on_course_open) return false;
+    if (!status) return true;
+    if (status.status !== "done") return false;
+    const hours = Number(auto.skip_if_fresh_hours || 0);
+    if (!(hours > 0)) return true;
+    const last = Date.parse(status.updatedAt || "") || 0;
+    return !last || now - last > hours * 3600 * 1000;
+  }
+
+  async function autoStart() {
+    const cfg = await HTUBridge.loadConfig();
+    await syncProfile(cfg);
+    const auto = cfg.auto || {};
+    if (!auto.crawl_on_course_open) return null;
+    if (document.visibilityState === "hidden") return null;
+    // Only a course home page starts the course crawl; activity pages only fill
+    // the profile, so browsing a lecture never re-crawls the whole course.
+    if (HTUBridge.detectType(cfg, location.href) !== "course_home") return null;
+    const courseId = await resolveCourseId(cfg);
+    if (!courseId) return null;
+    const status = await chrome.runtime.sendMessage({ action: "crawlGet", courseId }).catch(() => null);
+    if (!shouldAutoStart(status, auto, Date.now())) return null;
+    return startCrawl({ courseId, resume: false, skip: [], courseTitle: (status && status.courseTitle) || "" });
+  }
+
   HTUBridge.crawlCourse = crawlCourse;
+  HTUBridge.startCrawl = startCrawl;
+  HTUBridge.syncProfile = syncProfile;
+  HTUBridge.shouldAutoStart = shouldAutoStart;
+  HTUBridge.autoStart = autoStart;
+
+  if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) {
+    setTimeout(() => { autoStart().catch(() => {}); }, 500);
+  }
 })();

@@ -51,6 +51,29 @@
     return meta;
   }
 
+  function slug(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  // Course metadata for the auto-filled student profile (pack lookup uses courseCode).
+  function courseInfo(doc, cfg, type) {
+    const name = metaFromBreadcrumb(doc, cfg, type).course || "";
+    return {
+      courseName: name,
+      courseCode: slug(name.split("(")[0]),
+      language: (doc.documentElement && doc.documentElement.lang) || "",
+    };
+  }
+
+  // Course id from the breadcrumb link, so any page inside a course can be crawled.
+  function courseIdFromDoc(doc, cfg) {
+    const sel = (cfg.breadcrumb || DEFAULTS.breadcrumb) + " a[href*=\"course/view.php\"]";
+    const link = doc.querySelector(sel) || doc.querySelector("a[href*=\"/course/view.php?id=\"]");
+    if (!link) return "";
+    const m = /[?&]id=(\d+)/.exec(link.getAttribute("href") || "");
+    return m ? m[1] : "";
+  }
+
   function cleanTitle(raw, type) {
     let t = (raw || "").replace(/\s*\|\s*HTU eLearning\s*$/i, "").replace(/^Course:\s*/i, "").trim();
     if (type === "grades") {
@@ -154,6 +177,8 @@
       title: crumb.title || cleanTitle(doc.title, type),
       type,
       course: crumb.course || "",
+      course_id: opts.courseId || courseIdFromDoc(doc, cfg) || "",
+      course_code: slug(crumb.course || ""),
       section: crumb.section || "",
       source_url: url,
       captured_at: new Date().toISOString(),
@@ -172,7 +197,7 @@
   globalThis.HTUBridge = {
     detectType, pickContent, readBreadcrumb, metaFromBreadcrumb,
     cleanTitle, findVideos, findAttachments, findDeadlines, courseOutline, extractFrom,
-    loadConfig,
+    loadConfig, slug, courseInfo, courseIdFromDoc,
   };
 
   if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {

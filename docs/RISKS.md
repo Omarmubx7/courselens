@@ -5,7 +5,10 @@
 4. **Privacy:** no cookies, no credentials, no server-side storage of student data. Local only.
 5. **Store review:** minimal host permissions, no remote code, clear privacy policy.
 6. **Context pack accuracy:** wrong Pearson info hurts students. Source from official docs; mark [VERIFY]; add version + date to each pack.
-7. **Transcripts:** may not be accessible; have a manual-attach fallback.
-8. **Local storage quota:** crawl results live in `chrome.storage.local` (~10 MB without the `unlimitedStorage` permission, which we do not request). A very large course could hit the limit; the crawl then keeps running but pages stop being saved. Watch this on real courses before shipping; if needed, ask before adding a permission or move storage to IndexedDB.
+7. **Transcripts:** Vimeo exposes no caption tracks on these lectures; text comes from a local native host (yt-dlp + Whisper). If the helper is missing or fails, the bundle still builds with video links and the popup shows the reason.
+8. **Local storage quota:** crawl results live in `chrome.storage.local` (~10 MB without the `unlimitedStorage` permission, which we do not request). Pages + transcripts + one bundle are stored there; a very large course could hit the limit and pages would stop being saved. Watch this on real courses; if needed, ask before adding a permission or move storage to IndexedDB.
 9. **Crawl volume:** 122 activities at >=1.5 s is ~3 minutes of requests. Keep it user-initiated, cancellable, and never on a timer.
 10. **Expired session:** the crawl surfaces "session expired"/"sesskey not found" instead of silently exporting login pages.
+11. **Transcription cost:** Whisper runs on the student's CPU; ~1x realtime with `small`. 122 lectures of ~10 minutes is hours, so the transcript pass is cancellable, resumable via cache, and does not block using links. Do not move it into the cloud (cost + privacy).
+12. **Native host trust:** the helper is installed by the student, listens only on Chrome's stdio pipes, and never touches cookies. It does download from Vimeo with the eLearning Referer, same as the owner's prototype.
+13. **Service worker lifetime:** a long transcript pass depends on the open native port keeping the worker alive; if Chrome recycles it, the popup detects a stale `transcribing` state (>20 min without progress) and rebuilds the bundle from cached transcripts.

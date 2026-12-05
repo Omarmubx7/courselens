@@ -3,20 +3,44 @@
 (function () {
   const oneLine = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
 
-  function frontMatter(crawl, capturedAt) {
-    return [
+  function frontMatter(crawl, capturedAt, extra) {
+    const lines = [
       "---",
       "type: course_bundle",
       "course: " + JSON.stringify(oneLine(crawl.courseTitle || "Course " + (crawl.courseId || ""))),
       "course_id: " + String(crawl.courseId == null ? "" : crawl.courseId),
+      "course_code: " + slug(crawl.courseTitle || ""),
       "source_url: " + (crawl.homeUrl || ""),
       "captured_at: " + capturedAt,
       "pages: " + ((crawl.pages || []).length),
-      "---",
-    ].join("\n");
+    ];
+    if (extra && extra.transcripts) lines.push("transcripts: " + extra.transcripts);
+    lines.push("---");
+    return lines.join("\n");
   }
 
-  function pageSection(page, index) {
+  function slug(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  // One place that assembles the context pack text (popup and service worker both use it).
+  function packMarkdown(parts, profile) {
+    profile = profile || {};
+    const body = (parts || []).filter((t) => t && String(t).trim()).map((t) => String(t).trim()).join("\n\n");
+    const me = "## Student profile\n- Major: " + (profile.major || "n/a") +
+      "\n- Courses: " + (profile.courses || "n/a") +
+      "\n- Language: " + (profile.language || "English");
+    return (body ? body + "\n\n" : "") + me;
+  }
+
+  // Same rule as lib/transcripts.js; kept local so this file loads standalone.
+  function videoId(url) {
+    if (globalThis.HTTranscripts) return globalThis.HTTranscripts.idFromUrl(url);
+    const m = /(?:player\.)?vimeo\.com\/(?:video\/)?(\d+)/i.exec(String(url || ""));
+    return m ? m[1] : "";
+  }
+
+  function pageSection(page, index, transcripts) {
     const out = ["## " + (index + 1) + ". " + oneLine(page.title || "Untitled"), ""];
     const meta = [];
     if (page.type) meta.push("- Type: " + page.type);
@@ -32,16 +56,29 @@
     if ((page.videos || []).length) out.push("");
     (page.attachments || []).forEach((a) => out.push("- Attachment: [" + oneLine(a.name || "file") + "](" + a.url + ")"));
     if ((page.attachments || []).length) out.push("");
+
+    const used = new Set();
+    (page.videos || []).forEach((v) => {
+      const id = videoId(v && v.url);
+      const rec = id && transcripts ? transcripts[id] : null;
+      if (!rec || !rec.text || used.has(id)) return;
+      used.add(id);
+      out.push("#### Transcript — " + oneLine(page.title || "video"), "");
+      if (rec.source) out.push("_Source: " + oneLine(rec.source) + "_", "");
+      out.push(String(rec.text).trim(), "");
+    });
     return out.join("\n").trim();
   }
 
   function bundleMarkdown(crawl, opts) {
     opts = opts || {};
     const pages = (crawl && crawl.pages) || [];
+    const transcripts = opts.transcripts || {};
     const capturedAt = opts.capturedAt || new Date().toISOString();
     const title = oneLine((crawl && crawl.courseTitle) || "Course " + ((crawl && crawl.courseId) || ""));
+    const used = pages.reduce((n, p) => n + (p.videos || []).filter((v) => transcripts[videoId(v && v.url)]).length, 0);
 
-    const out = [frontMatter(crawl || {}, capturedAt), ""];
+    const out = [frontMatter(crawl || {}, capturedAt, { transcripts: used }), ""];
     if (opts.pack && opts.pack.trim()) out.push("<!-- CONTEXT PACK -->", opts.pack.trim(), "");
     out.push("# " + title, "");
     out.push("## Contents", "");
@@ -49,7 +86,7 @@
       out.push((i + 1) + ". " + oneLine(p.title || "Untitled") + (p.source_url ? " — " + p.source_url : ""));
     });
     out.push("");
-    pages.forEach((p, i) => out.push("---", "", pageSection(p, i), ""));
+    pages.forEach((p, i) => out.push("---", "", pageSection(p, i, transcripts), ""));
     return out.join("\n").replace(/\n+$/, "") + "\n";
   }
 
@@ -77,7 +114,7 @@
     return stats;
   }
 
-  const api = { bundleMarkdown, courseVideoList, bundleStats, frontMatter, pageSection };
+  const api = { bundleMarkdown, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug };
   globalThis.HTBundle = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

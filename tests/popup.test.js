@@ -39,6 +39,8 @@ function popup(opts) {
       getURL: (p) => p,
       sendMessage: async (msg) => {
         if (msg.action === "crawlGet") return o.crawl === undefined ? CRAWL : o.crawl;
+        if (msg.action === "transcribeCancel") return o.cancelReply || { ...CRAWL, status: "done", transcriptCount: 1 };
+        if (msg.action === "bundleGet") return o.bundle || null;
         return { ok: true };
       },
       openOptionsPage: () => {},
@@ -48,11 +50,17 @@ function popup(opts) {
       sendMessage: async (tabId, msg) => { channel.push(["tab", msg]); return o.tabReply || { ok: true }; },
     },
     storage: {
+      local: {
+        get: async (key) => {
+          if (o.local && key in o.local) return { [key]: o.local[key] };
+          return {};
+        },
+      },
       sync: { get: async () => ({ profile: { major: "CS", courses: "bps" } }) },
       onChanged: { addListener: (fn) => storageListeners.push(fn) },
     },
   };
-  ["extension/lib/video-list.js", "extension/lib/bundle.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/bundle.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, text: (id) => w.document.getElementById(id).textContent };
@@ -133,4 +141,48 @@ test("course video list merges videos from every crawled page", async () => {
   await tick(p.w);
   assert.deepEqual(p.download, ["found_videos.txt"]);
   assert.match(p.text("s"), /1 link\(s\)/);
+});
+
+test("transcribing state shows progress and cancels the transcript pass", async () => {
+  const crawl = { ...CRAWL, status: "transcribing", updatedAt: new Date().toISOString(), tr: { done: 1, total: 3, current: "Switches" } };
+  const sent = [];
+  const p = popup({ crawl });
+  await tick(p.w);
+  assert.equal(p.text("crawl"), "Cancel transcript");
+  assert.match(p.text("crawlbar"), /Transcribing 1\/3 — Switches/);
+  assert.equal(p.w.document.getElementById("bundle").disabled, false);
+
+  const orig = p.w.chrome.runtime.sendMessage;
+  p.w.chrome.runtime.sendMessage = async (msg) => { sent.push(msg); return orig(msg); };
+  await p.w.document.getElementById("crawl").onclick();
+  assert.ok(sent.some((m) => m.action === "transcribeCancel" && m.courseId === "8356"));
+});
+
+test("bundle download reuses the stored bundle with transcripts", async () => {
+  const stored = { courseId: "8356", builtAt: "x", transcripts: 1, size: 12, markdown: "STORED BUNDLE" };
+  const p = popup({ local: { "bundle:8356": stored } });
+  await tick(p.w);
+  await p.w.document.getElementById("bundle").onclick();
+  await tick(p.w);
+  assert.deepEqual(p.download, ["networking-fall-27-all-sections-bundle.md"]);
+  assert.match(p.text("s"), /1 transcripts/);
+});
+
+test("unchecking the context pack rebuilds instead of reusing the stored bundle", async () => {
+  const stored = { courseId: "8356", builtAt: "x", transcripts: 1, size: 12, markdown: "STORED BUNDLE" };
+  const p = popup({ local: { "bundle:8356": stored } });
+  await tick(p.w);
+  p.w.document.getElementById("pack").checked = false;
+  await p.w.document.getElementById("bundle").onclick();
+  await tick(p.w);
+  const blobArg = p.download.length;
+  assert.equal(blobArg, 1);
+  assert.doesNotMatch(p.text("s"), /STORED/);
+  assert.match(p.text("s"), /Bundle: 2 pages/);
+});
+
+test("transcriber problems are surfaced in the popup", async () => {
+  const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
+  await tick(p.w);
+  assert.match(p.text("crawlbar"), /Transcripts: Specified native messaging host not found\./);
 });

@@ -5,28 +5,69 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 // Runs background/sw.js against an in-memory chrome.storage.local.
-function harness() {
+// `opts.onNative(msg, reply)` fakes the native transcript helper: reply()
+// delivers a host message, and returning nothing means "never answers".
+function harness(opts) {
+  const o = opts || {};
   const store = {};
   const listeners = [];
+  const nativeName = [];
   const chrome = {
     runtime: {
+      getURL: (p) => p,
       onMessage: { addListener: (fn) => listeners.push(fn) },
       onInstalled: { addListener: () => {} },
+      lastError: null,
+      connectNative: (name) => {
+        nativeName.push(name);
+        const onMsg = [];
+        const onDisc = [];
+        const port = {
+          postMessage: (msg) => {
+            if (o.onNative) {
+              o.onNative(msg, (reply) => onMsg.forEach((fn) => fn(reply)), () => onDisc.forEach((fn) => fn()));
+            }
+          },
+          onMessage: { addListener: (fn) => onMsg.push(fn) },
+          onDisconnect: { addListener: (fn) => onDisc.push(fn) },
+          disconnect: () => onDisc.forEach((fn) => fn()),
+        };
+        return port;
+      },
     },
     storage: {
       local: {
-        get: async (key) => (key in store ? { [key]: store[key] } : {}),
+        get: async (keys) => {
+          const list = Array.isArray(keys) ? keys : [keys];
+          const out = {};
+          list.forEach((k) => { if (k in store) out[k] = store[k]; });
+          return out;
+        },
         set: async (obj) => { Object.assign(store, obj); },
-        remove: async (key) => { delete store[key]; },
+        remove: async (key) => {
+          (Array.isArray(key) ? key : [key]).forEach((k) => { delete store[k]; });
+        },
       },
-      sync: { get: (_k, cb) => cb && cb({}), set: () => {} },
+      sync: {
+        get: async () => ({}),
+        set: async () => {},
+      },
     },
   };
+  const sandbox = { chrome, Promise, Date, console, String, Object, Array, JSON, Math, fetch: async () => ({ ok: false }) };
+  const context = vm.createContext(sandbox);
+  // sw.js pulls in the bundle helpers the same way Chrome does.
+  sandbox.importScripts = (...rels) => {
+    rels.forEach((rel) => {
+      const code = fs.readFileSync(path.join(__dirname, "..", "extension", rel), "utf8");
+      vm.runInContext(code, context);
+    });
+  };
   const src = fs.readFileSync(path.join(__dirname, "..", "extension", "background", "sw.js"), "utf8");
-  vm.runInNewContext(src, { chrome, Promise, Date, console, String, Object, Array });
+  vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { send, store };
+  return { send, store, nativeName };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -96,4 +137,102 @@ test("messages are serialized so parallel page writes cannot interleave", async 
   await h.send({ action: "crawlProgress", courseId: "5", done: 20, total: 20 });
   const crawl = await h.send({ action: "crawlGet", courseId: "5" });
   assert.equal(crawl.pages.length, 20);
+});
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(check, ms) {
+  const limit = Date.now() + (ms || 2000);
+  while (Date.now() < limit) {
+    if (check()) return true;
+    await sleep(5);
+  }
+  throw new Error("condition not reached");
+}
+
+const videoPage = (url) => ({
+  source_url: "https://e/lecture",
+  title: "Key Concepts",
+  type: "lecture",
+  markdown: "Intro.",
+  videos: [{ tag: "iframe", url: url || "https://player.vimeo.com/video/1098115072?h=30930f4e7c" }],
+  attachments: [],
+  deadlines: [],
+});
+
+test("finished crawl asks the local host for transcripts and bundles the text", async () => {
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd !== "transcript") return;
+      assert.equal(msg.video.id, "1098115072");
+      assert.equal(msg.video.hash, "30930f4e7c");
+      reply({ type: "stage", id: msg.id, stage: "transcribe" });
+      reply({ id: msg.id, ok: true, text: "Today we cover switches and addressing.", source: "whisper:small" });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "7" });
+  await h.send({ action: "crawlPage", courseId: "7", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "7" });
+
+  await until(() => h.store["bundle:7"] && h.store["tx:1098115072"]);
+  const crawl = await h.send({ action: "crawlGet", courseId: "7" });
+  assert.equal(crawl.status, "done");
+  assert.equal(crawl.transcriptCount, 1);
+  assert.equal(h.nativeName[0], "com.htu.bridge.transcriber");
+
+  const md = h.store["bundle:7"].markdown;
+  assert.match(md, /^transcripts: 1$/m);
+  assert.match(md, /#### Transcript — Key Concepts/);
+  assert.match(md, /Today we cover switches and addressing\./);
+  assert.match(md, /_Source: whisper:small_/);
+});
+
+test("cached transcripts skip the native host entirely", async () => {
+  const h = harness();
+  h.store["tx:1098115072"] = { id: "1098115072", text: "Cached lecture text.", source: "vimeo-captions" };
+  await h.send({ action: "crawlReset", courseId: "8" });
+  await h.send({ action: "crawlPage", courseId: "8", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "8" });
+
+  await until(() => h.store["bundle:8"]);
+  assert.equal(h.nativeName.length, 0);
+  assert.match(h.store["bundle:8"].markdown, /Cached lecture text\./);
+});
+
+test("a missing helper is reported but the course bundle is still built", async () => {
+  const h = harness({
+    onNative: (msg, reply) => {
+      reply({ id: msg.id, ok: false, error: "Specified native messaging host not found." });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "9" });
+  await h.send({ action: "crawlPage", courseId: "9", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "9" });
+
+  await until(() => {
+    const c = h.store["crawl:9"];
+    return c && c.status === "done" && c.transcribeError && h.store["bundle:9"];
+  });
+  const crawl = await h.send({ action: "crawlGet", courseId: "9" });
+  assert.match(crawl.transcribeError, /native messaging host not found/);
+  assert.doesNotMatch(h.store["bundle:9"].markdown, /#### Transcript/);
+  assert.match(h.store["bundle:9"].markdown, /Key Concepts/);
+});
+
+test("cancelling the transcript pass keeps captured text and finishes the bundle", async () => {
+  let replyRef = null;
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd === "transcript") replyRef = () => reply({ id: msg.id, ok: true, text: "Late text.", source: "whisper:small" });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "10" });
+  await h.send({ action: "crawlPage", courseId: "10", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "10" });
+  await until(() => replyRef);
+
+  const crawl = await h.send({ action: "transcribeCancel", courseId: "10" });
+  assert.equal(crawl.status, "done");
+  assert.equal(crawl.transcribeNote, "Stopped by you; re-crawl to finish the rest.");
+  assert.equal(h.store["bundle:10"].transcripts, 0);
+  assert.match(h.store["bundle:10"].markdown, /Key Concepts/);
 });
