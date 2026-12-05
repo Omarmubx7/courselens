@@ -21,6 +21,16 @@ if (-not (Test-Path $hostPath)) { throw "host.cmd not found next to install.ps1"
 # Sanity check the local toolchain before registering anything.
 $python = Get-Command python -ErrorAction SilentlyContinue
 if (-not $python) { throw "Python is not on PATH. Install Python 3, then re-run." }
+$missing = @()
+foreach ($mod in @("yt_dlp", "whisper")) {
+  & python -c "import $mod" 2>$null
+  if ($LASTEXITCODE -ne 0) { $missing += $mod }
+}
+if ($missing.Count) {
+  Write-Host "Warning: missing python module(s): $($missing -join ', ')"
+  Write-Host "  python -m pip install -r tools\transcripts\requirements.txt"
+  Write-Host "  (Whisper needs ffmpeg on PATH too.)"
+}
 
 $manifest = [ordered]@{
   name            = $name
