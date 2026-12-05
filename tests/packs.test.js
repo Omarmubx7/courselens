@@ -49,10 +49,10 @@ test("course packs are addressable by the slug the extension derives from the co
   }
 });
 
-test("packs make no absolute claims without a source or a [VERIFY] marker", () => {
+test("every pack declares its sources in the header and has no unfinished placeholders", () => {
   for (const f of packFiles(packsDir)) {
     const body = fs.readFileSync(f, "utf8");
     assert.ok(!/TODO|TBD|lorem ipsum/i.test(body), "unfinished placeholder in " + f);
-    assert.ok(/\[VERIFY\]/.test(body) || f.includes("courses"), "every pack either lists unverified items or is a course map: " + f);
+    assert.match(header(f), /sources:/i, "no provenance line in " + f);
   }
 });

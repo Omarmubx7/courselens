@@ -22,6 +22,8 @@ A Chrome extension that lets HTU students give **their own AI** (Claude, ChatGPT
    Markdown file with the pack, every page, and the lecture transcripts; **Video list (.txt)**
    stays compatible with `tools/transcripts/transcribe.py`.
 5. Transcripts need the one-time local helper — see **Transcripts** below.
+6. **Transcripts (.md)** under the crawl buttons exports only the lecture transcripts
+   (the checkboxes above it pick which videos); **Course bundle (.md)** exports everything.
 
 ## Transcripts (local helper)
 Vimeo captions are missing on HTU lectures, so the extension asks a local host for the spoken

@@ -33,7 +33,7 @@ Bump the header version + the config entry together when a pack changes.
 | Pack | v | Contents | Missing |
 |---|---|---|---|
 | htu-core | 0.1.0 | How to read a bundle; verified platform facts (Moodle, Vimeo, ASR transcripts, Arabic/English mix); study-aid guardrails | HTU grading scale, AI/plagiarism policy, semester dates, reassessment rules, referencing style — needs the student handbook / briefs |
-| pearson-criteria | 0.2.0 | Pearson command verbs (official glossary, VER BATIM source in `docs/sources/`), Pass/Merit/Distinction working method | Official unit/brief criteria are per-assignment; add when a brief is available |
+| pearson-criteria | 0.2.0 | Pearson command verbs (official glossary, verbatim source in `docs/sources/`), Pass/Merit/Distinction working method | Official unit/brief criteria are per-assignment; add when a brief is available |
 | courses/networking-fall-27 | 0.1.0 | Week-by-week map, labs, assessment assets, from `samples/` (course 8356) | Unit title/code, learning outcomes, assessment criteria — in the Assignment Brief PDF (linked, not extracted) |
 
 ## Adding a course pack

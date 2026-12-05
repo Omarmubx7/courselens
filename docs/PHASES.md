@@ -23,9 +23,9 @@
 - [x] Real transcripts instead of links: local native host (yt-dlp captions -> Whisper), cached, embedded in the bundle
 
 ## Phase 2: Context pack
-- [ ] Fill `packs/htu-core.md` with real HTU specifics ([VERIFY] items)
-- [ ] Fill `packs/pearson-criteria.md` from official spec / the owner's briefs
-- [ ] Add per-course pack (BPS first)
+- [x] HTU core pack: structure, bundle anatomy, verified platform facts (Moodle/Vimeo/ASR transcripts, Arabic-English mix), study-aid guardrails — HTU institutional rules still [VERIFY], needs the student handbook (docs/PACKS.md)
+- [x] Pearson criteria pack: official command-verb glossary (owner-provided Table 11, verbatim in `docs/sources/`) + brief-working checklist; unit-specific criteria still come from each assignment brief
+- [x] Per-course pack for Networking-Fall/27 (from samples: week-by-week map, labs, assessment assets); replaced the invented `bps.md` placeholder (`packs/courses/networking-fall-27.md`)
 - [x] Options page: major, courses, language; included in export
 - [x] Auto-fill profile from the opened course (code + language; never overwrites manual fields)
 - [ ] Assignment mode: map brief to Pass/Merit/Distinction checklist in the export
@@ -44,6 +44,7 @@
 - [x] Transcript cache (`tx:<videoId>`) shared across courses/re-crawls; `tools/transcriber/cache/` on disk for the helper
 - [x] Embed transcripts in the bundle (`#### Transcript — …`, `transcripts:` front-matter), links stay when text is unavailable
 - [x] Popup shows transcript progress and a cancel control; stale states rebuilt from cache
+- [x] Transcripts-only export (`<course>-transcripts.md`) with a per-video picker (select all/none, unchecked videos excluded)
 
 ## Phase 4: MCP bridge
 - [ ] Native messaging host (install script for Win/Mac/Linux) — the transcript helper already proves the channel; the MCP host will reuse `install.ps1`
