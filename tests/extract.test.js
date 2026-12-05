@@ -44,6 +44,7 @@ test("lecture page: title, breadcrumb metadata, Vimeo video detected", () => {
   assert.equal(page.section, "Week (1) : Introduction to Networking");
   assert.equal(page.videos.length, 1);
   assert.match(page.videos[0].url, /player\.vimeo\.com\/video\/1098115072/);
+  assert.match(page.markdown, /\[Embedded video\]\(https:\/\/player\.vimeo\.com\/video\/1098115072/);
   assert.doesNotMatch(page.markdown, /Jump to/);
   assert.doesNotMatch(page.markdown, /Done: View/);
 });

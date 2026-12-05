@@ -5,11 +5,11 @@
  +-------------------------------------------------------------+
  |  eLearning page                                             |
  |    ^ DOM                                                    |
- |  Content script (extract.js + html2md.js)                   |
+ |  Content script (extract.js + html2md.js + crawl.js)        |
  |    ^ messages                                               |
- |  Popup / Options  <->  Service worker (crawl queue, cache)  |
+ |  Popup / Options  <->  Service worker (crawl state, cache)  |
  |                          |                                  |
- |        chrome.storage / IndexedDB (local only)              |
+ |        chrome.storage.local / sync (local only)             |
  +--------------------------|----------------------------------+
         copy / download .md |        native messaging (phase 4)
                             v                    v
@@ -20,8 +20,10 @@
 ## Components
 - **Content script:** runs on eLearning pages. Picks the main content container using selector config, strips chrome (nav, scripts), converts to Markdown, returns it with metadata.
 - **html2md:** small DOM-to-Markdown converter (headings, lists, links, tables, code, images as links).
-- **Service worker:** orchestrates crawling (sequential, delayed), caches results, handles messaging.
-- **Popup:** Copy for AI, Download .md, (later) Crawl course.
+- **crawl.js (content script, course pages):** same-origin `fetch` of every activity in `core_courseformat_get_state`, one at a time with `config.crawl.delay_ms` (>=1500 ms), user-initiated and cancellable. Runs in the page, so the student's session is used and nothing is read from cookies.
+- **Service worker:** persists crawl state per course in `chrome.storage.local` (`crawl:<courseId>`), serializes writes, serves the popup. Fetching never happens here.
+- **bundle.js:** turns a stored crawl into one Markdown bundle (front-matter, contents, page sections) and a whole-course `found_videos.txt` list.
+- **Popup:** Copy for AI, Download .md, Video list (.txt), Crawl course (progress/cancel/resume), Course bundle (.md).
 - **Options:** student profile (major, courses, language) in `chrome.storage.sync`.
 - **Context packs (`extension/packs/`):** `htu-core.md`, `pearson-criteria.md`, `courses/<code>.md`. Composed into the export header.
 - **MCP server (phase 4):** Node/TypeScript, talks to the extension via Chrome native messaging (safer than an open localhost port). Tools: `list_courses`, `get_page`, `get_assignment_criteria`, `search_course`.
@@ -39,6 +41,26 @@ captured_at: <ISO time>
 <!-- CONTENT -->
 # Page title
 ...markdown...
+```
+
+Course bundle (Phase 3, one file for a whole course):
+```
+---
+type: course_bundle
+course: "<course name>"
+course_id: <id>
+source_url: <course home url>
+captured_at: <ISO time>
+pages: <n>
+---
+<!-- CONTEXT PACK -->
+## Contents
+1. <title> — <source url>
+...
+---
+## 1. <title>
+- Type / Section / Source / Captured
+...markdown, deadlines, videos, attachments...
 ```
 
 ## Key decisions

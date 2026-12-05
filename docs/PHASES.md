@@ -29,10 +29,10 @@
 - [ ] Assignment mode: map brief to Pass/Merit/Distinction checklist in the export
 
 ## Phase 3: Course crawl
-- [ ] Port `tools/transcripts/extract.py` to the extension: parse sesskey from course page, call `core_courseformat_get_state` with same-origin fetch, list `page`/`url` activities
-- [ ] Service worker crawl queue (concurrency 1, >=1.5 s delay, progress UI, cancel)
-- [ ] Cache in IndexedDB; resume
-- [ ] Export single course bundle (one .md or zip of .md files)
+- [x] Port `tools/transcripts/extract.py` to the extension: parse sesskey from course page, call `core_courseformat_get_state` with same-origin fetch, list `page`/`url` activities
+- [x] Service worker crawl queue (concurrency 1, >=1.5 s delay, progress UI, cancel) — the crawl itself runs in the course-page content script (same session), the service worker persists state and serves the popup
+- [x] Cache in `chrome.storage.local` (no IndexedDB dependency); resume after closing the popup or reloading the course page
+- [x] Export single course bundle (one .md) + whole-course `found_videos.txt` list
 
 ## Phase 4: MCP bridge
 - [ ] Native messaging host (install script for Win/Mac/Linux)

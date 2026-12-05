@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const status = (t) => ($("s").textContent = t);
+const COURSE_RE = /\/course\/view\.php\?(?:[^#]*&)?id=(\d+)/;
 
 async function loadPack(path) {
   try { const r = await fetch(chrome.runtime.getURL(path)); return r.ok ? await r.text() : ""; } catch (e) { return ""; }
@@ -8,21 +9,24 @@ function section(title, lines) {
   if (!lines.length) return "";
   return "\n## " + title + "\n" + lines.map((l) => "- " + l).join("\n") + "\n";
 }
-async function build(page, withPack) {
+
+async function packText() {
   const { profile = {} } = await chrome.storage.sync.get("profile");
+  const base = await Promise.all(["packs/htu-core.md", "packs/pearson-criteria.md"].map(loadPack));
+  const codes = (profile.courses || "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
+  const course = await Promise.all(codes.map((c) => loadPack("packs/courses/" + c + ".md")));
+  return base.join("\n\n") + "\n\n" + course.join("\n\n") +
+    "\n\n## Student profile\n- Major: " + (profile.major || "n/a") + "\n- Courses: " + (profile.courses || "n/a") +
+    "\n- Language: " + (profile.language || "English");
+}
+
+async function build(page, withPack) {
   let fm = "---\ntype: " + page.type + "\n";
   if (page.course) fm += "course: " + JSON.stringify(page.course) + "\n";
   if (page.section) fm += "section: " + JSON.stringify(page.section) + "\n";
   fm += "source_url: " + page.source_url + "\ncaptured_at: " + page.captured_at + "\n---\n";
   let out = fm;
-  if (withPack) {
-    const base = await Promise.all(["packs/htu-core.md", "packs/pearson-criteria.md"].map(loadPack));
-    const codes = (profile.courses || "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
-    const course = await Promise.all(codes.map((c) => loadPack("packs/courses/" + c + ".md")));
-    out += "\n<!-- CONTEXT PACK -->\n" + base.join("\n\n") + "\n\n" + course.join("\n\n") +
-      "\n\n## Student profile\n- Major: " + (profile.major || "n/a") + "\n- Courses: " + (profile.courses || "n/a") +
-      "\n- Language: " + (profile.language || "English") + "\n";
-  }
+  if (withPack) out += "\n<!-- CONTEXT PACK -->\n" + (await packText()).trim() + "\n";
   out += "\n<!-- CONTENT -->\n# " + page.title + "\n\n" + page.markdown + "\n";
   out += section("Deadlines", page.deadlines || []);
   out += section("Videos", (page.videos || []).map((v) => "[" + v.tag + "](" + v.url + ")"));
@@ -47,13 +51,27 @@ function pdfPage(tab) {
   };
 }
 
-async function getPage() {
+async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab || {};
+}
+
+async function getPage(tab) {
+  tab = tab || (await activeTab());
   let page = null;
   try { page = await chrome.tabs.sendMessage(tab.id, { action: "extract" }); } catch (e) { page = null; }
   if (page && !page.error) return page;
   if (tab.url && /pluginfile\.php|\.pdf($|\?)/i.test(tab.url)) return pdfPage(tab);
   throw new Error(page && page.error ? page.error : "No response. Reload the page.");
+}
+
+function download(text, filename, type) {
+  const url = URL.createObjectURL(new Blob([text], { type: type || "text/plain" }));
+  Object.assign(document.createElement("a"), { href: url, download: filename }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function slug(s) {
+  return (s || "course").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "course";
 }
 
 const run = (fn) => async () => {
@@ -66,17 +84,100 @@ $("copy").onclick = run(async (md) => {
   status("Copied (" + md.length + " chars)");
 });
 $("dl").onclick = run(async (md) => {
-  const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
-  Object.assign(document.createElement("a"), { href: url, download: "htu-page.md" }).click();
+  download(md, "htu-page.md", "text/markdown");
   status("Downloaded");
 });
+
 $("vid").onclick = async () => {
   try {
+    const crawl = current.crawl;
+    if (current.courseId && crawl && (crawl.pages || []).length) {
+      const text = HTBundle.courseVideoList(crawl.pages);
+      if (!text) return status("No videos in this course");
+      download(text, "found_videos.txt");
+      return status("Video list: " + text.trim().split("\n").length + " link(s)");
+    }
     const page = await getPage();
     if (!page.videos || !page.videos.length) return status("No videos on this page");
-    const url = URL.createObjectURL(new Blob([videoListText(page)], { type: "text/plain" }));
-    Object.assign(document.createElement("a"), { href: url, download: "found_videos.txt" }).click();
+    download(videoListText(page), "found_videos.txt");
     status("Video list: " + page.videos.length + " link(s)");
   } catch (e) { status("Error: " + e.message); }
 };
+
+// --- Course crawl ---------------------------------------------------------
+const current = { tab: null, courseId: "", crawl: null };
+
+function crawlStatusText() {
+  const c = current.crawl;
+  if (!c) return "Not crawled yet.";
+  if (c.status === "running") return "Crawling " + c.done + "/" + (c.total || "?") + (c.current ? " — " + c.current : "");
+  if (c.status === "error") return "Stopped: " + (c.error || "unknown error");
+  const stats = HTBundle.bundleStats(c.pages);
+  const label = c.status === "done" ? "Crawled" : "Partial";
+  const n = (v, word) => v + " " + word + (v === 1 ? "" : "s");
+  return label + ": " + n(stats.pages, "page") + ", " + n(stats.videos, "video") + ", " +
+    n(stats.deadlines, "deadline") + ", " + n(stats.attachments, "file") + ".";
+}
+
+function renderCrawl() {
+  const hasCourse = !!current.courseId;
+  $("crawl").style.display = hasCourse ? "" : "none";
+  $("bundle").style.display = hasCourse ? "" : "none";
+  if (!hasCourse) { $("crawlbar").textContent = ""; return; }
+  const c = current.crawl;
+  $("crawl").textContent = !c ? "Crawl course"
+    : c.status === "running" ? "Cancel crawl"
+    : c.status === "done" ? "Re-crawl course"
+    : c.status === "error" ? "Retry crawl"
+    : "Resume crawl";
+  $("crawlbar").textContent = crawlStatusText();
+  const pages = c && c.pages ? c.pages.length : 0;
+  $("bundle").disabled = !pages;
+}
+
+async function refreshCourse() {
+  current.tab = await activeTab();
+  const m = COURSE_RE.exec(current.tab.url || "");
+  current.courseId = m ? m[1] : "";
+  current.crawl = current.courseId ? await chrome.runtime.sendMessage({ action: "crawlGet", courseId: current.courseId }) : null;
+  renderCrawl();
+}
+
+$("crawl").onclick = async () => {
+  const { tab, courseId, crawl } = current;
+  if (!courseId) return;
+  if (crawl && crawl.status === "running") {
+    await chrome.tabs.sendMessage(tab.id, { action: "crawlCancel" }).catch(() => {});
+    return status("Cancelling…");
+  }
+  const partial = crawl && (crawl.status === "cancelled" || crawl.status === "error") && (crawl.pages || []).length > 0;
+  const resume = !!partial;
+  const skip = resume ? crawl.pages.map((p) => p.source_url).filter(Boolean) : [];
+  status(resume ? "Resuming crawl…" : "Crawling… you can close this popup.");
+  chrome.tabs
+    .sendMessage(tab.id, { action: "crawlStart", courseId, resume, skip })
+    .then((r) => { if (r && r.ok === false) status("Error: " + r.error); })
+    .catch(() => status("No response. Reload the course page and try again."));
+};
+
+$("bundle").onclick = async () => {
+  const c = current.crawl;
+  if (!c || !(c.pages || []).length) return status("Crawl the course first.");
+  try {
+    const pack = $("pack").checked ? await packText() : "";
+    const md = HTBundle.bundleMarkdown(c, { pack });
+    download(md, slug(c.courseTitle) + "-bundle.md", "text/markdown");
+    status("Bundle: " + c.pages.length + " pages, " + md.length + " chars");
+  } catch (e) { status("Error: " + e.message); }
+};
+
+// Live progress: the service worker rewrites the crawl key as pages arrive.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !current.courseId) return;
+  const key = "crawl:" + current.courseId;
+  if (changes[key]) { current.crawl = changes[key].newValue; renderCrawl(); }
+});
+
 $("opt").onclick = () => chrome.runtime.openOptionsPage();
+
+refreshCourse().catch((e) => status("Error: " + e.message));

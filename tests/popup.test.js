@@ -1,0 +1,136 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { JSDOM } = require("jsdom");
+
+const ROOT = path.resolve(__dirname, "..");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+const CRAWL = {
+  courseId: "8356",
+  courseTitle: "Networking-Fall/27 (All sections)",
+  status: "done",
+  pages: [
+    { type: "lecture", title: "Key Concepts", source_url: "https://e/1", markdown: "Body.", videos: [{ tag: "iframe", url: "https://vimeo.com/1" }], attachments: [], deadlines: [] },
+    { type: "lecture", title: "Switches", source_url: "https://e/2", markdown: "More.", videos: [], attachments: [], deadlines: [] },
+  ],
+  done: 2,
+  total: 2,
+  current: "",
+};
+
+// Loads popup.html + its scripts with a stubbed extension API.
+function popup(opts) {
+  const o = opts || {};
+  const dom = new JSDOM(read("extension/popup/popup.html"), {
+    url: "https://elearning.htu.edu.jo/course/view.php?id=8356",
+    runScripts: "outside-only",
+  });
+  const w = dom.window;
+  const channel = [];
+  const storageListeners = [];
+  w.fetch = async (url) => ({ ok: true, text: async () => "PACK:" + url });
+  w.URL.createObjectURL = () => "blob:stub";
+  w.URL.revokeObjectURL = () => {};
+  Object.assign(w.navigator, { clipboard: { writeText: async (t) => channel.push(["clip", t]) } });
+  w.chrome = {
+    runtime: {
+      getURL: (p) => p,
+      sendMessage: async (msg) => {
+        if (msg.action === "crawlGet") return o.crawl === undefined ? CRAWL : o.crawl;
+        return { ok: true };
+      },
+      openOptionsPage: () => {},
+    },
+    tabs: {
+      query: async () => [{ id: 7, url: o.url || "https://elearning.htu.edu.jo/course/view.php?id=8356" }],
+      sendMessage: async (tabId, msg) => { channel.push(["tab", msg]); return o.tabReply || { ok: true }; },
+    },
+    storage: {
+      sync: { get: async () => ({ profile: { major: "CS", courses: "bps" } }) },
+      onChanged: { addListener: (fn) => storageListeners.push(fn) },
+    },
+  };
+  ["extension/lib/video-list.js", "extension/lib/bundle.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  const download = [];
+  w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
+  return { w, dom, channel, storageListeners, download, text: (id) => w.document.getElementById(id).textContent };
+}
+
+const tick = (w) => new Promise((r) => w.setTimeout(r, 25));
+
+test("popup shows crawl controls and stored stats on a course page", async () => {
+  const p = popup();
+  await tick(p.w);
+  assert.equal(p.text("crawl"), "Re-crawl course");
+  assert.equal(p.text("crawlbar"), "Crawled: 2 pages, 1 video, 0 deadlines, 0 files.");
+  assert.equal(p.w.document.getElementById("bundle").disabled, false);
+});
+
+test("non-course pages hide crawl and bundle buttons", async () => {
+  const p = popup({ url: "https://elearning.htu.edu.jo/mod/page/view.php?id=1" });
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("crawl").style.display, "none");
+  assert.equal(p.w.document.getElementById("bundle").style.display, "none");
+});
+
+test("live storage updates re-render progress", async () => {
+  const p = popup({ crawl: null });
+  await tick(p.w);
+  assert.equal(p.text("crawl"), "Crawl course");
+  assert.equal(p.w.document.getElementById("bundle").disabled, true);
+
+  p.storageListeners.forEach((fn) =>
+    fn({ "crawl:8356": { newValue: { ...CRAWL, status: "running", done: 1, total: 2, current: "Key Concepts" } } }, "local")
+  );
+  assert.equal(p.text("crawl"), "Cancel crawl");
+  assert.match(p.text("crawlbar"), /Crawling 1\/2 — Key Concepts/);
+});
+
+test("crawl button starts a fresh crawl when the last one finished", async () => {
+  const p = popup();
+  await tick(p.w);
+  await p.w.document.getElementById("crawl").onclick();
+  const start = p.channel.find((c) => c[0] === "tab" && c[1].action === "crawlStart");
+  assert.ok(start);
+  assert.equal(start[1].courseId, "8356");
+  assert.equal(start[1].resume, false);
+  assert.equal(start[1].skip.length, 0);
+});
+
+test("cancelled crawl resumes without refetching stored pages", async () => {
+  const p = popup({ crawl: { ...CRAWL, status: "cancelled" } });
+  await tick(p.w);
+  assert.equal(p.text("crawl"), "Resume crawl");
+  await p.w.document.getElementById("crawl").onclick();
+  const start = p.channel.find((c) => c[0] === "tab" && c[1].action === "crawlStart");
+  assert.equal(start[1].resume, true);
+  assert.equal(start[1].skip.join(","), "https://e/1,https://e/2");
+});
+
+test("bundle button downloads one markdown file with the context pack", async () => {
+  const p = popup();
+  await tick(p.w);
+  await p.w.document.getElementById("bundle").onclick();
+  await tick(p.w);
+  assert.deepEqual(p.download, ["networking-fall-27-all-sections-bundle.md"]);
+  assert.match(p.text("s"), /Bundle: 2 pages/);
+});
+
+test("bundle button refuses before a crawl exists", async () => {
+  const p = popup({ crawl: null });
+  await tick(p.w);
+  await p.w.document.getElementById("bundle").onclick();
+  assert.equal(p.text("s"), "Crawl the course first.");
+  assert.deepEqual(p.download, []);
+});
+
+test("course video list merges videos from every crawled page", async () => {
+  const p = popup();
+  await tick(p.w);
+  await p.w.document.getElementById("vid").onclick();
+  await tick(p.w);
+  assert.deepEqual(p.download, ["found_videos.txt"]);
+  assert.match(p.text("s"), /1 link\(s\)/);
+});

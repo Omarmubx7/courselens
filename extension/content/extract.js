@@ -143,6 +143,11 @@
       const clone = root.cloneNode(true);
       (cfg.strip || DEFAULTS.strip).forEach((s) => clone.querySelectorAll(s).forEach((n) => n.remove()));
       markdown = htmlToMd(clone, { baseUrl: base });
+      // Video lessons often hold nothing but an iframe; keep an exportable trace of it.
+      if (!markdown.trim() && videos.length) {
+        markdown = "> This page embeds video content. See the Videos section below.\n\n" +
+          videos.map((v) => "[Embedded video](" + v.url + ")").join("\n\n");
+      }
     }
 
     return {
@@ -167,6 +172,7 @@
   globalThis.HTUBridge = {
     detectType, pickContent, readBreadcrumb, metaFromBreadcrumb,
     cleanTitle, findVideos, findAttachments, findDeadlines, courseOutline, extractFrom,
+    loadConfig,
   };
 
   if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {

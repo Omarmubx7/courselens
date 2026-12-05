@@ -60,5 +60,9 @@
     "activity_modules": ["page", "url"],
     "video_referer": "https://elearning.htu.edu.jo/"
   },
+  "crawl": {
+    "modules": ["page", "url", "resource", "assign", "quiz", "book", "forum"],
+    "delay_ms": 1500
+  },
   "packs": { "htu-core": "0.1.0", "pearson-criteria": "0.0.1", "bps": "0.0.1" }
 }

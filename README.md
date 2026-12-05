@@ -16,7 +16,10 @@ A Chrome extension that lets HTU students give **their own AI** (Claude, ChatGPT
 1. The manifest is already set to `https://elearning.htu.edu.jo/*` (Moodle).
 2. Chrome -> `chrome://extensions` -> Developer mode -> Load unpacked -> select `extension/`.
 3. Open an eLearning page, click the extension, press "Copy for AI".
-4. Tests: `npm install` then `npm test` (Node + jsdom against the sanitized pages in `samples/`).
+4. On a course home page (`/course/view.php?id=...`) press **Crawl course**: it walks every activity
+   one at a time (>=1.5 s apart, cancellable), then **Course bundle (.md)** and **Video list (.txt)**
+   export the whole course. Progress is stored locally and survives closing the popup.
+5. Tests: `npm install` then `npm test` (Node + jsdom against the sanitized pages in `samples/`).
 
 ## Existing prototype
 `tools/transcripts/` holds the owner's working Python scripts (course extraction + video transcription). See its README.

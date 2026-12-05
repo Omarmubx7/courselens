@@ -1,0 +1,119 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { load, CFG, read } = require("./helpers");
+
+const BASE = "https://elearning.htu.edu.jo";
+const HOME = BASE + "/course/view.php?id=8356";
+
+// Builds a crawl harness on top of the real samples; only fetch/postJson are stubbed.
+function harness() {
+  const { w } = load(BASE + "/my/", "course_home.html", ["extension/content/crawl.js"]);
+  const pages = [];
+  const progress = [];
+  return { w, pages, progress };
+}
+
+function sampleFetcher(w) {
+  const routes = {
+    [HOME]: () => ({ contentType: "text/html", url: HOME, html: read("samples/course_home.html") }),
+    [BASE + "/mod/page/view.php?id=166948"]: () => ({ contentType: "text/html", url: BASE + "/mod/page/view.php?id=166948", html: read("samples/lecture.html") }),
+    [BASE + "/mod/forum/view.php?id=166850"]: () => ({ contentType: "text/html", url: BASE + "/mod/forum/view.php?id=166850", html: read("samples/forum.html") }),
+    [BASE + "/mod/resource/view.php?id=42"]: () => ({
+      contentType: "application/pdf",
+      url: BASE + "/pluginfile.php/9/mod_resource/content/1/Brief.pdf",
+      html: "",
+    }),
+  };
+  return async (url) => {
+    if (routes[url]) return routes[url]();
+    throw new Error("network down");
+  };
+}
+
+const CMS = {
+  cm: [
+    { name: "Key Concepts in Networking", url: BASE + "/mod/page/view.php?id=166948", module: "page" },
+    { name: "Announcements", url: BASE + "/mod/forum/view.php?id=166850", module: "forum" },
+    { name: "Assignment Brief", url: BASE + "/mod/resource/view.php?id=42", module: "resource" },
+    { name: "Broken page", url: BASE + "/mod/page/view.php?id=999", module: "page" },
+    { name: "Ignored label", url: BASE + "/mod/label/view.php?id=1", module: "label" },
+    { name: "No url", module: "page" },
+  ],
+};
+
+function run(h, overrides) {
+  return h.w.HTUBridge.crawlCourse(Object.assign({
+    cfg: CFG,
+    htmlToMd: h.w.htmlToMd,
+    courseId: "8356",
+    fetchDoc: sampleFetcher(h.w),
+    postJson: async () => CMS,
+    extractFrom: h.w.HTUBridge.extractFrom,
+    delay: 0,
+    onPage: async (page) => h.pages.push(page),
+    onProgress: (done, total, current) => h.progress.push([done, total, current]),
+  }, overrides || {}));
+}
+
+test("crawl walks the course state, skipping modules not in config", async () => {
+  const h = harness();
+  const result = await run(h);
+  assert.equal(result.cancelled, false);
+  assert.equal(result.total, 5); // home + page + forum + resource + broken page
+  assert.equal(result.done, 5);
+  const urls = h.pages.map((p) => p.source_url);
+  assert.equal(urls[0], HOME);
+  assert.ok(!urls.some((u) => u.includes("/mod/label/")));
+  assert.ok(!urls.some((u) => u === BASE + "/mod/label/view.php?id=1"));
+});
+
+test("crawl extracts pages, resources and failures without aborting", async () => {
+  const h = harness();
+  await run(h);
+  const byUrl = Object.fromEntries(h.pages.map((p) => [p.source_url, p]));
+
+  assert.equal(byUrl[HOME].type, "course_home");
+  assert.equal(byUrl[BASE + "/mod/page/view.php?id=166948"].type, "lecture");
+  assert.equal(byUrl[BASE + "/mod/page/view.php?id=166948"].videos.length, 1);
+
+  const pdf = h.pages.find((p) => p.type === "resource");
+  assert.equal(pdf.type, "resource");
+  assert.match(pdf.attachments[0].url, /pluginfile\.php/);
+
+  const broken = byUrl[BASE + "/mod/page/view.php?id=999"];
+  assert.equal(broken.type, "other");
+  assert.match(broken.markdown, /Could not fetch/);
+  assert.match(broken.markdown, /network down/);
+});
+
+test("crawl reports progress and finishes with done === total", async () => {
+  const h = harness();
+  await run(h);
+  assert.equal(h.progress.length, 5);
+  assert.deepEqual(h.progress[0].slice(0, 2), [1, 5]);
+  assert.deepEqual(h.progress[h.progress.length - 1].slice(0, 2), [5, 5]);
+});
+
+test("crawl stops when cancelled", async () => {
+  const h = harness();
+  let seen = 0;
+  const result = await run(h, { shouldStop: () => seen >= 2, onPage: async (p) => { h.pages.push(p); seen++; } });
+  assert.equal(result.cancelled, true);
+  assert.equal(h.pages.length, 2);
+});
+
+test("crawl skips already-stored pages but still counts them", async () => {
+  const h = harness();
+  const skip = [BASE + "/mod/page/view.php?id=166948"];
+  const result = await run(h, { skip });
+  assert.equal(result.done, 5);
+  assert.ok(!h.pages.some((p) => p.source_url === skip[0]));
+});
+
+test("crawl fails clearly when the course page has no sesskey", async () => {
+  const h = harness();
+  await assert.rejects(
+    run(h, { fetchDoc: async (url) => ({ contentType: "text/html", url, html: "<html>login</html>" }) }),
+    /sesskey/
+  );
+});
