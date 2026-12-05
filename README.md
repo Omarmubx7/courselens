@@ -35,7 +35,8 @@ text. It runs **your** `yt-dlp` + `Whisper`; nothing is uploaded, no keys, no co
 5. `python tools\transcriber\selftest.py ping` checks the host without Chrome.
 
 Model is `small` by default; set `HTU_WHISPER_MODEL=base` (faster) or `medium` (better) in the
-environment before Chrome starts.
+environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out
+in Arabic; `medium` is noticeably better for Arabic if you can wait.
 
 ## Tests
 `npm install` then `npm test` (Node + jsdom against the sanitized pages in `samples/`).

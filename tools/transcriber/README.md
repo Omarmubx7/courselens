@@ -52,6 +52,10 @@ setx HTU_WHISPER_MODEL medium   # slower, better
 Restart Chrome after changing it. First run downloads the model into
 `%USERPROFILE%\.cache\whisper`.
 
+Verified end to end on a real BPS lecture (Vimeo `1098115072`) with `small`: yt-dlp downloads the
+audio, Whisper returns ~5.6k characters of Arabic, the text is cached here and reused instantly on
+the next run.
+
 ## Files
 
 - `host.py` the host; speaks Chrome's length-prefixed JSON over stdin/stdout

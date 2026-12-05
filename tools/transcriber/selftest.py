@@ -32,6 +32,11 @@ def read(proc):
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
+    # Transcripts can be Arabic; the console code page must not crash the print.
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     cmd = sys.argv[1]
     proc = subprocess.Popen([sys.executable, os.path.join(HERE, "host.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 

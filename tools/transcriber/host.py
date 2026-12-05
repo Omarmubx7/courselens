@@ -23,6 +23,12 @@ MODEL = os.environ.get("HTU_WHISPER_MODEL", "small")
 MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
 
 PROTO = sys.stdout.buffer
+try:
+    # Windows consoles default to a legacy code page; Arabic or other scripts in
+    # log lines must never raise (that would kill the host mid-pass).
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 sys.stdout = sys.stderr  # yt-dlp/whisper prints must never corrupt the protocol
 
 _model = None
