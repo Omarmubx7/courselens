@@ -54,6 +54,12 @@ Every error says what broke and how to fix it; hovering the status line or progr
 | Storage full | Browser storage is full (crawls + transcripts share ~10 MB): clear this extension's site data at `chrome://extensions` |
 | No speech was detected | Nothing to transcribe for that video; its link stays in the bundle |
 
+## Live preview while you edit
+`npm run dev` → http://localhost:8321/ serves the popup and options pages with a stubbed
+`chrome.*` API (fake crawl with transcripts, fake stored bundle). Saving any file in `extension/`
+reloads the tab automatically. The real extension still needs `chrome://extensions` reload for
+content-script/manifest changes.
+
 ## Tests
 `npm install` then `npm test` (Node + jsdom against the sanitized pages in `samples/`).
 
