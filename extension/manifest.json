@@ -4,12 +4,17 @@
   "version": "0.6.0",
   "description": "Give your own AI access to your HTU eLearning content with HTU and Pearson context attached.",
   "permissions": ["storage", "activeTab", "nativeMessaging"],
-  "host_permissions": ["https://elearning.htu.edu.jo/*"],
+  "host_permissions": ["https://elearning.htu.edu.jo/*", "https://sis.htu.edu.jo/*"],
   "background": { "service_worker": "background/sw.js" },
   "content_scripts": [
     {
       "matches": ["https://elearning.htu.edu.jo/*"],
       "js": ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/html2md.js", "content/extract.js", "content/crawl.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://sis.htu.edu.jo/Classes.aspx"],
+      "js": ["content/sis.js"],
       "run_at": "document_idle"
     }
   ],
