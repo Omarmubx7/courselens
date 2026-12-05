@@ -18,7 +18,7 @@
 ## Phase 1b: Videos
 - [x] Extractor collects video links on each page and adds them to the export
 - [x] Verify against samples that Vimeo embeds are detected; tune `video_pattern`
-- [ ] Export a `found_videos.txt`-compatible list (`name | tag | url`) so `tools/transcripts/transcribe.py` works unchanged
+- [x] Export a `found_videos.txt`-compatible list (`name | tag | url`) so `tools/transcripts/transcribe.py` works unchanged (popup: "Video list (.txt)")
 - [ ] Investigate fetching Vimeo captions in-browser (text tracks) as a no-install alternative to yt-dlp
 
 ## Phase 2: Context pack

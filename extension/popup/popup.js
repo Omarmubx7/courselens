@@ -70,4 +70,13 @@ $("dl").onclick = run(async (md) => {
   Object.assign(document.createElement("a"), { href: url, download: "htu-page.md" }).click();
   status("Downloaded");
 });
+$("vid").onclick = async () => {
+  try {
+    const page = await getPage();
+    if (!page.videos || !page.videos.length) return status("No videos on this page");
+    const url = URL.createObjectURL(new Blob([videoListText(page)], { type: "text/plain" }));
+    Object.assign(document.createElement("a"), { href: url, download: "found_videos.txt" }).click();
+    status("Video list: " + page.videos.length + " link(s)");
+  } catch (e) { status("Error: " + e.message); }
+};
 $("opt").onclick = () => chrome.runtime.openOptionsPage();
