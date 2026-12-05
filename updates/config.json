@@ -67,7 +67,6 @@
   "auto": {
     "crawl_on_course_open": true,
     "skip_if_fresh_hours": 24,
-    "build_bundle": true,
     "transcribe": true
   },
   "packs": { "htu-core": "0.1.0", "pearson-criteria": "0.0.1", "bps": "0.0.1" }
