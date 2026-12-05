@@ -71,6 +71,7 @@ function download(text, filename, type) {
 function slug(s) {
   return (s || "course").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "course";
 }
+const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 const run = (fn) => async () => {
   try { const md = await build(await getPage(), $("pack").checked); await fn(md); }
@@ -126,6 +127,58 @@ async function cachedTranscripts(crawl) {
   return out;
 }
 
+// Video picker: which videos go into a transcripts-only export.
+const pick = { key: "", checked: new Set() };
+
+async function refreshPickerBadges() {
+  const videos = current.crawl && current.crawl.pages ? HTTranscripts.collect(current.crawl.pages) : [];
+  if (!videos.length) return;
+  const cached = await cachedTranscripts(current.crawl);
+  const done = videos.filter((v) => cached[v.id]).length;
+  const el = document.getElementById("txcount");
+  if (el) el.textContent = done + "/" + videos.length + " transcribed";
+}
+
+function renderVideoPicker() {
+  const box = $("videopick");
+  const btn = $("tx");
+  const c = current.crawl;
+  const videos = c && c.pages ? HTTranscripts.collect(c.pages) : [];
+  if (!videos.length) { box.style.display = "none"; btn.style.display = "none"; return; }
+  box.style.display = ""; btn.style.display = ""; btn.disabled = false;
+  const key = current.courseId + ":" + videos.map((v) => v.id).join(",");
+  if (pick.key === key) { refreshPickerBadges(); return; }
+  pick.key = key;
+  pick.checked = new Set(videos.map((v) => v.id));
+
+  box.innerHTML = "";
+  const head = document.createElement("div");
+  head.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px";
+  head.innerHTML = '<label style="font-size:12px"><input type="checkbox" id="txall" checked> All videos</label><span id="txcount" style="color:#555"></span>';
+  box.appendChild(head);
+  const list = document.createElement("div");
+  videos.forEach((v) => {
+    const row = document.createElement("label");
+    row.style.cssText = "display:block;padding:1px 2px;cursor:pointer";
+    row.innerHTML = '<input type="checkbox" class="txpick" data-id="' + escapeHtml(v.id) + '" checked> ' + escapeHtml(v.title);
+    list.appendChild(row);
+  });
+  box.appendChild(list);
+  document.getElementById("txall").onchange = (e) => {
+    list.querySelectorAll(".txpick").forEach((cbox) => { cbox.checked = e.target.checked; });
+    pick.checked = e.target.checked ? new Set(videos.map((v) => v.id)) : new Set();
+  };
+  box.onchange = (e) => {
+    const tgt = e.target;
+    if (!tgt.classList || !tgt.classList.contains("txpick")) return;
+    const id = tgt.getAttribute("data-id");
+    if (tgt.checked) pick.checked.add(id); else pick.checked.delete(id);
+    const all = [...list.querySelectorAll(".txpick")];
+    document.getElementById("txall").checked = all.every((cbox) => cbox.checked);
+  };
+  refreshPickerBadges();
+}
+
 function crawlStatusText() {
   const c = current.crawl;
   if (!c) return "Not crawled yet.";
@@ -162,6 +215,7 @@ function renderCrawl() {
   $("crawlbar").textContent = crawlStatusText();
   const pages = c && c.pages ? c.pages.length : 0;
   $("bundle").disabled = !pages;
+  renderVideoPicker();
 }
 
 async function refreshCourse() {
@@ -207,6 +261,24 @@ $("crawl").onclick = async () => {
     .sendMessage(tab.id, { action: "crawlStart", courseId, resume, skip })
     .then((r) => { if (r && r.ok === false) status("Error: " + r.error); })
     .catch(() => status("No response. Reload the course page and try again."));
+};
+
+$("tx").onclick = async () => {
+  const c = current.crawl;
+  if (!c || !(c.pages || []).length) return status("Crawl the course first.");
+  const chosen = HTTranscripts.collect(c.pages).filter((v) => pick.checked.has(v.id));
+  if (!chosen.length) return status("Pick at least one video.");
+  try {
+    const cached = await cachedTranscripts(c);
+    const sourceUrl = ((c.pages.find((p) => p.source_url) || {}).source_url) || "";
+    const out = HTTranscripts.transcriptPack(chosen, cached, {
+      title: c.courseTitle,
+      courseId: c.courseId,
+      sourceUrl,
+    });
+    download(out.markdown, slug(c.courseTitle) + "-transcripts.md", "text/markdown");
+    status("Transcripts: " + out.transcribed + "/" + out.total + " transcribed (" + out.markdown.length + " chars)");
+  } catch (e) { status("Error: " + e.message); }
 };
 
 $("bundle").onclick = async () => {

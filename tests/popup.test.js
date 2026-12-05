@@ -30,8 +30,9 @@ function popup(opts) {
   const w = dom.window;
   const channel = [];
   const storageListeners = [];
+  const blobs = [];
   w.fetch = async (url) => ({ ok: true, text: async () => "PACK:" + url });
-  w.URL.createObjectURL = () => "blob:stub";
+  w.URL.createObjectURL = (blob) => { blobs.push(blob); return "blob:stub" + blobs.length; };
   w.URL.revokeObjectURL = () => {};
   Object.assign(w.navigator, { clipboard: { writeText: async (t) => channel.push(["clip", t]) } });
   w.chrome = {
@@ -52,6 +53,11 @@ function popup(opts) {
     storage: {
       local: {
         get: async (key) => {
+          if (Array.isArray(key)) {
+            const out = {};
+            key.forEach((k) => { if (o.local && k in o.local) out[k] = o.local[k]; });
+            return out;
+          }
           if (o.local && key in o.local) return { [key]: o.local[key] };
           return {};
         },
@@ -63,7 +69,7 @@ function popup(opts) {
   ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/bundle.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
-  return { w, dom, channel, storageListeners, download, text: (id) => w.document.getElementById(id).textContent };
+  return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };
 }
 
 const tick = (w) => new Promise((r) => w.setTimeout(r, 25));
@@ -179,6 +185,35 @@ test("unchecking the context pack rebuilds instead of reusing the stored bundle"
   assert.equal(blobArg, 1);
   assert.doesNotMatch(p.text("s"), /STORED/);
   assert.match(p.text("s"), /Bundle: 2 pages/);
+});
+
+test("transcripts export downloads every checked video with its text", async () => {
+  const p = popup({ local: { "tx:1": { id: "1", text: "hello class", source: "whisper:small" } } });
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("tx").style.display, "");
+  const box = p.w.document.getElementById("videopick");
+  assert.equal(box.style.display, "");
+  assert.equal(box.querySelectorAll(".txpick").length, 1);
+  assert.equal(box.querySelectorAll(".txpick")[0].checked, true);
+
+  await p.w.document.getElementById("tx").onclick();
+  await tick(p.w);
+  assert.deepEqual(p.download, ["networking-fall-27-all-sections-transcripts.md"]);
+  const md = await p.blobs[0].text();
+  assert.match(md, /^type: transcripts$/m);
+  assert.match(md, /^transcribed: 1$/m);
+  assert.match(md, /hello class/);
+  assert.match(md, /## 1\. Key Concepts/);
+});
+
+test("unchecking every video blocks the transcripts export", async () => {
+  const p = popup({ local: { "tx:1": { id: "1", text: "hello", source: "whisper:small" } } });
+  await tick(p.w);
+  p.w.document.querySelector(".txpick").click();
+  await p.w.document.getElementById("tx").onclick();
+  await tick(p.w);
+  assert.deepEqual(p.download, []);
+  assert.equal(p.text("s"), "Pick at least one video.");
 });
 
 test("transcriber problems are surfaced in the popup", async () => {

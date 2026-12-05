@@ -42,7 +42,43 @@
     return String(text || "").replace(/\s+/g, " ").trim();
   }
 
-  const api = { idFromUrl, hashFromUrl, isVimeo, collect, transcriptFor, cleanText };
+  // One markdown file with just the transcript of each video, in crawl order.
+  // Videos without a cached transcript are listed but flagged, never silently dropped.
+  function transcriptPack(videos, byId, opts) {
+    opts = opts || {};
+    const list = videos || [];
+    const found = byId || {};
+    const capturedAt = opts.capturedAt || new Date().toISOString();
+    const transcribed = list.filter((v) => found[v.id] && found[v.id].text).length;
+    const out = [
+      "---",
+      "type: transcripts",
+      "course: " + JSON.stringify(String(opts.title || "")),
+      "course_id: " + String(opts.courseId || ""),
+      "source_url: " + (opts.sourceUrl || ""),
+      "captured_at: " + capturedAt,
+      "videos: " + list.length,
+      "transcribed: " + transcribed,
+      "---",
+      "",
+      "# " + (String(opts.title || "Course") || "Course") + " — lecture transcripts",
+      "",
+    ];
+    list.forEach((v, i) => {
+      const rec = found[v.id];
+      out.push("## " + (i + 1) + ". " + cleanText(v.title), "");
+      out.push("- Video: " + v.url);
+      if (rec && rec.text) {
+        out.push("- Transcript: " + (rec.source || "whisper"), "", cleanText(rec.text), "");
+      } else {
+        out.push("- Transcript: not captured yet", "");
+      }
+      out.push("---", "");
+    });
+    return { markdown: out.join("\n").replace(/\n---\n$/, "\n"), transcribed, total: list.length };
+  }
+
+  const api = { idFromUrl, hashFromUrl, isVimeo, collect, transcriptFor, cleanText, transcriptPack };
   globalThis.HTTranscripts = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();
