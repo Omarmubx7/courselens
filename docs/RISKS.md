@@ -12,3 +12,5 @@
 11. **Transcription cost:** Whisper runs on the student's CPU; ~1x realtime with `small`. 122 lectures of ~10 minutes is hours, so the transcript pass is cancellable, resumable via cache, and does not block using links. Do not move it into the cloud (cost + privacy).
 12. **Native host trust:** the helper is installed by the student, listens only on Chrome's stdio pipes, and never touches cookies. It does download from Vimeo with the eLearning Referer, same as the owner's prototype.
 13. **Service worker lifetime:** a long transcript pass depends on the open native port keeping the worker alive; if Chrome recycles it, the popup detects a stale `transcribing` state (>20 min without progress) and rebuilds the bundle from cached transcripts.
+14. **SIS markup drift:** the SIS content script pins to current `Classes.aspx` ids/`data-label` cells. If HTU reskins the portal, the button parses 0 rows (never throws and never blocks the page) — re-capture a sample and adjust the ids.
+15. **Store review:** `nativeMessaging` and two host permissions need the written justifications in `docs/STORE.md`. Do not add permissions without updating that file and the privacy policy.

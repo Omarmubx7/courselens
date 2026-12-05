@@ -220,6 +220,7 @@ function renderCrawl() {
     : "Resume crawl";
   $("crawlbar").textContent = crawlStatusText();
   $("crawlbar").title = [c && c.error, c && c.transcribeError, c && c.bundleError].filter(Boolean).join("\n");
+  $("setup").classList.toggle("attn", !!(c && c.transcribeError));
   const pages = c && c.pages ? c.pages.length : 0;
   $("bundle").disabled = !pages;
   renderVideoPicker();
@@ -317,6 +318,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[key]) { current.crawl = changes[key].newValue; renderCrawl(); }
   if (changes[bkey]) { current.bundle = changes[bkey].newValue; renderCrawl(); }
 });
+
+$("setup").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("install/index.html") });
 
 $("opt").onclick = () => chrome.runtime.openOptionsPage();
 

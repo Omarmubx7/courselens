@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "HTU Bridge",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Give your own AI access to your HTU eLearning content with HTU and Pearson context attached.",
-  "permissions": ["storage", "activeTab", "nativeMessaging"],
+  "permissions": ["storage", "nativeMessaging"],
   "host_permissions": ["https://elearning.htu.edu.jo/*", "https://sis.htu.edu.jo/*"],
   "background": { "service_worker": "background/sw.js" },
   "content_scripts": [
@@ -18,7 +18,8 @@
       "run_at": "document_idle"
     }
   ],
-  "action": { "default_popup": "popup/popup.html", "default_title": "HTU Bridge" },
+  "action": { "default_popup": "popup/popup.html", "default_title": "HTU Bridge", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" } },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "options_page": "options/options.html",
   "web_accessible_resources": [
     {

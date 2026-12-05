@@ -47,6 +47,11 @@
 - [x] Popup shows transcript progress and a cancel control; stale states rebuilt from cache
 - [x] Transcripts-only export (`<course>-transcripts.md`) with a per-video picker (select all/none, unchecked videos excluded)
 
+## Phase 3c: SIS portal (read-only)
+- [x] Content script for `sis.htu.edu.jo/Classes.aspx` (SIS) — never fills/clicks/submits anything
+- [x] "Copy course list for AI" button: exports the visible results table (course, section, hours, instructor, time/room, prerequisites) + your filters as Markdown
+- [x] Selector tests against scrubbed real captures (`samples/sis_course_*.html`); student identity removed before commit
+
 ## Phase 4: MCP bridge
 - [ ] Native messaging host (install script for Win/Mac/Linux) — the transcript helper already proves the channel; the MCP host will reuse `install.ps1`
 - [ ] MCP server with tools: list_courses, get_page, get_assignment_criteria, search_course
@@ -59,7 +64,9 @@
 - [ ] Optional signature check
 
 ## Phase 6: Ship
-- [ ] Privacy policy; minimal permissions review
-- [ ] Web Store listing (EN + AR), screenshots
+- [x] Privacy policy (`docs/PRIVACY.md`); minimal permissions review (dropped `activeTab`; SIS host added, read-only)
+- [x] Store listing draft (`docs/STORE.md`: single purpose, permission justifications, reviewer notes), icons (16/32/48/128)
+- [x] Transcript helper one-button install/uninstall for Windows/macOS/Linux + in-extension setup page with self-check
+- [ ] Web Store submission package (screenshots 1280×800, 440×280 tile, hosting PRIVACY.md publicly)
 - [ ] Short student guide (EN/AR)
 - [ ] Feedback form; 5 pilot students

@@ -5,12 +5,12 @@
     {
       match: /native messaging|native application/i,
       title: "Transcript helper not installed for this extension ID",
-      fix: "Run: powershell -ExecutionPolicy Bypass -File tools\\transcriber\\install.ps1 -ExtensionId <id from chrome://extensions>, then reload the extension.",
+      fix: "Click 'Transcript helper setup…' in the HTU Bridge popup and run the one-time installer, then reload the extension.",
     },
     {
       match: /whisper|yt[_-]?dlp|torch|model/i,
       title: "Transcript helper is installed but broken",
-      fix: "Run python tools\\transcriber\\selftest.py ping. If that fails: pip install -U yt-dlp openai-whisper, check ffmpeg is on PATH, then retry.",
+      fix: "Open 'Transcript helper setup…' in the popup → Check my installation. If the helper answers but Python/yt-dlp/whisper are missing, re-run the installer; it repairs them.",
     },
     {
       match: /could not download audio/i,

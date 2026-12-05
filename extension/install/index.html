@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTU Bridge — Transcript helper setup</title>
+<style>
+  body{font:15px/1.55 system-ui;max-width:640px;margin:32px auto;padding:0 16px;color:#111}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid #e5e7eb;padding-bottom:6px}
+  .note{background:#f0f6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;font-size:13px}
+  .warn{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;font-size:13px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  td,th{border:1px solid #e5e7eb;padding:6px 8px;text-align:left}
+  button{padding:10px 16px;border:0;border-radius:8px;background:#1a56db;color:#fff;font-size:14px;cursor:pointer;margin:4px 4px 4px 0}
+  button.alt{background:#e5e7eb;color:#111}
+  code,kbd{background:#f3f4f6;border-radius:4px;padding:1px 5px;font-size:12px}
+  #out{white-space:pre-wrap;font:12px ui-monospace,Consolas,monospace;background:#0f172a;color:#a7f3d0;border-radius:8px;padding:10px;margin-top:8px;min-height:20px;display:none}
+  small{color:#555}
+</style></head><body>
+<h1>Enable lecture transcripts</h1>
+<p>One student, one machine, one click. Everything stays on this computer — no account, no upload, no cost.</p>
+
+<div class="note"><b>The extension cannot install software by itself</b> (browsers forbid that). This page does the next best thing: the installer is a small script you run once. It installs exactly what is listed below, nothing else, and never touches your eLearning login.</div>
+
+<h2>What gets installed</h2>
+<table>
+  <tr><th>Component</th><th>Size</th><th>Why</th><th>License</th></tr>
+  <tr><td>Python 3 + pip (prerequisite)</td><td>you provide</td><td>everything below runs on it</td><td>PSF</td></tr>
+  <tr><td>yt-dlp</td><td>~15 MB</td><td>downloads the lecture audio locally</td><td>Unlicense</td></tr>
+  <tr><td>openai-whisper + PyTorch</td><td>~2 GB</td><td>speech → text, offline</td><td>MIT</td></tr>
+  <tr><td>ffmpeg</td><td>~80 MB</td><td>audio conversion (winget on Windows)</td><td>LGPL</td></tr>
+  <tr><td>Transcript helper (host.py)</td><td>~10 KB</td><td>talks to the extension over Chrome's native messaging (stdio, no network)</td><td>MIT</td></tr>
+  <tr><td>Whisper 'small' model</td><td>~460 MB</td><td>downloaded to <code>~/.cache/whisper</code> on first transcript</td><td>MIT</td></tr>
+</table>
+<p><small>Total one-time download ≈ 2.5 GB, dominated by PyTorch. After that it works offline.</small></p>
+
+<h2>What it never does</h2>
+<ul>
+  <li>Never reads, stores or transmits your HTU password, cookies or session.</li>
+  <li>Never uploads audio or transcripts anywhere — Whisper runs locally.</li>
+  <li>Never runs at startup, never opens network ports (stdio only), and installs no background service.</li>
+  <li>Only contacts <code>vimeo.com</code> (to fetch the audio of the lecture you chose) — same content your browser already plays.</li>
+</ul>
+
+<h2>Step 1 — copy your extension id</h2>
+<p><button id="copyid" class="alt">Copy extension id</button> <code id="extid">…</code></p>
+
+<h2>Step 2 — download &amp; run the installer</h2>
+<p>
+  <button id="win">Download Windows installer (install.ps1)</button><br>
+  <button id="sh" class="alt">Download macOS / Linux installer (install.sh)</button>
+</p>
+<div class="warn"><b>Windows:</b> after downloading, run in PowerShell (the file may be marked as downloaded from the internet — right-click → Properties → Unblock if needed):<br>
+<code>powershell -ExecutionPolicy Bypass -File install.ps1 -ExtensionId <span class="extid">&lt;id&gt;</span></code><br>
+It needs no administrator rights. <br><b>macOS/Linux:</b> <code>chmod +x install.sh &amp;&amp; ./install.sh <span class="extid">&lt;id&gt;</span></code></div>
+
+<h2>Step 3 — check it works</h2>
+<p><button id="check" class="alt">Check my installation</button></p>
+<pre id="out"></pre>
+<p><small>If the check fails, the page shows exactly what is missing and what to run.</small></p>
+
+<h2>Uninstall</h2>
+<p>Windows: <code>uninstall.ps1</code> (add <code>-Purge</code> to also remove Python packages and the Whisper model). macOS/Linux: <code>./uninstall.sh</code> (add <code>--purge</code>). Then remove the extension at <code>chrome://extensions</code>. Your cached transcripts stay in <code>tools/transcriber/cache</code> until you delete them.</p>
+<p><button id="unwin" class="alt">Download uninstall.ps1</button><button id="unsh" class="alt">Download uninstall.sh</button></p>
+
+<script src="install.js"></script>
+</body></html>

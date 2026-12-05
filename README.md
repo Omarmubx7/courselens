@@ -31,14 +31,21 @@ text. It runs **your** `yt-dlp` + `Whisper`; nothing is uploaded, no keys, no co
 
 1. `python --version` (3.9+), `python -m yt_dlp --version`, `python -c "import whisper"` must work.
 2. Load the extension, copy its ID from `chrome://extensions`.
-3. `powershell -ExecutionPolicy Bypass -File tools\transcriber\install.ps1 -ExtensionId <id>`
+3. (Optional, recommended) Open the popup → **Transcript helper setup…** → it shows exactly what will be installed (Python packages, ffmpeg, native host) and downloads the right installer for your OS. You run it once; nothing auto-installs.
 4. Reload the extension and re-crawl a course. First run downloads the Whisper model;
    transcripts are cached in `tools/transcriber/cache/` so re-crawls are instant.
-5. `python tools\transcriber\selftest.py ping` checks the host without Chrome.
+5. `python tools\transcriber\selftest.py ping` checks the host without Chrome (or use the
+   **Check my installation** button on the setup page).
 
 Model is `small` by default; set `HTU_WHISPER_MODEL=base` (faster) or `medium` (better) in the
 environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out
 in Arabic; `medium` is noticeably better for Arabic if you can wait.
+
+## SIS course list (sis.htu.edu.jo)
+On `sis.htu.edu.jo/Classes.aspx` (SIS → courses) a **Copy course list for AI** button floats bottom-right.
+Run any search on the portal page yourself, then click it: the visible results table (course, section,
+hours, instructor, time/room, prerequisites) is copied as Markdown. Paste it into your AI to plan your
+semester. The extension is read-only here: it never fills, clicks or submits anything.
 
 ## If something fails
 Every error says what broke and how to fix it; hovering the status line or progress line shows the raw message for bug reports.

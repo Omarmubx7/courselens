@@ -15,17 +15,26 @@ Nothing leaves the machine. No account, no API key, no cost.
 - `python -c "import whisper"`
 - `ffmpeg` on `PATH` (used by yt-dlp and Whisper)
 
-## Install once
+## Install (one button, recommended)
+Open the extension popup → **Transcript helper setup…** → it shows exactly what will be installed (Python packages, ffmpeg, native host) and downloads the right installer for your OS. You run it once; nothing auto-installs. The setup page also verifies the install with one click.
+
+## Install (manual)
 
 1. Load the extension (`chrome://extensions` → Load unpacked → `extension/`).
 2. Copy the extension **ID** shown on its card.
-3. From the repo root:
+3. From the repo root (Windows):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\transcriber\install.ps1 -ExtensionId <id>
 ```
 
+   macOS/Linux: `./tools/transcriber/install.sh <id>`
+
 4. Reload the extension. The next course crawl runs the transcript pass by itself.
+
+The installer checks Python, pip-installs `yt-dlp` + `openai-whisper`, checks for `ffmpeg`,
+registers the native host for Chrome (and Edge), and runs a self-test. Re-run it if anything was
+missing; it is idempotent.
 
 The installer writes `com.htu.bridge.transcriber.json` here and registers it under
 `HKCU\Software\Google\Chrome\NativeMessagingHosts\` (current user, no admin).

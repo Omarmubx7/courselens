@@ -49,6 +49,7 @@ function popup(opts) {
     tabs: {
       query: async () => [{ id: 7, url: o.url || "https://elearning.htu.edu.jo/course/view.php?id=8356" }],
       sendMessage: async (tabId, msg) => { channel.push(["tab", msg]); return o.tabReply || { ok: true }; },
+      create: (opts) => { channel.push(["tabs.create", opts]); return Promise.resolve({ id: 9 }); },
     },
     storage: {
       local: {
@@ -220,6 +221,16 @@ test("transcriber problems are surfaced in the popup", async () => {
   const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
   await tick(p.w);
   assert.match(p.text("crawlbar"), /Transcripts: Transcript helper not installed/);
-  assert.match(p.text("crawlbar"), /install\.ps1/);
+  assert.match(p.text("crawlbar"), /Transcript helper setup/);
   assert.match(p.w.document.getElementById("crawlbar").title, /native messaging host not found/i);
+  assert.ok(p.w.document.getElementById("setup").classList.contains("attn"));
+});
+
+test("setup button opens the install page in a tab", async () => {
+  const p = popup();
+  await tick(p.w);
+  await p.w.document.getElementById("setup").onclick();
+  const created = p.channel.find((c) => c[0] === "tabs.create");
+  assert.ok(created);
+  assert.match(created[1].url, /install\/index\.html$/);
 });

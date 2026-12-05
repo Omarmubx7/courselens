@@ -1,0 +1,25 @@
+# Uninstalls the HTU Bridge transcript helper.
+# Removes the native messaging host registration and manifest; optionally the
+# Python packages and the Whisper model cache (-Purge).
+param([switch]$Purge)
+
+$name = "com.htu.bridge.transcriber"
+$here = $PSScriptRoot
+
+Write-Host "Removing native messaging host registration (current user)"
+foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts")) {
+  $key = Join-Path $base $name
+  if (Test-Path $key) { Remove-Item $key -Recurse -Force; Write-Host "  removed $key" }
+}
+$manifest = Join-Path $here "$name.json"
+if (Test-Path $manifest) { Remove-Item $manifest -Force; Write-Host "  removed $manifest" }
+if (Test-Path (Join-Path $here "cache")) { Write-Host "  transcript cache kept at $here\cache (delete it yourself if unwanted)" }
+
+if ($Purge) {
+  & python -m pip uninstall -y openai-whisper yt-dlp
+  $model = Join-Path $env:USERPROFILE ".cache\whisper"
+  if (Test-Path $model) { Remove-Item $model -Recurse -Force; Write-Host "  removed Whisper models ($model)" }
+} else {
+  Write-Host "Python packages and Whisper models kept. Re-run with -Purge to remove them too."
+}
+Write-Host "Done. The browser extension itself is removed from chrome://extensions."
