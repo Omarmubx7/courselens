@@ -12,10 +12,11 @@ A Chrome extension that lets HTU students give **their own AI** (Claude, ChatGPT
 3. Paste the first prompt from `docs/KICKOFF_PROMPTS.md`.
 4. Put sample HTML pages in `samples/` (remove personal info first).
 
-## Try the starter extension now
+## Try the extension now
 1. The manifest is already set to `https://elearning.htu.edu.jo/*` (Moodle).
 2. Chrome -> `chrome://extensions` -> Developer mode -> Load unpacked -> select `extension/`.
 3. Open an eLearning page, click the extension, press "Copy for AI".
+4. Tests: `npm install` then `npm test` (Node + jsdom against the sanitized pages in `samples/`).
 
 ## Existing prototype
 `tools/transcripts/` holds the owner's working Python scripts (course extraction + video transcription). See its README.

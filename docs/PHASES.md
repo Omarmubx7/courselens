@@ -2,20 +2,22 @@
 
 ## Phase 0: Recon
 - [x] Platform = Moodle, domain = elearning.htu.edu.jo (manifest + config updated)
-- [ ] Save sanitized HTML to `samples/`: course home, lecture, video page, assignment, grades
-- [x] Initial Moodle URL patterns in config (verify against samples)
+- [x] Save sanitized HTML to `samples/` (course home, lecture, forum, grades; resource = PDF)
+- [x] Initial Moodle URL patterns in config (verified against samples)
 - [x] Videos are Vimeo embeds; captions need Referer (see tools/transcripts)
+- [ ] Capture an `assignment` (mod/assign) and a `video` (mod/url/h5p) page from a course that has them
 
 ## Phase 1: Extractor (MVP core)
 - [x] Starter: manifest, generic extractor, html2md, popup copy/download
-- [ ] Page-type detection from URL patterns
-- [ ] Per-type selectors in config; tune against `samples/`
-- [ ] Extract: title, body, attachments/links, deadlines, transcript
-- [ ] Unit tests for html2md and extractors using `samples/` (Node + jsdom)
+- [x] Page-type detection from URL patterns
+- [x] Per-type selectors in config; tuned against `samples/`
+- [x] Extract: title, course/section (breadcrumb), body, attachments, deadlines
+- [ ] Extract: transcript (needs a page that exposes one)
+- [x] Unit tests for html2md and extractors using `samples/` (Node + jsdom, `npm test`)
 
 ## Phase 1b: Videos
 - [x] Extractor collects video links on each page and adds them to the export
-- [ ] Verify against samples that Vimeo/other embeds are detected; tune `video_pattern`
+- [x] Verify against samples that Vimeo embeds are detected; tune `video_pattern`
 - [ ] Export a `found_videos.txt`-compatible list (`name | tag | url`) so `tools/transcripts/transcribe.py` works unchanged
 - [ ] Investigate fetching Vimeo captions in-browser (text tracks) as a no-install alternative to yt-dlp
 

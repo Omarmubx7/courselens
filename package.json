@@ -1,0 +1,13 @@
+{
+  "name": "htu-bridge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "HTU Bridge Chrome extension: export HTU eLearning content as Markdown for your own AI.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}
