@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "config_version": "0.1.0",
+  "platform": "Moodle",
+  "host": "https://elearning.htu.edu.jo/*",
+  "pages": {
+    "course_home": { "url_patterns": ["/course/view\\.php"], "content": ["#region-main", "main"] },
+    "assignment":  { "url_patterns": ["/mod/assign/view\\.php"], "content": ["#region-main", "main"], "deadline": [] },
+    "quiz":        { "url_patterns": ["/mod/quiz/view\\.php"], "content": ["#region-main", "main"] },
+    "video":       { "url_patterns": ["/mod/url/view\\.php", "/mod/hvp/view\\.php", "/mod/h5pactivity/view\\.php"], "content": ["#region-main", "main"], "transcript": [] },
+    "lecture":     { "url_patterns": ["/mod/page/view\\.php", "/mod/resource/view\\.php", "/mod/book/view\\.php"], "content": ["#region-main", "main", "[role=main]"] },
+    "grades":      { "url_patterns": ["/grade/report/"], "content": ["#region-main", "main"] }
+  },
+  "strip": ["script", "style", "noscript", "nav", "header", "footer", ".navbar", ".drawer", "[aria-hidden=true]"],
+  "video_pattern": "youtube|youtu\\.be|vimeo|\\.mp4|\\.m3u8|\\.webm|kaltura|panopto|zoom|hvp|h5p|stream|video",
+  "moodle": {
+    "sesskey_regex": "\"sesskey\":\"([^\"]+)\"",
+    "course_state_method": "core_courseformat_get_state",
+    "ajax_path": "/lib/ajax/service.php",
+    "activity_modules": ["page", "url"],
+    "video_referer": "https://elearning.htu.edu.jo/"
+  },
+  "packs": { "htu-core": "0.1.0", "pearson-criteria": "0.0.1", "bps": "0.0.1" }
+}

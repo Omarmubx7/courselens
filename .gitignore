@@ -1,0 +1,17 @@
+# Secrets (never commit cookies / session data)
+secrets/
+private/
+
+# Recon output and transcripts (personal data)
+tools/transcripts/audio/
+tools/transcripts/transcripts/
+tools/transcripts/found_videos.txt
+tools/transcripts/all_transcripts.txt
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
