@@ -1,30 +1,73 @@
 {
   "manifest_version": 3,
   "name": "HTU Bridge",
-  "version": "0.7.0",
+  "version": "0.7.4",
   "description": "Give your own AI access to your HTU eLearning content with HTU and Pearson context attached.",
-  "permissions": ["storage", "nativeMessaging"],
-  "host_permissions": ["https://elearning.htu.edu.jo/*", "https://sis.htu.edu.jo/*"],
-  "background": { "service_worker": "background/sw.js" },
+  "permissions": [
+    "storage",
+    "nativeMessaging",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://elearning.htu.edu.jo/*",
+    "https://sis.htu.edu.jo/*"
+  ],
+  "background": {
+    "service_worker": "background/sw.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://elearning.htu.edu.jo/*"],
-      "js": ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/html2md.js", "content/extract.js", "content/crawl.js"],
+      "matches": [
+        "https://elearning.htu.edu.jo/*"
+      ],
+      "js": [
+        "vendor/pdfjs/pdf.min.js",
+        "lib/pdf.js",
+        "lib/html2md.js",
+        "content/extract.js",
+        "content/crawl.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://sis.htu.edu.jo/Classes.aspx"],
-      "js": ["content/sis.js"],
+      "matches": [
+        "https://sis.htu.edu.jo/Classes.aspx"
+      ],
+      "js": [
+        "content/sis.js"
+      ],
       "run_at": "document_idle"
     }
   ],
-  "action": { "default_popup": "popup/popup.html", "default_title": "HTU Bridge", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" } },
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "HTU Bridge",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "options_page": "options/options.html",
   "web_accessible_resources": [
     {
-      "resources": ["config.json", "vendor/pdfjs/*", "vendor/pdfjs/standard_fonts/*"],
-      "matches": ["https://elearning.htu.edu.jo/*"]
+      "resources": [
+        "config.json",
+        "updates/config.json",
+        "vendor/pdfjs/*",
+        "vendor/pdfjs/standard_fonts/*"
+      ],
+      "matches": [
+        "https://elearning.htu.edu.jo/*"
+      ]
     }
   ]
 }

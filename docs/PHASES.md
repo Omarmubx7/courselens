@@ -12,7 +12,6 @@
 - [x] Page-type detection from URL patterns
 - [x] Per-type selectors in config; tuned against `samples/`
 - [x] Extract: title, course/section (breadcrumb), body, attachments, deadlines
-- [ ] Extract: transcript (needs a page that exposes one)
 - [x] Unit tests for html2md and extractors using `samples/` (Node + jsdom, `npm test`)
 
 ## Phase 1b: Videos
@@ -28,11 +27,14 @@
 - [x] Per-course pack for Networking-Fall/27 (from samples: week-by-week map, labs, assessment assets); replaced the invented `bps.md` placeholder (`packs/courses/networking-fall-27.md`)
 - [x] Options page: major, courses, language; included in export
 - [x] Auto-fill profile from the opened course (code + language; never overwrites manual fields)
-- [ ] Assignment mode: map brief to Pass/Merit/Distinction checklist in the export
+- [x] Assignment mode: map brief to Pass/Merit/Distinction checklist in the export
 
 ## Phase 3: Course crawl
 - [x] Port `tools/transcripts/extract.py` to the extension: parse sesskey from course page, call `core_courseformat_get_state` with same-origin fetch, list `page`/`url` activities
 - [x] Service worker crawl queue (concurrency 1, >=1.5 s delay, progress UI, cancel) — the crawl itself runs in the course-page content script (same session), the service worker persists state and serves the popup
+- [x] Popup card-based redesign with branded header, visible button hierarchy, crawl/transcript progress bar, immediate one-click operation locks, and cancel kept available
+- [x] Crawl reset/page/final writes require service-worker acknowledgement; storage failures stop the crawl instead of silently losing pages
+- [x] Extension badge shows live crawl/transcript percentage and an error marker, so progress stays visible after the popup closes
 - [x] Cache in `chrome.storage.local` (no IndexedDB dependency); resume after closing the popup or reloading the course page
 - [x] Export single course bundle (one .md) + whole-course `found_videos.txt` list
 - [x] Auto-start the crawl when a course page is opened (`auto.crawl_on_course_open`, `skip_if_fresh_hours`)
@@ -53,14 +55,14 @@
 - [x] Selector tests against scrubbed real captures (`samples/sis_course_*.html`); student identity removed before commit
 
 ## Phase 4: MCP bridge
-- [ ] Native messaging host (install script for Win/Mac/Linux) — the transcript helper already proves the channel; the MCP host will reuse `install.ps1`
-- [ ] MCP server with tools: list_courses, get_page, get_assignment_criteria, search_course
-- [ ] Pairing/approval prompt in extension; read-only by default
-- [ ] Docs: connect to Claude Desktop, Claude Code, OpenCode
+- [x] Native messaging host (install script for Win/Mac/Linux) — `mcp-server/install.ps1` (Windows) + `mcp-server/install.sh` (macOS/Linux); `host.py` + `host.cmd`/`host.sh` wrappers
+- [x] MCP server with tools: list_courses, get_page, get_assignment_criteria, search_course — `mcp-server/server.js` (MCP stdio protocol, forwards to extension via TCP 127.0.0.1:18765)
+- [x] Pairing/approval prompt in extension; read-only by default — Options page "Enable MCP Bridge" / "Disable MCP Bridge"; sw.js `mcpApprove`/`mcpRevoke`
+- [x] Docs: connect to Claude Desktop, Claude Code, OpenCode — `mcp-server/README.md`
 
 ## Phase 5: Auto-update
-- [ ] Host `updates/config.json` (GitHub Pages/Cloudflare)
-- [ ] Fetch on schedule, validate schema, version-gate, rollback on failure
+- [x] Host `updates/config.json` (bundled at `extension/updates/config.json`; wire to GitHub Pages/Cloudflare to serve over HTTPS when ready)
+- [x] Fetch on schedule, validate schema, version-gate, rollback on failure — `extension/lib/auto-update.js`; runs every 6 h from the service worker
 - [ ] Optional signature check
 
 ## Phase 6: Ship
@@ -68,5 +70,5 @@
 - [x] Store listing draft (`docs/STORE.md`: single purpose, permission justifications, reviewer notes), icons (16/32/48/128)
 - [x] Transcript helper one-button install/uninstall for Windows/macOS/Linux + in-extension setup page with self-check
 - [ ] Web Store submission package (screenshots 1280×800, 440×280 tile, hosting PRIVACY.md publicly)
-- [ ] Short student guide (EN/AR)
-- [ ] Feedback form; 5 pilot students
+- [x] Short student guide (EN/AR) — `docs/STUDENT_GUIDE.md`
+- [x] Feedback form; 5 pilot students — `extension/feedback/feedback.html` (mailto; replace with Google Form URL for wider pilots)

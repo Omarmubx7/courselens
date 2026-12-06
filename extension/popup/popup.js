@@ -29,7 +29,25 @@ async function build(page, withPack) {
   if (withPack) out += "\n<!-- CONTEXT PACK -->\n" + (await packText()).trim() + "\n";
   out += "\n<!-- CONTENT -->\n# " + page.title + "\n\n" + page.markdown + "\n";
   out += section("Deadlines", page.deadlines || []);
-  out += section("Videos", (page.videos || []).map((v) => "[" + v.tag + "](" + v.url + ")"));
+
+  const videos = page.videos || [];
+  const videoLinks = [];
+  const videoIds = videos.map((v) => HTTranscripts.idFromUrl(v.url)).filter(Boolean);
+  const stored = videoIds.length
+    ? await chrome.storage.local.get(videoIds.map((id) => "tx:" + id))
+    : {};
+
+  videos.forEach((v) => {
+    videoLinks.push("[" + v.tag + "](" + v.url + ")");
+    const id = HTTranscripts.idFromUrl(v.url);
+    const rec = id ? stored["tx:" + id] : null;
+    if (rec && rec.text) {
+      out += "\n#### Transcript — " + page.title + "\n\n";
+      if (rec.source) out += "_Source: " + rec.source + "_\n\n";
+      out += HTTranscripts.cleanText(rec.text) + "\n";
+    }
+  });
+  out += section("Videos", videoLinks);
   out += section("Attachments", (page.attachments || []).map((a) => "[" + a.name + "](" + a.url + ")"));
   return out + "\n";
 }
@@ -75,21 +93,21 @@ function slug(s) {
 }
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
-const run = (fn) => async () => {
+const run = (id, fn) => async () => exclusive(id, async () => {
   try { const md = await build(await getPage(), $("pack").checked); await fn(md); }
   catch (e) { fail(e); }
-};
+});
 
-$("copy").onclick = run(async (md) => {
+$("copy").onclick = run("copy", async (md) => {
   await navigator.clipboard.writeText(md);
   status("Copied (" + md.length + " chars)");
 });
-$("dl").onclick = run(async (md) => {
+$("dl").onclick = run("dl", async (md) => {
   download(md, "htu-page.md", "text/markdown");
   status("Downloaded");
 });
 
-$("vid").onclick = async () => {
+$("vid").onclick = () => exclusive("vid", async () => {
   try {
     const crawl = current.crawl;
     if (current.courseId && crawl && (crawl.pages || []).length) {
@@ -103,10 +121,55 @@ $("vid").onclick = async () => {
     download(videoListText(page), "found_videos.txt");
     status("Video list: " + page.videos.length + " link(s)");
   } catch (e) { fail(e); }
-};
+});
 
 // --- Course crawl ---------------------------------------------------------
 const current = { tab: null, courseId: "", crawl: null, bundle: null };
+const pending = new Set();
+let crawlPending = false;
+let crawlPendingLabel = "";
+let crawlAttempt = 0;
+let crawlNeedsReload = false;
+
+function crawlStartTimedOut(attempt) {
+  if (attempt !== crawlAttempt || !crawlPending) return;
+  crawlAttempt += 1; // Ignore the late response from the stuck request.
+  crawlPending = false;
+  crawlPendingLabel = "";
+  crawlNeedsReload = true;
+  status("This course page did not answer. Reload it, then click Crawl again.");
+  renderCrawl();
+}
+
+function syncControls() {
+  const c = current.crawl;
+  const active = !!c && (c.status === "running" || c.status === "transcribing");
+  const pages = c && c.pages ? c.pages.length : 0;
+  $("copy").disabled = pending.has("copy");
+  $("dl").disabled = pending.has("dl");
+  $("vid").disabled = active || pending.has("vid");
+  $("bundle").disabled = !current.courseId || active || !pages || pending.has("bundle");
+  $("tx").disabled = active || pending.has("tx");
+  $("crawl").disabled = crawlPending;
+}
+
+// A click takes effect once. Locks start synchronously, before the first await,
+// so rapid clicks cannot launch duplicate exports or downloads.
+async function exclusive(id, fn) {
+  if (pending.has(id)) return;
+  pending.add(id);
+  $(id).classList.add("busy");
+  $(id).setAttribute("aria-busy", "true");
+  syncControls();
+  try {
+    await fn();
+  } finally {
+    pending.delete(id);
+    $(id).classList.remove("busy");
+    $(id).setAttribute("aria-busy", "false");
+    syncControls();
+  }
+}
 
 function humanSize(n) {
   if (!n) return "0 KB";
@@ -181,15 +244,26 @@ function renderVideoPicker() {
   refreshPickerBadges();
 }
 
+function setProgress(done, total, current, kind) {
+  if (done == null || total == null) { $("progress").style.display = "none"; return; }
+  const finished = Math.max(0, Number(done) || 0);
+  const count = Math.max(0, Number(total) || 0);
+  const percent = count ? Math.min(100, Math.round((finished / count) * 100)) : 0;
+  $("progress").style.display = "";
+  $("pct").textContent = percent + "%";
+  $("progfill").style.width = percent + "%";
+  $("progtxt").textContent = (count ? finished + "/" + count : "Starting") + (current ? " — " + current : "");
+  $("progtxt").title = current || "";
+  $("progressbar").setAttribute("aria-valuenow", String(percent));
+  $("progressbar").setAttribute("aria-label", kind === "transcribing" ? "Transcript progress" : "Course crawl progress");
+}
+
 function crawlStatusText() {
   const c = current.crawl;
+  if (crawlPending) return crawlPendingLabel;
   if (!c) return "Not crawled yet.";
-  if (c.status === "running") return "Crawling " + c.done + "/" + (c.total || "?") + (c.current ? " — " + c.current : "");
-  if (c.status === "transcribing") {
-    const tr = c.tr || {};
-    return "Transcribing " + (tr.done || 0) + "/" + (tr.total || "?") + (tr.current ? " — " + tr.current : "") +
-      ". Runs locally; you can close this popup.";
-  }
+  if (c.status === "running") return "Crawling course pages…";
+  if (c.status === "transcribing") return "Transcribing videos locally… you can close this popup.";
   if (c.status === "error") {
     const ex = HTErrors.explain(c.error || "unknown error");
     return "Stopped: " + ex.title + " — " + ex.fix;
@@ -208,22 +282,36 @@ function crawlStatusText() {
 
 function renderCrawl() {
   const hasCourse = !!current.courseId;
+  $("coursecard").style.display = hasCourse ? "" : "none";
   $("crawl").style.display = hasCourse ? "" : "none";
   $("bundle").style.display = hasCourse ? "" : "none";
-  if (!hasCourse) { $("crawlbar").textContent = ""; return; }
+  if (!hasCourse) {
+    $("crawlbar").textContent = "";
+    setProgress(null, null);
+    syncControls();
+    return;
+  }
   const c = current.crawl;
-  $("crawl").textContent = !c ? "Crawl course"
+  const busy = !!c && (c.status === "running" || c.status === "transcribing");
+  $("crawl").textContent = crawlNeedsReload ? "Reload course page" : crawlPending ? crawlPendingLabel : !c ? "Crawl course"
     : c.status === "running" ? "Cancel crawl"
     : c.status === "transcribing" ? "Cancel transcript"
     : c.status === "done" ? "Re-crawl course"
     : c.status === "error" ? "Retry crawl"
     : "Resume crawl";
+  $("crawl").classList.toggle("busy", busy || crawlPending);
+  $("crawl").setAttribute("aria-busy", String(busy || crawlPending));
   $("crawlbar").textContent = crawlStatusText();
   $("crawlbar").title = [c && c.error, c && c.transcribeError, c && c.bundleError].filter(Boolean).join("\n");
   $("setup").classList.toggle("attn", !!(c && c.transcribeError));
-  const pages = c && c.pages ? c.pages.length : 0;
-  $("bundle").disabled = !pages;
   renderVideoPicker();
+  syncControls();
+  if (c && c.status === "running") setProgress(c.done, c.total, c.current, "running");
+  else if (c && c.status === "transcribing") {
+    const tr = c.tr || {};
+    setProgress(tr.done || 0, tr.total || 0, tr.current, "transcribing");
+  } else if (crawlPending) setProgress(0, 0, "Contacting the course page…", "running");
+  else setProgress(null, null);
 }
 
 async function refreshCourse() {
@@ -249,29 +337,92 @@ async function refreshCourse() {
 }
 
 $("crawl").onclick = async () => {
+  if (crawlPending) return;
   const { tab, courseId, crawl } = current;
   if (!courseId) return;
-  if (crawl && crawl.status === "running") {
-    await chrome.tabs.sendMessage(tab.id, { action: "crawlCancel", courseId }).catch(() => {});
-    return status("Cancelling…");
-  }
-  if (crawl && crawl.status === "transcribing") {
-    current.crawl = await chrome.runtime.sendMessage({ action: "transcribeCancel", courseId });
-    current.bundle = await storedBundle(courseId);
+  if (crawlNeedsReload) {
+    crawlNeedsReload = false;
+    status("Reloading the course page…");
+    try {
+      await chrome.tabs.reload(tab.id);
+      status("Course page reloaded. Click Crawl course again.");
+    } catch (e) { fail(e); }
     renderCrawl();
-    return status("Transcript stopped. Bundle keeps what was captured.");
+    return;
   }
+  const running = crawl && crawl.status === "running";
+  const transcribing = crawl && crawl.status === "transcribing";
   const partial = crawl && (crawl.status === "cancelled" || crawl.status === "error") && (crawl.pages || []).length > 0;
   const resume = !!partial;
+  crawlPending = true;
+  crawlPendingLabel = running ? "Cancelling…" : transcribing ? "Stopping transcript…" : resume ? "Resuming…" : "Starting crawl…";
+  renderCrawl();
+
+  if (running) {
+    try {
+      await chrome.tabs.sendMessage(tab.id, { action: "crawlCancel", courseId });
+      status("Cancelling…");
+    } catch (e) { fail(e); }
+    finally { crawlPending = false; crawlPendingLabel = ""; renderCrawl(); }
+    return;
+  }
+  if (transcribing) {
+    try {
+      current.crawl = await chrome.runtime.sendMessage({ action: "transcribeCancel", courseId });
+      current.bundle = await storedBundle(courseId);
+      status("Transcript stopped. Bundle keeps what was captured.");
+    } catch (e) { fail(e); }
+    finally { crawlPending = false; crawlPendingLabel = ""; renderCrawl(); }
+    return;
+  }
+
   const skip = resume ? crawl.pages.map((p) => p.source_url).filter(Boolean) : [];
   status(resume ? "Resuming crawl…" : "Crawling… you can close this popup.");
-  chrome.tabs
-    .sendMessage(tab.id, { action: "crawlStart", courseId, resume, skip })
-    .then((r) => { if (r && r.ok === false) fail(r.error); })
-    .catch(() => status("No response from the course page — reload the tab, then click Crawl again."));
+  const attempt = ++crawlAttempt;
+  const startTimeout = setTimeout(() => crawlStartTimedOut(attempt), 10000);
+  try {
+    // Starting is acknowledged through crawl storage updates. The message
+    // itself may stay open until the crawl ends, so do not await it here.
+    const startMsg = { action: "crawlStart", courseId, resume, skip };
+    const sendStart = () => chrome.tabs.sendMessage(tab.id, startMsg);
+    const injectAndRetry = async () => {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/html2md.js", "content/extract.js", "content/crawl.js"],
+      });
+      return sendStart();
+    };
+    sendStart()
+      .catch((e) => {
+        const msg = (e && e.message) || String(e || "");
+        if (/Receiving end does not exist|Could not establish connection/i.test(msg)) return injectAndRetry();
+        throw e;
+      })
+      .then((r) => {
+        if (attempt !== crawlAttempt) return;
+        clearTimeout(startTimeout);
+        crawlPending = false; crawlPendingLabel = "";
+        if (r && r.ok === false) fail(r.error);
+        renderCrawl();
+      })
+      .catch((e) => {
+        if (attempt !== crawlAttempt) return;
+        clearTimeout(startTimeout);
+        crawlPending = false; crawlPendingLabel = "";
+        crawlNeedsReload = true;
+        const msg = (e && e.message) || String(e || "");
+        status("Could not reach the course page script. Reload the course tab, then click Reload page & start." + (msg ? " (" + msg + ")" : ""));
+        renderCrawl();
+      });
+  } catch (e) {
+    clearTimeout(startTimeout);
+    crawlPending = false; crawlPendingLabel = "";
+    fail(e);
+    renderCrawl();
+  }
 };
 
-$("tx").onclick = async () => {
+$("tx").onclick = () => exclusive("tx", async () => {
   const c = current.crawl;
   if (!c || !(c.pages || []).length) return status("Crawl the course first.");
   const chosen = HTTranscripts.collect(c.pages).filter((v) => pick.checked.has(v.id));
@@ -287,9 +438,9 @@ $("tx").onclick = async () => {
     download(out.markdown, slug(c.courseTitle) + "-transcripts.md", "text/markdown");
     status("Transcripts: " + out.transcribed + "/" + out.total + " transcribed (" + out.markdown.length + " chars)");
   } catch (e) { fail(e); }
-};
+});
 
-$("bundle").onclick = async () => {
+$("bundle").onclick = () => exclusive("bundle", async () => {
   const c = current.crawl;
   if (!c || !(c.pages || []).length) return status("Crawl the course first.");
   try {
@@ -308,18 +459,27 @@ $("bundle").onclick = async () => {
     const tx = (c.transcriptCount || (stored && stored.transcripts) || 0);
     status("Bundle: " + c.pages.length + " pages, " + tx + " transcripts, " + md.length + " chars");
   } catch (e) { fail(e); }
-};
+});
 
 // Live progress: the service worker rewrites the crawl key as pages/transcripts arrive.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || !current.courseId) return;
   const key = "crawl:" + current.courseId;
   const bkey = "bundle:" + current.courseId;
-  if (changes[key]) { current.crawl = changes[key].newValue; renderCrawl(); }
+  if (changes[key]) {
+    current.crawl = changes[key].newValue;
+    crawlAttempt += 1; // Invalidate any start timeout or late response.
+    crawlPending = false;
+    crawlPendingLabel = "";
+    crawlNeedsReload = false;
+    renderCrawl();
+  }
   if (changes[bkey]) { current.bundle = changes[bkey].newValue; renderCrawl(); }
 });
 
 $("setup").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("install/index.html") });
+
+$("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("feedback/feedback.html") }); };
 
 $("opt").onclick = () => chrome.runtime.openOptionsPage();
 

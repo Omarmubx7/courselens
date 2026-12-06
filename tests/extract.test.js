@@ -41,6 +41,7 @@ test("lecture page: title, breadcrumb metadata, Vimeo video detected", () => {
   assert.equal(page.type, "lecture");
   assert.equal(page.title, "Key Concepts in Networking");
   assert.equal(page.course, "Networking-Fall/27 (All sections)");
+  assert.equal(page.course_code, "networking-fall-27");
   assert.equal(page.section, "Week (1) : Introduction to Networking");
   assert.equal(page.videos.length, 1);
   assert.match(page.videos[0].url, /player\.vimeo\.com\/video\/1098115072/);
@@ -73,6 +74,12 @@ test("cleanTitle fallbacks", () => {
   assert.equal(w.HTUBridge.cleanTitle("Networking-Fall/27 (All sections): Key Concepts in Networking | HTU eLearning", "lecture"), "Key Concepts in Networking");
   assert.equal(w.HTUBridge.cleanTitle("User report | Grades | Networking-Fall/27 (All sections) | HTU eLearning", "grades"), "Grades");
   assert.equal(w.HTUBridge.cleanTitle("Course: Networking-Fall/27 (All sections) | HTU eLearning", "course_home"), "Networking-Fall/27 (All sections)");
+});
+
+test("course codes drop only the trailing section label", () => {
+  const { w } = load(BASE + "/my/", "course_home.html");
+  assert.equal(w.HTUBridge.courseCode("Networking-Fall/27 (All sections)"), "networking-fall-27");
+  assert.equal(w.HTUBridge.courseCode("Networking (Fall/27) (All sections)"), "networking-fall-27");
 });
 
 test("attachments and relative links are resolved against the page URL", () => {

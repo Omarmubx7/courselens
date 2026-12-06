@@ -15,34 +15,104 @@ async function copyText(t) {
   }
 }
 
-const extId = (chrome.runtime && chrome.runtime.id) || "<load unpacked first>";
-$("extid").textContent = extId;
-document.querySelectorAll(".extid").forEach((el) => (el.textContent = extId));
+const extId = (chrome.runtime && chrome.runtime.id) || "";
+const extIdLooksValid = /^[a-p]{32}$/.test(extId);
+$("extid").textContent = extId || "<load unpacked first>";
+document.querySelectorAll(".extid").forEach((el) => (el.textContent = extId || "<id>"));
+
+if (!extIdLooksValid) {
+  ["win", "mac", "linux"].forEach((id) => { $(id).disabled = true; });
+  $("choiceHint").textContent = "Load the extension unpacked before using one-click setup.";
+}
+
+const platform = navigator.platform || "";
+const isWindows = /Win/i.test(platform);
+const isMac = /Mac/i.test(platform);
+$("choiceHint").textContent = isWindows
+  ? "Recommended for this computer: Windows (.cmd)."
+  : isMac ? "Recommended for this computer: macOS (.command)." : "Recommended for this computer: Linux (.sh).";
 
 $("copyid").onclick = async () => {
   const ok = await copyText(extId);
   $("copyid").textContent = ok ? "Copied!" : "Copy failed — select it manually";
-  setTimeout(() => ($("copyid").textContent = "Copy extension id"), 1500);
+  setTimeout(() => ($("copyid").textContent = "Copy"), 1500);
 };
 
-function download(file) {
-  fetch(chrome.runtime.getURL("install/" + file))
-    .then((r) => r.text())
-    .then((text) => {
-      const url = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
-      const a = Object.assign(document.createElement("a"), { href: url, download: file });
+function downloadBlob(filename, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type: type || "application/octet-stream" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function downloadFile(url, file) {
+  fetch(url)
+    .then((r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.blob();
+    })
+    .then((blob) => {
+      const url2 = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url2, download: file });
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setTimeout(() => URL.revokeObjectURL(url2), 5000);
     })
     .catch((e) => showOut("Could not read the bundled installer: " + e.message));
 }
 
-$("win").onclick = () => download("install.ps1");
-$("sh").onclick = () => download("install.sh");
+function download(file) {
+  downloadFile(chrome.runtime.getURL("install/" + file), file);
+}
+
+$("manualWin").onclick = () => download("install.ps1");
+$("manualSh").onclick = () => download("install.sh");
 $("unwin").onclick = () => download("uninstall.ps1");
 $("unsh").onclick = () => download("uninstall.sh");
+
+async function bundledFiles(names) {
+  const entries = await Promise.all(names.map(async (name) => {
+    const res = await fetch(chrome.runtime.getURL("install/" + name));
+    if (!res.ok) throw new Error(name + " is missing (HTTP " + res.status + ")");
+    return [name, await res.text()];
+  }));
+  return Object.fromEntries(entries);
+}
+
+async function makeOneClick(kind) {
+  if (!extIdLooksValid) return;
+  const isWindows = kind === "windows";
+  const names = isWindows
+    ? ["install.ps1", "host.cmd", "host.py", "selftest.py", "uninstall.ps1"]
+    : ["install.sh", "host.sh", "host.py", "selftest.py", "uninstall.sh"];
+  const button = isWindows ? $("win") : (kind === "mac" ? $("mac") : $("linux"));
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Preparing…";
+  try {
+    const files = await bundledFiles(names);
+    if (kind === "windows") {
+      downloadBlob("HTU-Bridge-Transcript-Helper-Installer.cmd", HTUInstallers.makeWindowsInstaller(files, extId), "application/octet-stream");
+    } else if (kind === "mac") {
+      downloadBlob("HTU-Bridge-Transcript-Helper-Installer.command", HTUInstallers.makeUnixInstaller(files, extId, true), "application/x-sh");
+    } else {
+      downloadBlob("HTU-Bridge-Transcript-Helper-Installer.sh", HTUInstallers.makeUnixInstaller(files, extId, false), "application/x-sh");
+    }
+    showOut("Installer downloaded. Open it, allow it to run, then click Check my installation here.");
+  } catch (e) {
+    showOut("Could not prepare the one-click installer: " + (e && e.message ? e.message : e));
+  } finally {
+    button.disabled = !extIdLooksValid;
+    button.textContent = label;
+  }
+}
+
+$("win").onclick = () => makeOneClick("windows");
+$("mac").onclick = () => makeOneClick("mac");
+$("linux").onclick = () => makeOneClick("linux");
 
 function showOut(text) {
   const out = $("out");
@@ -61,7 +131,7 @@ $("check").onclick = () => {
   };
   try {
     const port = chrome.runtime.connectNative("com.htu.bridge.transcriber");
-    const timer = setTimeout(() => finish("Helper did not answer within 10 s.\nCheck step 2 completed without errors, then try again.", false), 10000);
+    const timer = setTimeout(() => finish("Helper did not answer within 10 s.\nRun the downloaded installer again, then restart Chrome and click Check again.", false), 10000);
     port.onMessage.addListener((msg) => {
       clearTimeout(timer);
       if (msg && msg.ok) {
@@ -80,9 +150,7 @@ $("check").onclick = () => {
         clearTimeout(timer);
         finish(
           "Chrome could not start the helper:\n" + (err && err.message ? err.message : "unknown error") +
-          "\n\nUsual causes:\n- installer not run yet, or run with a different extension id\n" +
-          "- 'host.cmd' blocked by antivirus\n- Chrome needs a restart after install\n\n" +
-          "Re-run step 2, then restart Chrome and click Check again.",
+          "\n\nRun the downloaded installer again. If it reports success, restart Chrome completely and check again.",
           false
         );
       }

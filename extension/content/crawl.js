@@ -2,7 +2,7 @@
 // Same-origin fetches use the student's own session; strictly sequential with a delay.
 // Pure orchestration is exposed as HTUBridge.crawlCourse for tests.
 (function () {
-  const BASE = "https://elearning.htu.edu.jo";
+  const BASE = (location.origin && /https?:/.test(location.origin)) ? location.origin : "https://elearning.htu.edu.jo";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function parseDoc(html) { return new DOMParser().parseFromString(html, "text/html"); }
@@ -161,8 +161,15 @@
 
   let crawling = false;
   let cancelled = false;
-  const notify = (msg) => chrome.runtime.sendMessage(msg).catch(() => {});
-  const reply = (send, msg) => { try { send(msg); } catch (e) { /* popup closed */ } };
+  // Progress is best-effort, but reset/page writes must be acknowledged: a
+  // storage failure should stop the crawl instead of silently losing pages.
+  async function send(msg) {
+    const response = await chrome.runtime.sendMessage(msg);
+    if (response && response.error) throw new Error(response.error);
+    return response;
+  }
+  const notify = (msg) => send(msg).catch(() => null);
+  const reply = (sendResponse, msg) => { try { sendResponse(msg); } catch (e) { /* popup closed */ } };
 
   async function resolveCourseId(cfg) {
     return courseIdFrom(location.href) || HTUBridge.courseIdFromDoc(document, cfg) || "";
@@ -177,20 +184,20 @@
     crawling = true; cancelled = false;
     try {
       // Await the reset so no page write can land before it.
-      await notify({ action: "crawlReset", courseId, resume: !!msg.resume, courseTitle: msg.courseTitle || "" });
+      await send({ action: "crawlReset", courseId, resume: !!msg.resume, courseTitle: msg.courseTitle || "" });
       const result = await crawlCourse({
         cfg, htmlToMd: globalThis.htmlToMd, courseId,
         fetchDoc: defaultFetchDoc, postJson: defaultPostJson,
         extractFrom: HTUBridge.extractFrom,
         skip: msg.skip || [],
         shouldStop: () => cancelled,
-        onPage: (page) => notify({ action: "crawlPage", courseId, page }),
+        onPage: (page) => send({ action: "crawlPage", courseId, page }),
         onProgress: (done, total, current) => notify({ action: "crawlProgress", courseId, done, total, current }),
       });
-      notify({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
+      await send({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
       return result;
     } catch (e) {
-      notify({ action: "crawlError", courseId, error: e && e.message ? e.message : String(e) });
+      await notify({ action: "crawlError", courseId, error: e && e.message ? e.message : String(e) });
       throw e;
     } finally {
       crawling = false;
@@ -252,13 +259,12 @@
 
   async function autoStart() {
     const cfg = await HTUBridge.loadConfig();
-    await syncProfile(cfg);
     const auto = cfg.auto || {};
     if (!auto.crawl_on_course_open) return null;
     if (document.visibilityState === "hidden") return null;
-    // Only a course home page starts the course crawl; activity pages only fill
-    // the profile, so browsing a lecture never re-crawls the whole course.
+    // Only a course home page starts the course crawl and fills the profile.
     if (HTUBridge.detectType(cfg, location.href) !== "course_home") return null;
+    await syncProfile(cfg);
     const courseId = await resolveCourseId(cfg);
     if (!courseId) return null;
     const status = await chrome.runtime.sendMessage({ action: "crawlGet", courseId }).catch(() => null);
@@ -276,3 +282,4 @@
     setTimeout(() => { autoStart().catch(() => {}); }, 500);
   }
 })();
+

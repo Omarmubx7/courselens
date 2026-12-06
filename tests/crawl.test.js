@@ -156,6 +156,34 @@ test("crawl fails clearly when the course page has no sesskey", async () => {
   );
 });
 
+test("startCrawl stops when the service worker cannot save a page", async () => {
+  const h = harness();
+  const messages = [];
+  h.w.HTUBridge.loadConfig = async () => CFG;
+  h.w.chrome.runtime.sendMessage = async (msg) => {
+    messages.push(msg);
+    if (msg.action === "crawlPage") return { error: "QUOTA_BYTES quota exceeded" };
+    return { ok: true };
+  };
+  h.w.fetch = async (url) => {
+    if (String(url).includes("/lib/ajax/")) {
+      return { ok: true, status: 200, json: async () => [{ data: { cm: [] } }] };
+    }
+    return {
+      ok: true,
+      status: 200,
+      redirected: false,
+      url: HOME,
+      headers: { get: () => "text/html" },
+      text: async () => read("samples/course_home.html"),
+    };
+  };
+
+  await assert.rejects(h.w.HTUBridge.startCrawl({ courseId: "8356" }), /QUOTA_BYTES/);
+  assert.ok(messages.some((m) => m.action === "crawlError" && /QUOTA_BYTES/.test(m.error)));
+  assert.ok(!messages.some((m) => m.action === "crawlDone"));
+});
+
 test("auto-start only crawls when configured, idle and not recently captured", () => {
   const h = harness();
   const auto = { crawl_on_course_open: true, skip_if_fresh_hours: 24 };

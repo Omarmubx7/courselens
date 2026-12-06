@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "config_version": "0.2.0",
+  "platform": "Moodle",
+  "host": "https://elearning.htu.edu.jo/*",
+  "breadcrumb": ".breadcrumb li",
+  "pages": {
+    "course_home": {
+      "url_patterns": ["/course/view\\.php"],
+      "content": [".course-content", "#region-main"],
+      "sections": ".course-section",
+      "section_title": ".course-section-header h4, .sectionname, h4",
+      "activities": ".activity-item",
+      "activity_link": ".activityname a, a.aalink, a"
+    },
+    "lecture": {
+      "url_patterns": ["/mod/page/view\\.php", "/mod/book/view\\.php"],
+      "content": ["#region-main .generalbox", "#region-main .no-overflow", "#region-main"]
+    },
+    "video": {
+      "url_patterns": ["/mod/url/view\\.php", "/mod/hvp/view\\.php", "/mod/h5pactivity/view\\.php", "/mod/lesson/view\\.php"],
+      "content": ["#region-main .generalbox", "#region-main .no-overflow", "#region-main"],
+      "transcript": []
+    },
+    "assignment": {
+      "url_patterns": ["/mod/assign/view\\.php"],
+      "content": ["#region-main", "main"],
+      "deadline": ["[data-region=\"activity-dates\"]", ".activity-dates", "[data-region=\"activity-information\"]"]
+    },
+    "quiz": {
+      "url_patterns": ["/mod/quiz/view\\.php"],
+      "content": ["#region-main", "main"]
+    },
+    "forum": {
+      "url_patterns": ["/mod/forum/view\\.php"],
+      "content": ["#region-main .forumnodiscuss", "#region-main [data-region=posts]", "#region-main .forumpost", "#region-main"]
+    },
+    "resource": {
+      "url_patterns": ["/mod/resource/view\\.php", "/pluginfile\\.php"],
+      "content": ["#region-main", "main"]
+    },
+    "grades": {
+      "url_patterns": ["/grade/report/"],
+      "content": [".user-report-container", "#region-main"]
+    }
+  },
+  "strip": [
+    "script", "style", "noscript", "nav", "header", "footer",
+    ".navbar", ".drawer", "[aria-hidden=true]",
+    ".activity-navigation", ".completion-info", ".tertiary-navigation",
+    ".breadcrumb", ".courseindex", ".secondary-navigation",
+    ".page-context-header", ".dropdown-menu", ".search-input"
+  ],
+  "video_pattern": "youtube|youtu\\.be|vimeo|\\.mp4|\\.m3u8|\\.webm|kaltura|panopto|zoom|hvp|h5p|stream|video",
+  "attachment_pattern": "pluginfile\\.php|\\.(pdf|docx?|pptx?|xlsx?|zip|txt|rtf|csv)($|\\?)",
+  "moodle": {
+    "sesskey_regex": "\"sesskey\":\"([^\"]+)\"",
+    "course_state_method": "core_courseformat_get_state",
+    "ajax_path": "/lib/ajax/service.php",
+    "activity_modules": ["page", "url"],
+    "video_referer": "https://elearning.htu.edu.jo/"
+  },
+  "crawl": {
+    "modules": ["page", "url", "resource", "assign", "quiz", "book", "forum"],
+    "delay_ms": 1500
+  },
+  "auto": {
+    "crawl_on_course_open": true,
+    "skip_if_fresh_hours": 24,
+    "transcribe": true
+  },
+  "packs": { "htu-core": "0.1.0", "pearson-criteria": "0.2.0", "networking-fall-27": "0.1.0" }
+}

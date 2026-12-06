@@ -48,7 +48,11 @@ function popup(opts) {
     },
     tabs: {
       query: async () => [{ id: 7, url: o.url || "https://elearning.htu.edu.jo/course/view.php?id=8356" }],
-      sendMessage: async (tabId, msg) => { channel.push(["tab", msg]); return o.tabReply || { ok: true }; },
+      reload: (id) => { channel.push(["tabs.reload", id]); return Promise.resolve(); },
+      sendMessage: (tabId, msg) => {
+        channel.push(["tab", msg]);
+        return o.tabSendMessage ? o.tabSendMessage(msg) : Promise.resolve(o.tabReply || { ok: true });
+      },
       create: (opts) => { channel.push(["tabs.create", opts]); return Promise.resolve({ id: 9 }); },
     },
     storage: {
@@ -100,7 +104,23 @@ test("live storage updates re-render progress", async () => {
     fn({ "crawl:8356": { newValue: { ...CRAWL, status: "running", done: 1, total: 2, current: "Key Concepts" } } }, "local")
   );
   assert.equal(p.text("crawl"), "Cancel crawl");
-  assert.match(p.text("crawlbar"), /Crawling 1\/2 — Key Concepts/);
+  assert.equal(p.text("crawlbar"), "Crawling course pages…");
+  assert.equal(p.text("pct"), "50%");
+  assert.equal(p.text("progtxt"), "1/2 — Key Concepts");
+  assert.equal(p.w.document.getElementById("progress").style.display, "");
+  assert.equal(p.w.document.getElementById("progfill").style.width, "50%");
+  assert.equal(p.w.document.getElementById("progressbar").getAttribute("aria-valuenow"), "50");
+  assert.equal(p.w.document.getElementById("crawl").getAttribute("aria-busy"), "true");
+  assert.equal(p.w.document.getElementById("crawl").disabled, false, "cancel stays available");
+  assert.equal(p.w.document.getElementById("bundle").disabled, true);
+  assert.equal(p.w.document.getElementById("vid").disabled, true);
+  assert.equal(p.w.document.getElementById("tx").disabled, true);
+
+  p.storageListeners.forEach((fn) => fn({ "crawl:8356": { newValue: CRAWL } }, "local"));
+  assert.equal(p.w.document.getElementById("progress").style.display, "none");
+  assert.equal(p.w.document.getElementById("crawl").getAttribute("aria-busy"), "false");
+  assert.equal(p.w.document.getElementById("bundle").disabled, false);
+  assert.equal(p.w.document.getElementById("vid").disabled, false);
 });
 
 test("crawl button starts a fresh crawl when the last one finished", async () => {
@@ -112,6 +132,35 @@ test("crawl button starts a fresh crawl when the last one finished", async () =>
   assert.equal(start[1].courseId, "8356");
   assert.equal(start[1].resume, false);
   assert.equal(start[1].skip.length, 0);
+});
+
+test("rapid crawl clicks send only one start", async () => {
+  const p = popup();
+  await tick(p.w);
+  const button = p.w.document.getElementById("crawl");
+  const first = button.onclick();
+  assert.equal(button.disabled, true);
+  assert.equal(p.text("crawl"), "Starting crawl…");
+  await button.onclick();
+  await first;
+  await tick(p.w);
+  const starts = p.channel.filter((c) => c[0] === "tab" && c[1].action === "crawlStart");
+  assert.equal(starts.length, 1);
+});
+
+test("a course page that never acknowledges the crawl times out and recovers", async () => {
+  const p = popup({ tabSendMessage: () => new Promise(() => {}) });
+  await tick(p.w);
+  const button = p.w.document.getElementById("crawl");
+  await button.onclick();
+  assert.equal(button.disabled, true);
+  assert.equal(p.text("progtxt"), "Starting — Contacting the course page…");
+  p.w.crawlStartTimedOut(1);
+  assert.equal(button.disabled, false);
+  assert.equal(p.text("crawl"), "Reload course page");
+  assert.match(p.text("s"), /Reload it, then click Crawl again/);
+  await button.onclick();
+  assert.deepEqual(p.channel.find((c) => c[0] === "tabs.reload"), ["tabs.reload", 7]);
 });
 
 test("cancelled crawl resumes without refetching stored pages", async () => {
@@ -156,8 +205,12 @@ test("transcribing state shows progress and cancels the transcript pass", async 
   const p = popup({ crawl });
   await tick(p.w);
   assert.equal(p.text("crawl"), "Cancel transcript");
-  assert.match(p.text("crawlbar"), /Transcribing 1\/3 — Switches/);
-  assert.equal(p.w.document.getElementById("bundle").disabled, false);
+  assert.equal(p.text("crawlbar"), "Transcribing videos locally… you can close this popup.");
+  assert.equal(p.text("pct"), "33%");
+  assert.equal(p.text("progtxt"), "1/3 — Switches");
+  assert.equal(p.w.document.getElementById("progressbar").getAttribute("aria-label"), "Transcript progress");
+  assert.equal(p.w.document.getElementById("crawl").disabled, false, "cancel stays available");
+  assert.equal(p.w.document.getElementById("bundle").disabled, true);
 
   const orig = p.w.chrome.runtime.sendMessage;
   p.w.chrome.runtime.sendMessage = async (msg) => { sent.push(msg); return orig(msg); };
@@ -173,6 +226,65 @@ test("bundle download reuses the stored bundle with transcripts", async () => {
   await tick(p.w);
   assert.deepEqual(p.download, ["networking-fall-27-all-sections-bundle.md"]);
   assert.match(p.text("s"), /1 transcripts/);
+});
+
+test("single-page copy embeds cached transcript under its video", async () => {
+  const p = popup({
+    tabReply: {
+      type: "lecture",
+      title: "Key Concepts",
+      source_url: "https://e/1",
+      markdown: "Body.",
+      videos: [{ tag: "iframe", url: "https://player.vimeo.com/video/1" }],
+      attachments: [],
+      deadlines: [],
+    },
+    local: { "tx:1": { id: "1", text: "hello class", source: "whisper:small" } },
+  });
+  await tick(p.w);
+  await p.w.document.getElementById("copy").onclick();
+  await tick(p.w);
+  const clipboard = p.channel.find((c) => c[0] === "clip");
+  assert.ok(clipboard, "copy to clipboard was called");
+  const md = clipboard[1];
+  assert.match(md, /#### Transcript — Key Concepts/);
+  assert.match(md, /_Source: whisper:small_/);
+  assert.match(md, /hello class/);
+});
+
+test("rapid copy clicks extract and copy only once", async () => {
+  const p = popup({
+    tabReply: {
+      type: "lecture",
+      title: "Key Concepts",
+      source_url: "https://e/1",
+      markdown: "Body.",
+      videos: [],
+      attachments: [],
+      deadlines: [],
+    },
+  });
+  await tick(p.w);
+  const button = p.w.document.getElementById("copy");
+  const first = button.onclick();
+  assert.equal(button.disabled, true);
+  const second = button.onclick();
+  await Promise.all([first, second]);
+  await tick(p.w);
+  assert.equal(p.channel.filter((c) => c[0] === "tab" && c[1].action === "extract").length, 1);
+  assert.equal(p.channel.filter((c) => c[0] === "clip").length, 1);
+});
+
+test("rapid bundle clicks produce only one download", async () => {
+  const p = popup();
+  await tick(p.w);
+  const button = p.w.document.getElementById("bundle");
+  const first = button.onclick();
+  assert.equal(button.disabled, true);
+  const second = button.onclick();
+  await Promise.all([first, second]);
+  await tick(p.w);
+  assert.equal(p.download.length, 1);
 });
 
 test("unchecking the context pack rebuilds instead of reusing the stored bundle", async () => {

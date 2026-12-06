@@ -12,7 +12,13 @@ function harness(opts) {
   const store = {};
   const listeners = [];
   const nativeName = [];
+  const badgeCalls = [];
   const chrome = {
+    action: {
+      setBadgeText: async (details) => { badgeCalls.push(Object.assign({ method: "text" }, details)); },
+      setBadgeBackgroundColor: async (details) => { badgeCalls.push(Object.assign({ method: "color" }, details)); },
+      setTitle: async (details) => { badgeCalls.push(Object.assign({ method: "title" }, details)); },
+    },
     runtime: {
       getURL: (p) => p,
       onMessage: { addListener: (fn) => listeners.push(fn) },
@@ -54,12 +60,17 @@ function harness(opts) {
       },
     },
   };
-  const sandbox = { chrome, Promise, Date, console, String, Object, Array, JSON, Math, fetch: async () => ({ ok: false }) };
+  const sandbox = {
+    chrome, Promise, Date, console, String, Object, Array, JSON, Math,
+    HT_AUTO_UPDATE_DISABLED: true,
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({}) }),
+  };
   const context = vm.createContext(sandbox);
   // sw.js pulls in the bundle helpers the same way Chrome does.
   sandbox.importScripts = (...rels) => {
     rels.forEach((rel) => {
-      const code = fs.readFileSync(path.join(__dirname, "..", "extension", rel), "utf8");
+      // Paths are relative to background/sw.js, so resolve from extension/background/
+      const code = fs.readFileSync(path.resolve(path.join(__dirname, "..", "extension", "background"), rel), "utf8");
       vm.runInContext(code, context);
     });
   };
@@ -67,7 +78,7 @@ function harness(opts) {
   vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { send, store, nativeName };
+  return { send, store, nativeName, badgeCalls };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -125,6 +136,18 @@ test("crawlClear deletes the course and unknown actions are rejected", async () 
   await h.send({ action: "crawlClear", courseId: "3" });
   assert.equal(await h.send({ action: "crawlGet", courseId: "3" }), null);
   assert.match((await h.send({ action: "crawlNope", courseId: "3" })).error, /unknown action/);
+});
+
+test("extension badge mirrors crawl progress and clears when done", async () => {
+  const h = harness();
+  await h.send({ action: "crawlReset", courseId: "badge" });
+  await h.send({ action: "crawlProgress", courseId: "badge", done: 1, total: 4, current: "One" });
+  assert.ok(h.badgeCalls.some((call) => call.method === "text" && call.text === "25%"));
+  assert.ok(h.badgeCalls.some((call) => call.method === "title" && /1\/4 — One/.test(call.title)));
+
+  await h.send({ action: "crawlDone", courseId: "badge" });
+  const lastText = h.badgeCalls.filter((call) => call.method === "text").at(-1);
+  assert.equal(lastText.text, "");
 });
 
 test("messages are serialized so parallel page writes cannot interleave", async () => {
@@ -235,4 +258,45 @@ test("cancelling the transcript pass keeps captured text and finishes the bundle
   assert.equal(crawl.transcribeNote, "Stopped by you; re-crawl to finish the rest.");
   assert.equal(h.store["bundle:10"].transcripts, 0);
   assert.match(h.store["bundle:10"].markdown, /Key Concepts/);
+});
+
+test("two courses finishing crawl while one transcribes — both get transcribed (no silent skip)", async () => {
+  let replyA = null;
+  let replyB = null;
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd === "transcript" && msg.video.id === "100") {
+        replyA = () => reply({ id: msg.id, ok: true, text: "Transcript A", source: "whisper:small" });
+      }
+      if (msg.cmd === "transcript" && msg.video.id === "200") {
+        replyB = () => reply({ id: msg.id, ok: true, text: "Transcript B", source: "whisper:small" });
+      }
+    },
+  });
+
+  const pageA = { source_url: "https://e/a", title: "Course A", type: "lecture", markdown: "x", videos: [{ tag: "iframe", url: "https://player.vimeo.com/video/100" }], attachments: [], deadlines: [] };
+  const pageB = { source_url: "https://e/b", title: "Course B", type: "lecture", markdown: "x", videos: [{ tag: "iframe", url: "https://player.vimeo.com/video/200" }], attachments: [], deadlines: [] };
+
+  await h.send({ action: "crawlReset", courseId: "A" });
+  await h.send({ action: "crawlPage", courseId: "A", page: pageA });
+  await h.send({ action: "crawlDone", courseId: "A" });
+
+  await until(() => replyA, 2000);
+
+  await h.send({ action: "crawlReset", courseId: "B" });
+  await h.send({ action: "crawlPage", courseId: "B", page: pageB });
+  await h.send({ action: "crawlDone", courseId: "B" });
+
+  replyA({ id: 1, ok: true, text: "Transcript A", source: "whisper:small" });
+
+  await until(() => replyB, 2000);
+
+  replyB({ id: 2, ok: true, text: "Transcript B", source: "whisper:small" });
+
+  await until(() => {
+    const b = h.store["bundle:B"];
+    return b && b.markdown && b.markdown.includes("Transcript B");
+  }, 2000);
+  assert.match(h.store["bundle:A"].markdown, /Transcript A/);
+  assert.match(h.store["bundle:B"].markdown, /Transcript B/);
 });

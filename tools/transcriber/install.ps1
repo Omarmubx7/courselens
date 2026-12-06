@@ -91,8 +91,15 @@ foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\
   Ok "registered: $base"
 }
 
-# --- 5. Self-test -------------------------------------------------------------
-Step 5 "Self-test"
+# --- 5. Native host launcher --------------------------------------------------
+Step 5 "Configuring the native host launcher"
+# The helper runs as Chrome, not as this shell, so we pin the Python we just verified.
+$launcher = "@echo off`r`nrem HTU Bridge transcript helper (generated)`r`n`"$python`" `"%~dp0host.py`"`r`n"
+[System.IO.File]::WriteAllText($hostPath, $launcher, (New-Object System.Text.UTF8Encoding($false)))
+Ok "host.cmd will use: $python"
+
+# --- 6. Self-test -------------------------------------------------------------
+Step 6 "Self-test"
 $selftest = Join-Path $here "selftest.py"
 & $python $selftest ping
 if ($LASTEXITCODE -ne 0) { Warn "Self-test failed - see output above. The extension will still tell you what is missing." } else { Ok "native host is responding" }

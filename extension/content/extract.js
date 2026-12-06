@@ -12,6 +12,13 @@
 
   async function loadConfig() {
     if (CFG) return CFG;
+    try {
+      const stored = await chrome.storage.local.get("auto-update:config");
+      if (stored["auto-update:config"] && stored["auto-update:config"].config) {
+        CFG = stored["auto-update:config"].config;
+        return CFG;
+      }
+    } catch (e) { /* storage unavailable, fall through to bundled */ }
     try { CFG = await (await fetch(chrome.runtime.getURL("config.json"))).json(); }
     catch (e) { CFG = { pages: {}, strip: DEFAULTS.strip }; }
     return CFG;
@@ -55,12 +62,17 @@
     return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
 
+  // Section/cohort suffixes do not belong in the course-pack lookup key.
+  function courseCode(name) {
+    return slug(String(name || "").replace(/\s*\([^)]*\)\s*$/, ""));
+  }
+
   // Course metadata for the auto-filled student profile (pack lookup uses courseCode).
   function courseInfo(doc, cfg, type) {
     const name = metaFromBreadcrumb(doc, cfg, type).course || "";
     return {
       courseName: name,
-      courseCode: slug(name.split("(")[0]),
+      courseCode: courseCode(name),
       language: (doc.documentElement && doc.documentElement.lang) || "",
     };
   }
@@ -178,7 +190,7 @@
       type,
       course: crumb.course || "",
       course_id: opts.courseId || courseIdFromDoc(doc, cfg) || "",
-      course_code: slug(crumb.course || ""),
+      course_code: courseCode(crumb.course || ""),
       section: crumb.section || "",
       source_url: url,
       captured_at: new Date().toISOString(),
@@ -197,7 +209,7 @@
   globalThis.HTUBridge = {
     detectType, pickContent, readBreadcrumb, metaFromBreadcrumb,
     cleanTitle, findVideos, findAttachments, findDeadlines, courseOutline, extractFrom,
-    loadConfig, slug, courseInfo, courseIdFromDoc,
+    loadConfig, slug, courseCode, courseInfo, courseIdFromDoc,
   };
 
   if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {

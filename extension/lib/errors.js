@@ -5,12 +5,12 @@
     {
       match: /native messaging|native application/i,
       title: "Transcript helper not installed for this extension ID",
-      fix: "Click 'Transcript helper setup…' in the HTU Bridge popup and run the one-time installer, then reload the extension.",
+      fix: "Click 'Transcript helper setup…' in the HTU Bridge popup, then download and run install.ps1 (Windows) or install.sh (macOS/Linux), then reload the extension.",
     },
     {
       match: /whisper|yt[_-]?dlp|torch|model/i,
       title: "Transcript helper is installed but broken",
-      fix: "Open 'Transcript helper setup…' in the popup → Check my installation. If the helper answers but Python/yt-dlp/whisper are missing, re-run the installer; it repairs them.",
+      fix: "Open 'Transcript helper setup…' in the popup → Check my installation. If Python/yt-dlp/whisper are missing, re-run install.ps1 (Windows) or install.sh (macOS/Linux); the installer repairs them.",
     },
     {
       match: /could not download audio/i,

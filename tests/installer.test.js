@@ -11,7 +11,13 @@ const pairs = [
   ["tools/transcriber/install.sh", "extension/install/install.sh"],
   ["tools/transcriber/uninstall.ps1", "extension/install/uninstall.ps1"],
   ["tools/transcriber/uninstall.sh", "extension/install/uninstall.sh"],
+  ["tools/transcriber/host.cmd", "extension/install/host.cmd"],
+  ["tools/transcriber/host.sh", "extension/install/host.sh"],
+  ["tools/transcriber/host.py", "extension/install/host.py"],
+  ["tools/transcriber/selftest.py", "extension/install/selftest.py"],
 ];
+
+const { makeWindowsInstaller, makeUnixInstaller } = require("../extension/install/oneclick.js");
 
 for (const [src, copy] of pairs) {
   test(copy + " is identical to " + src, () => {
@@ -21,12 +27,34 @@ for (const [src, copy] of pairs) {
 
 test("install page covers the disclosed surface and live check", () => {
   const html = readText("extension/install/index.html");
-  const js = readText("extension/install/install.js");
+  const js = readText("extension/install/install.js") + readText("extension/install/oneclick.js");
   assert.match(html, /names|never/i);
   for (const token of ["install.ps1", "install.sh", "uninstall", "chrome://extensions", "PyTorch", "460 MB", "connectNative"]) {
     assert.ok((html + js).includes(token) || html.includes(token), "missing: " + token);
   }
   assert.match(js, /com\.htu\.bridge\.transcriber/);
+});
+
+test("one-click installers embed the extension id and complete helper payload", () => {
+  const files = Object.fromEntries(pairs.slice(4).map(([, copy]) => [require("path").basename(copy), readText(copy)]));
+  files["install.ps1"] = readText("extension/install/install.ps1");
+  files["install.sh"] = readText("extension/install/install.sh");
+  files["uninstall.ps1"] = readText("extension/install/uninstall.ps1");
+  files["uninstall.sh"] = readText("extension/install/uninstall.sh");
+  const id = "a".repeat(32);
+  const windows = makeWindowsInstaller(files, id);
+  assert.match(windows, /HTU Bridge/);
+  assert.ok(windows.includes("###HTU_PAYLOAD###"));
+  assert.ok(windows.split("\n").every((line) => line.length < 1000), "cmd command lines must stay short");
+
+  for (const mac of [false, true]) {
+    const unix = makeUnixInstaller(files, id, mac);
+    assert.match(unix, /^#!\/bin\/sh/);
+    assert.ok(unix.includes(id));
+    assert.match(unix, /host\.py/);
+    assert.match(unix, /install\.sh/);
+  }
+  assert.throws(() => makeWindowsInstaller(files, "not-an-id"), /Invalid extension id/);
 });
 
 test("install.ps1 keeps the Chrome registry registration and no-admin scope", () => {

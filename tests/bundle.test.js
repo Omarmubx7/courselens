@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { bundleMarkdown, courseVideoList, bundleStats } = require("../extension/lib/bundle");
+const { bundleMarkdown, courseVideoList, bundleStats, courseCode, assignmentChecklist } = require("../extension/lib/bundle");
 
 const CRAWL = {
   courseId: "8356",
@@ -36,6 +36,7 @@ test("bundle has course front-matter, contents and every page", () => {
   assert.match(md, /^---\ntype: course_bundle\n/);
   assert.match(md, /course: "Networking-Fall\/27 \(All sections\)"/);
   assert.match(md, /course_id: 8356/);
+  assert.match(md, /^course_code: networking-fall-27$/m);
   assert.match(md, /captured_at: 2026-12-05T11:00:00.000Z/);
   assert.match(md, /pages: 2/);
   assert.match(md, /## Contents/);
@@ -46,6 +47,11 @@ test("bundle has course front-matter, contents and every page", () => {
   assert.match(md, /- Video \(iframe\): https:\/\/player\.vimeo\.com\/video\/1098115072/);
   assert.match(md, /\*\*Deadline:\*\* Due: 12 December 2026, 11:59 PM/);
   assert.match(md, /- Attachment: \[Brief\.pdf\]\(https:\/\/elearning\.htu\.edu\.jo\/pluginfile\.php\/9\/Brief\.pdf\)/);
+});
+
+test("course codes match the pack key used by page extraction", () => {
+  assert.equal(courseCode("Networking-Fall/27 (All sections)"), "networking-fall-27");
+  assert.equal(courseCode("Networking (Fall/27) (All sections)"), "networking-fall-27");
 });
 
 test("bundle embeds the context pack once, before the content", () => {
@@ -93,4 +99,41 @@ test("a video without a transcript section falls back to the link only", () => {
   assert.doesNotMatch(md, /#### Transcript/);
   assert.doesNotMatch(md, /^transcripts:/m);
   assert.match(md, /- Video \(iframe\): https:\/\/player\.vimeo\.com\/video\/1098115072/);
+});
+
+test("assignment checklist extracts P/M/D criteria into checkboxes", () => {
+  const page = {
+    type: "assignment",
+    title: "Unit 2 Assignment",
+    markdown: "P1: Describe the network architecture.\nP2: Identify the OSI layers.\nM1: Critically analyse the design choices.\nD1: Evaluate and justify improvements.",
+    videos: [], attachments: [], deadlines: [],
+  };
+  const cl = assignmentChecklist(page);
+  assert.match(cl, /### Pass\/Merit\/Distinction Checklist/);
+  assert.match(cl, /- \[ \] \*\*P1\*\*: Describe the network architecture\./);
+  assert.match(cl, /- \[ \] \*\*M1\*\*: Critically analyse/);
+  assert.match(cl, /- \[ \] \*\*D1\*\*: Evaluate and justify/);
+});
+
+test("assignment checklist returns empty string for non-assignment pages", () => {
+  assert.equal(assignmentChecklist({ type: "lecture", markdown: "Some content" }), "");
+  assert.equal(assignmentChecklist({ type: "assignment", markdown: "No criteria here" }), "");
+});
+
+test("assignment checklist is embedded in the bundle for assignment pages", () => {
+  const crawl = {
+    courseId: "1",
+    pages: [{
+      type: "assignment",
+      title: "Brief",
+      source_url: "https://elearning.htu.edu.jo/mod/assign/view.php?id=1",
+      captured_at: "2026-12-06T00:00:00.000Z",
+      markdown: "P1: Set up the environment.\nM1: Justify your approach.\nD1: Critically evaluate the results.",
+      videos: [], attachments: [], deadlines: [],
+    }],
+  };
+  const md = bundleMarkdown(crawl, {});
+  assert.match(md, /### Pass\/Merit\/Distinction Checklist/);
+  assert.match(md, /- \[ \] \*\*P1\*\*/);
+  assert.match(md, /- \[ \] \*\*D1\*\*/);
 });

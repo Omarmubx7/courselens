@@ -3,13 +3,18 @@
 (function () {
   const oneLine = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
 
+  // Match content/extract.js: the trailing section label is not part of the pack key.
+  function courseCode(name) {
+    return slug(String(name || "").replace(/\s*\([^)]*\)\s*$/, ""));
+  }
+
   function frontMatter(crawl, capturedAt, extra) {
     const lines = [
       "---",
       "type: course_bundle",
       "course: " + JSON.stringify(oneLine(crawl.courseTitle || "Course " + (crawl.courseId || ""))),
       "course_id: " + String(crawl.courseId == null ? "" : crawl.courseId),
-      "course_code: " + slug(crawl.courseTitle || ""),
+      "course_code: " + courseCode(crawl.courseTitle || ""),
       "source_url: " + (crawl.homeUrl || ""),
       "captured_at: " + capturedAt,
       "pages: " + ((crawl.pages || []).length),
@@ -40,6 +45,36 @@
     return m ? m[1] : "";
   }
 
+  // Extract Pearson-style Pass/Merit/Distinction criteria from an assignment page.
+  // Looks for lines/cells matching P\d+, M\d+, D\d+ patterns in the markdown.
+  function assignmentChecklist(page) {
+    if (!page || page.type !== "assignment") return "";
+    const md = page.markdown || "";
+    if (!/(pass|merit|distinction|criteria|\bP\d|\bM\d|\bD\d)/i.test(md)) return "";
+
+    const criteria = { P: [], M: [], D: [] };
+    const criRe = /\b([PMD])(\d+)[:\s.)\]]+([^\n|]{5,120})/g;
+    let m;
+    while ((m = criRe.exec(md)) !== null) {
+      const grade = m[1];
+      const num = Number(m[2]);
+      const text = m[3].replace(/\s+/g, " ").trim();
+      if (text && criteria[grade] && !criteria[grade].some((c) => c.num === num)) {
+        criteria[grade].push({ num, text });
+      }
+    }
+    const all = [
+      ...criteria.P.sort((a, b) => a.num - b.num).map((c) => ({ label: "P" + c.num, text: c.text })),
+      ...criteria.M.sort((a, b) => a.num - b.num).map((c) => ({ label: "M" + c.num, text: c.text })),
+      ...criteria.D.sort((a, b) => a.num - b.num).map((c) => ({ label: "D" + c.num, text: c.text })),
+    ];
+    if (!all.length) return "";
+    const out = ["### Pass/Merit/Distinction Checklist", ""];
+    all.forEach((c) => { out.push("- [ ] **" + c.label + "**: " + c.text); });
+    out.push("");
+    return out.join("\n");
+  }
+
   function pageSection(page, index, transcripts) {
     const out = ["## " + (index + 1) + ". " + oneLine(page.title || "Untitled"), ""];
     const meta = [];
@@ -56,6 +91,9 @@
     if ((page.videos || []).length) out.push("");
     (page.attachments || []).forEach((a) => out.push("- Attachment: [" + oneLine(a.name || "file") + "](" + a.url + ")"));
     if ((page.attachments || []).length) out.push("");
+
+    const checklist = assignmentChecklist(page);
+    if (checklist) out.push(checklist);
 
     const used = new Set();
     (page.videos || []).forEach((v) => {
@@ -114,7 +152,7 @@
     return stats;
   }
 
-  const api = { bundleMarkdown, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug };
+  const api = { bundleMarkdown, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug, courseCode, assignmentChecklist };
   globalThis.HTBundle = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();
