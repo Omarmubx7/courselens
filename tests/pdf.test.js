@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const { pdfMarkdown } = require("../extension/lib/pdf");
+const { pdfMarkdown, joinItems } = require("../extension/lib/pdf");
 
 test("pages are joined with blank lines and whitespace is collapsed", () => {
   const out = pdfMarkdown(["Hello   world\n\nfoo", "Second page"]);
@@ -36,4 +36,15 @@ test("end-to-end: extracts text from a real PDF through HTPdf.extractPdf", async
   delete globalThis.chrome;
   delete globalThis.pdfjsLib;
   delete globalThis.HTPdf;
+});
+
+test("PDF pieces that touch join into one word; real gaps and new lines keep a space", () => {
+  const it = (str, x, w, y = 700, eol = false) => ({ str, transform: [12, 0, 0, 12, x, y], width: w, hasEOL: eol });
+  const items = [
+    it("data scien", 100, 60), it("ce", 160, 12),          // touching: "science"
+    it("is", 176, 10),                                       // 4pt gap at 12pt font: space
+    it("useful", 100, 36, 680),                              // next line: space
+    it("", 0, 0, 680, true), it("Next", 100, 24, 660),
+  ];
+  assert.equal(joinItems(items), "data science is useful Next");
 });

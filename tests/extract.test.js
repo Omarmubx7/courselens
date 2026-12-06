@@ -66,7 +66,8 @@ test("grades page: grade table exported, user name not leaked", () => {
   assert.equal(page.type, "grades");
   assert.match(page.markdown, /Grade item/);
   assert.match(page.markdown, /Percentage/);
-  assert.doesNotMatch(page.markdown, /almubaidin|24110213/i);
+  assert.doesNotMatch(page.markdown, /\b2\d{7}\b/); // no HTU student number
+  (process.env.HTU_SCRUB_NAMES || "").split(";").filter(Boolean).forEach((n) => assert.ok(!page.markdown.toLowerCase().includes(n.trim().toLowerCase()), "name leaked"));
 });
 
 test("cleanTitle fallbacks", () => {

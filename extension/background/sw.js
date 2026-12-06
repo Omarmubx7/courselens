@@ -240,7 +240,32 @@ async function processTranscriptionQueue() {
   if (transcribingCourse) return;
   const next = transcriptionQueue.shift();
   if (!next) return;
-  await transcribeCourse(next);
+  // Re-read so a queued course picks up pages saved after it was queued.
+  const fresh = (await readCrawl(String(next.courseId))) || next;
+  await transcribeCourse(fresh);
+}
+
+// Queue a course for transcription unless it is already running or queued.
+function queueTranscription(crawl) {
+  if (!crawl || !(crawl.pages || []).length) return false;
+  const id = String(crawl.courseId);
+  if (transcribingCourse === id || transcriptionQueue.some((c) => String(c.courseId) === id)) return false;
+  transcriptionQueue.push(crawl);
+  processTranscriptionQueue();
+  return true;
+}
+
+async function missingTranscripts(crawl) {
+  const videos = HTTranscripts.collect((crawl && crawl.pages) || []);
+  if (!videos.length) return 0;
+  const have = await readTranscripts(videos);
+  return videos.filter((v) => !have[v.id]).length;
+}
+
+// The helper itself is unusable (not installed, crashed, wrong ID): stop the
+// pass. Anything else is about one video, so skip it and keep going.
+function isFatalHostError(message) {
+  return /native|host (has )?exited|disconnected|not found|forbidden|access.*denied|cancelled/i.test(message || "");
 }
 
 function stageLabel(stage) {
@@ -266,10 +291,14 @@ async function transcribeCourse(crawl) {
 
     crawl.status = "transcribing";
     crawl.tr = { done: 0, total: pending.length, current: "" };
+    crawl.transcribeAt = new Date().toISOString();
     delete crawl.transcribeError;
+    delete crawl.transcribeNote;
     await save(crawl);
 
     activeSession = openSession();
+    let failed = 0;
+    let lastError = "";
     for (let i = 0; i < pending.length; i++) {
       if (transcribeCancelled) break;
       const video = pending[i];
@@ -297,9 +326,17 @@ async function transcribeCourse(crawl) {
       } catch (e) {
         if (transcribeCancelled) break;
         console.error("transcribe failed for video " + video.id + ":", e);
-        crawl.transcribeError = (e && e.message) || "transcription failed";
-        break; // helper missing or broken: keep going with links, do not stall the course
+        lastError = (e && e.message) || "transcription failed";
+        if (isFatalHostError(lastError)) {
+          crawl.transcribeError = lastError;
+          break; // helper missing or broken: the bundle keeps the links
+        }
+        failed += 1; // one bad video: skip it, transcribe the rest
+        crawl.tr.done = i + 1;
       }
+    }
+    if (failed && !crawl.transcribeError) {
+      crawl.transcribeNote = failed + " video(s) could not be transcribed (" + lastError + ").";
     }
 
     const done = await readTranscripts(videos);
@@ -363,6 +400,28 @@ async function handle(msg) {
   }
   if (msg.action === "bundleRebuild") {
     return rebuild(await readCrawl(courseId));
+  }
+  // Start (or retry) the transcript pass without re-crawling the course.
+  if (msg.action === "transcribeStart") {
+    const crawl = await readCrawl(courseId);
+    if (!crawl) return { ok: false, error: "Crawl the course first." };
+    if (crawl.status === "running") return { ok: false, error: "Crawl still running; transcripts start when it ends." };
+    const missing = await missingTranscripts(crawl);
+    if (!missing) return { ok: true, queued: false, missing: 0 };
+    return { ok: true, queued: queueTranscription(crawl), missing };
+  }
+  // After the helper is installed: transcribe every captured course that still
+  // has videos without text.
+  if (msg.action === "transcribeAll") {
+    const all = await chrome.storage.local.get(null);
+    const queued = [];
+    for (const key of Object.keys(all)) {
+      if (!key.startsWith("crawl:")) continue;
+      const crawl = all[key];
+      if (!crawl || crawl.status === "running") continue;
+      if ((await missingTranscripts(crawl)) && queueTranscription(crawl)) queued.push(crawl.courseTitle || crawl.courseId);
+    }
+    return { ok: true, queued };
   }
   // MCP bridge actions (read-only, require approval)
   if (msg.action === "mcpPairingCheck") {
@@ -438,10 +497,7 @@ async function handle(msg) {
       if (crawl.status === "done" && (crawl.pages || []).length) {
         try {
           const auto = await autoConfig();
-          if (auto.transcribe !== false) {
-            transcriptionQueue.push(crawl);
-            processTranscriptionQueue();
-          }
+          if (auto.transcribe !== false) queueTranscription(crawl);
         } catch (e) {
           console.error("transcription config check failed:", e);
         }
@@ -626,7 +682,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   const isCrawl = msg.action.startsWith("crawl") || msg.action === "bundleGet" ||
-    msg.action === "bundleRebuild" || msg.action.startsWith("mcp");
+    msg.action === "bundleRebuild" || msg.action === "transcribeStart" ||
+    msg.action === "transcribeAll" || msg.action.startsWith("mcp");
   if (!isCrawl) return;
   enqueue(msg)
     .then(sendResponse)

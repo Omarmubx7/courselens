@@ -69,5 +69,5 @@
     "skip_if_fresh_hours": 24,
     "transcribe": true
   },
-  "packs": { "htu-core": "0.1.0", "pearson-criteria": "0.2.0", "networking-fall-27": "0.1.0" }
+  "packs": { "htu-core": "0.5.0", "pearson-criteria": "0.4.0", "networking-fall-27": "0.2.0", "semester-planner": "0.1.0" }
 }

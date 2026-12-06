@@ -1,7 +1,9 @@
 const $ = (id) => document.getElementById(id);
 const status = (t) => ($("s").textContent = t);
 // One consistent way to surface failures: what broke + what the student should do.
-const fail = (e) => { const ex = HTErrors.explain(e); status("\u26a0 " + ex.title + " — " + ex.fix); };
+const fail = (e) => { if (e && e.friendly) return status("⚠ " + e.message); const ex = HTErrors.explain(e); status("⚠ " + ex.title + " — " + ex.fix); };
+// A message already written for the student: shown as-is, not as "Unexpected error".
+const userError = (m) => Object.assign(new Error(m), { friendly: true });
 const COURSE_RE = /\/course\/view\.php\?(?:[^#]*&)?id=(\d+)/;
 
 async function loadPack(path) {
@@ -98,14 +100,16 @@ const run = (id, fn) => async () => exclusive(id, async () => {
   catch (e) { fail(e); }
 });
 
-$("copy").onclick = run("copy", async (md) => {
+const copyPage = async (md) => {
   await navigator.clipboard.writeText(md);
-  status("Copied (" + md.length + " chars)");
-});
-$("dl").onclick = run("dl", async (md) => {
+  status("Copied (" + md.length + " chars). Paste it into your AI chat.");
+};
+const savePage = async (md) => {
   download(md, "htu-page.md", "text/markdown");
   status("Downloaded");
-});
+};
+$("copy").onclick = run("copy", copyPage);
+$("dl").onclick = run("dl", savePage);
 
 $("vid").onclick = () => exclusive("vid", async () => {
   try {
@@ -124,7 +128,7 @@ $("vid").onclick = () => exclusive("vid", async () => {
 });
 
 // --- Course crawl ---------------------------------------------------------
-const current = { tab: null, courseId: "", crawl: null, bundle: null };
+const current = { tab: null, courseId: "", crawl: null, bundle: null, missing: 0 };
 const pending = new Set();
 let crawlPending = false;
 let crawlPendingLabel = "";
@@ -151,7 +155,215 @@ function syncControls() {
   $("bundle").disabled = !current.courseId || active || !pages || pending.has("bundle");
   $("tx").disabled = active || pending.has("tx");
   $("crawl").disabled = crawlPending;
+  renderHero();
 }
+
+// --- Hero: one big button that does the right thing for this tab ----------
+const HTU_RE = /^https:\/\/elearning\.htu\.edu\.jo\//;
+const plural = (v, word) => v + " " + word + (v === 1 ? "" : "s");
+
+const SIS_RE = /^https:\/\/sis\.htu\.edu\.jo\//;
+
+function heroState() {
+  const url = (current.tab && current.tab.url) || "";
+  if (SIS_RE.test(url) && /\/classes\.aspx/i.test(url)) {
+    return { title: "SIS course search", sub: "Look up many course numbers at once and get every offered section as a .txt for your AI to build your timetable. Only searches; nothing is registered.", go: "Search many courses", act: "sisbatch", save: false, alt: "sis" };
+  }
+  if (SIS_RE.test(url)) {
+    return { title: "SIS page", sub: "Copies what you see on this SIS page (schedule, plan, marks, course list) for your AI. Read-only: nothing is clicked or submitted.", go: "Copy SIS page for AI", act: "sis" };
+  }
+  if (!HTU_RE.test(url)) {
+    return { title: "Open your HTU eLearning", sub: "Sign in and open any course. HTU Bridge captures it for you automatically.", go: "Open eLearning", act: "open" };
+  }
+  if (!current.courseId) {
+    return { title: "This page", sub: "Copies it with HTU/Pearson context, ready to paste into your AI.", go: "Copy page for AI", act: "page", save: true };
+  }
+  const c = current.crawl;
+  const pages = c && c.pages ? c.pages.length : 0;
+  if (crawlNeedsReload) return { title: "Page needs a refresh", sub: "Reload the course page and HTU Bridge will start.", go: "Reload page", act: "crawl" };
+  if (crawlPending) return { title: "Starting…", sub: crawlPendingLabel, go: "Starting…", disabled: true, pct: 0 };
+  if (c && c.status === "running") {
+    const pct = c.total ? Math.min(100, Math.round((c.done / c.total) * 100)) : 0;
+    return {
+      title: "Capturing course… " + pct + "%",
+      sub: (c.total ? "Page " + c.done + " of " + c.total : "Listing activities") + ". You can close this popup; it keeps going.",
+      go: "Capturing… " + pct + "%", disabled: true, pct,
+    };
+  }
+  if (!pages) {
+    if (c && c.status === "error") {
+      const ex = HTErrors.explain(c.error || "unknown error");
+      return { title: "Capture stopped", sub: ex.title + " — " + ex.fix, go: "Try again", act: "crawl" };
+    }
+    return { title: "Capture this course", sub: "Reads every lecture, file and video in this course. Takes a few minutes; you can close this popup.", go: "Capture course", act: "crawl" };
+  }
+  const stats = HTBundle.bundleStats(c.pages);
+  const line = [plural(stats.pages, "page"), plural(stats.videos, "video"), plural(stats.deadlines, "deadline")].join(" · ");
+  if (c.status === "transcribing") {
+    const tr = c.tr || {};
+    const pct = tr.total ? Math.min(100, Math.round(((tr.done || 0) / tr.total) * 100)) : 0;
+    return { title: "Course ready · transcribing " + pct + "%", sub: line + ". Transcripts are added as they finish.", go: "Copy course for AI", act: "course", save: true, pct };
+  }
+  const partial = c.status !== "done";
+  return { title: partial ? "Course partly captured" : "Course ready", sub: line, go: "Copy course for AI", act: "course", save: true };
+}
+
+function renderHero() {
+  const st = heroState();
+  $("heroTitle").textContent = st.title;
+  $("heroSub").textContent = st.sub;
+  $("go").textContent = pending.has("go") ? "Copying…" : st.go;
+  $("go").disabled = !!st.disabled || pending.has("go");
+  $("save").style.display = st.save ? "" : "none";
+  $("save").disabled = pending.has("save");
+  $("heroBar").style.display = st.pct == null ? "none" : "";
+  $("heroFill").style.width = (st.pct || 0) + "%";
+  const c = current.crawl;
+  $("heroHint").style.display = c && c.transcribeError ? "inline-block" : "none";
+  const idle = c && c.status !== "running" && c.status !== "transcribing";
+  const showTx = !!(st.act === "course" && idle && current.missing > 0);
+  $("txgo").style.display = showTx ? "" : "none";
+  $("txgo").disabled = pending.has("txgo");
+  $("plan").style.display = current.planCourses > 0 ? "" : "none";
+  $("plan").disabled = pending.has("plan");
+  $("plan").textContent = pending.has("plan") ? "Building plan…"
+    : "Copy semester plan for AI (" + plural(current.planCourses || 0, "course") + ")";
+  $("txgo").textContent = pending.has("txgo") ? "Starting transcripts…"
+    : "Get video transcripts (" + current.missing + " missing)";
+}
+
+async function countMissing() {
+  const c = current.crawl;
+  if (!c || !(c.pages || []).length) { current.missing = 0; return 0; }
+  const total = HTTranscripts.collect(c.pages).length;
+  current.missing = total - Object.keys(await cachedTranscripts(c)).length;
+  return current.missing;
+}
+
+async function startTranscripts(quiet) {
+  const r = await chrome.runtime.sendMessage({ action: "transcribeStart", courseId: current.courseId });
+  if (quiet) return r;
+  if (r && r.ok === false) fail(r.error);
+  else if (r && r.queued) status("Transcribing " + r.missing + " video(s) locally. You can close this popup.");
+  else if (r && !r.missing) status("All videos already have transcripts.");
+  return r;
+}
+
+$("txgo").onclick = () => exclusive("txgo", async () => {
+  try { await startTranscripts(false); } catch (e) { fail(e); }
+});
+
+// Opening the popup retries a transcript pass that failed or never ran (for
+// example the helper was installed after the crawl). Not after a manual stop.
+const RETRY_AFTER_MS = 3 * 60 * 1000;
+async function maybeAutoTranscribe() {
+  const c = current.crawl;
+  if (!c || (c.status !== "done" && c.status !== "cancelled")) return;
+  if (c.transcribeNote && /Stopped by you/.test(c.transcribeNote)) return;
+  if (!(await countMissing())) return;
+  const last = Date.parse(c.transcribeAt || "") || 0;
+  if (Date.now() - last < RETRY_AFTER_MS) return;
+  try { await startTranscripts(true); } catch (e) { /* surfaced via crawl state */ }
+}
+
+// Course bundle text, always built fresh from the captured pages + cached
+// transcripts (fast, local), so packs and format updates apply without a re-crawl.
+async function courseMarkdown() {
+  const c = current.crawl;
+  const withPack = $("pack").checked;
+  const stored = await storedBundle(current.courseId);
+  const pack = withPack ? await packText() : "";
+  return { md: HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c) }), stored };
+}
+
+$("go").onclick = () => {
+  const st = heroState();
+  if (st.disabled) return;
+  if (st.act === "open") return chrome.tabs.create({ url: "https://elearning.htu.edu.jo/my/" });
+  if (st.act === "crawl") return $("crawl").onclick();
+  if (st.act === "page") return run("go", copyPage)();
+  if (st.act === "sisbatch") return exclusive("go", async () => {
+    try {
+      let r;
+      try { r = await chrome.tabs.sendMessage(current.tab.id, { action: "sisBatchOpen" }); }
+      catch (e) { throw userError("Refresh the SIS page (F5) so HTU Bridge can load on it, then try again."); }
+      if (!r || !r.ok) throw userError("Open SIS → Course search (Classes.aspx), refresh it, then try again.");
+      status("The search box is open on the SIS page (bottom right). Paste your course numbers there.");
+      window.close();
+    } catch (e) { fail(e); }
+  });
+  if (st.act === "sis") return exclusive("go", async () => {
+    try {
+      let r;
+      try { r = await chrome.tabs.sendMessage(current.tab.id, { action: "sisMarkdown" }); }
+      catch (e) { throw userError("Reload the SIS page (it was open before HTU Bridge was installed or updated), then try again."); }
+      if (!r || r.error) throw userError((r && r.error) || "Reload the SIS page, then try again.");
+      await navigator.clipboard.writeText(r.md);
+      status("Copied " + humanSize(r.md.length) + ". Paste it into your AI chat.");
+    } catch (e) { fail(e); }
+  });
+  return exclusive("go", async () => {
+    try {
+      const { md } = await courseMarkdown();
+      await navigator.clipboard.writeText(md);
+      status("Copied " + humanSize(md.length) + ". Paste it into your AI chat" +
+        (md.length > 400000 ? " — or use Save as file and upload it if the chat says it is too long." : "."));
+    } catch (e) { fail(e); }
+  });
+};
+
+$("save").onclick = () => {
+  const st = heroState();
+  if (st.act === "page") return run("save", savePage)();
+  if (st.act === "course") return $("bundle").onclick();
+};
+
+$("heroHint").onclick = (e) => { e.preventDefault(); $("setup").onclick(); };
+
+// --- Semester planner: every captured course + saved SIS pages, all local ----
+async function plannerInputs() {
+  const all = await chrome.storage.local.get(null);
+  const crawls = [], sis = [];
+  Object.keys(all || {}).forEach((k) => {
+    if (k.startsWith("crawl:") && all[k] && (all[k].pages || []).length) crawls.push(all[k]);
+    else if (k.startsWith("sis:") && all[k] && all[k].md) sis.push(all[k]);
+  });
+  sis.sort((a, b) => String(b.savedAt || "").localeCompare(String(a.savedAt || "")));
+  return { crawls, sis };
+}
+
+async function plannerText() {
+  const { crawls, sis } = await plannerInputs();
+  if (!crawls.length) throw userError("No course captured yet. Open a course on eLearning first; HTU Bridge captures it, then the planner can use it.");
+  let pack = "";
+  if ($("pack").checked) {
+    const { profile = {} } = await chrome.storage.sync.get("profile");
+    pack = HTBundle.packMarkdown([await loadPack("packs/semester-planner.md")], profile);
+  }
+  return { md: HTPlanner.plannerMarkdown({ crawls, sis, pack }), courses: crawls.length };
+}
+
+async function refreshPlanCount() {
+  const { crawls } = await plannerInputs();
+  current.planCourses = crawls.length;
+  renderHero();
+}
+
+$("plan").onclick = () => exclusive("plan", async () => {
+  try {
+    const { md, courses } = await plannerText();
+    await navigator.clipboard.writeText(md);
+    status("Semester plan copied (" + plural(courses, "course") + ", " + humanSize(md.length) + "). Paste it into your AI chat.");
+  } catch (e) { fail(e); }
+});
+
+$("plandl").onclick = () => exclusive("plandl", async () => {
+  try {
+    const { md } = await plannerText();
+    download(md, "htu-semester-plan.md", "text/markdown");
+    status("Downloaded htu-semester-plan.md");
+  } catch (e) { fail(e); }
+});
 
 // A click takes effect once. Locks start synchronously, before the first await,
 // so rapid clicks cannot launch duplicate exports or downloads.
@@ -320,7 +532,10 @@ async function refreshCourse() {
   current.courseId = m ? m[1] : "";
   current.crawl = current.courseId ? await chrome.runtime.sendMessage({ action: "crawlGet", courseId: current.courseId }) : null;
   current.bundle = current.courseId ? await storedBundle(current.courseId) : null;
+  await countMissing();
   renderCrawl();
+  maybeAutoTranscribe();
+  refreshPlanCount().catch(() => {});
 
   // A service worker that was recycled mid-transcription leaves the state at
   // "transcribing" with no job behind it; finish the bundle from cached text.
@@ -336,6 +551,17 @@ async function refreshCourse() {
   }
 }
 
+// Resolves true when the tab finishes loading (content scripts are in), false on timeout.
+function waitForTabLoad(tabId, timeoutMs) {
+  if (!chrome.tabs.onUpdated || !chrome.tabs.onUpdated.addListener) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const done = (ok) => { clearTimeout(timer); chrome.tabs.onUpdated.removeListener(listener); resolve(ok); };
+    const listener = (id, info) => { if (id === tabId && info.status === "complete") setTimeout(() => done(true), 800); };
+    const timer = setTimeout(() => done(false), timeoutMs || 20000);
+    chrome.tabs.onUpdated.addListener(listener);
+  });
+}
+
 $("crawl").onclick = async () => {
   if (crawlPending) return;
   const { tab, courseId, crawl } = current;
@@ -345,7 +571,16 @@ $("crawl").onclick = async () => {
     status("Reloading the course page…");
     try {
       await chrome.tabs.reload(tab.id);
-      status("Course page reloaded. Click Crawl course again.");
+      // Carry on by itself once the page has loaded, instead of asking again.
+      if (await waitForTabLoad(tab.id)) {
+        current.crawl = await chrome.runtime.sendMessage({ action: "crawlGet", courseId });
+        renderCrawl();
+        // The page may have auto-started the capture itself on load.
+        if (current.crawl && current.crawl.status === "running") return status("Capturing… you can close this popup.");
+        status("Course page reloaded. Starting…");
+        return $("crawl").onclick();
+      }
+      status("Course page reloaded. Click Capture course again.");
     } catch (e) { fail(e); }
     renderCrawl();
     return;
@@ -446,15 +681,7 @@ $("bundle").onclick = () => exclusive("bundle", async () => {
   try {
     // The service worker builds the bundle when the crawl (and transcript pass)
     // finishes. Reuse it only when the pack setting matches; otherwise rebuild.
-    const withPack = $("pack").checked;
-    const stored = await storedBundle(current.courseId);
-    let md;
-    if (withPack && stored && stored.markdown) {
-      md = stored.markdown;
-    } else {
-      const pack = withPack ? await packText() : "";
-      md = HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c) });
-    }
+    const { md, stored } = await courseMarkdown();
     download(md, slug(c.courseTitle) + "-bundle.md", "text/markdown");
     const tx = (c.transcriptCount || (stored && stored.transcripts) || 0);
     status("Bundle: " + c.pages.length + " pages, " + tx + " transcripts, " + md.length + " chars");
@@ -463,6 +690,9 @@ $("bundle").onclick = () => exclusive("bundle", async () => {
 
 // Live progress: the service worker rewrites the crawl key as pages/transcripts arrive.
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && Object.keys(changes).some((k) => k.startsWith("crawl:") && !k.endsWith(":" + current.courseId))) {
+    refreshPlanCount().catch(() => {});
+  }
   if (area !== "local" || !current.courseId) return;
   const key = "crawl:" + current.courseId;
   const bkey = "bundle:" + current.courseId;
@@ -473,6 +703,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     crawlPendingLabel = "";
     crawlNeedsReload = false;
     renderCrawl();
+    countMissing().then(renderCrawl);
   }
   if (changes[bkey]) { current.bundle = changes[bkey].newValue; renderCrawl(); }
 });

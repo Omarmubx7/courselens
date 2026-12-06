@@ -44,6 +44,7 @@ function harness(opts) {
     storage: {
       local: {
         get: async (keys) => {
+          if (keys == null) return Object.assign({}, store);
           const list = Array.isArray(keys) ? keys : [keys];
           const out = {};
           list.forEach((k) => { if (k in store) out[k] = store[k]; });
@@ -204,9 +205,8 @@ test("finished crawl asks the local host for transcripts and bundles the text", 
 
   const md = h.store["bundle:7"].markdown;
   assert.match(md, /^transcripts: 1$/m);
-  assert.match(md, /#### Transcript — Key Concepts/);
+  assert.match(md, /#### Transcript \(whisper:small\)/);
   assert.match(md, /Today we cover switches and addressing\./);
-  assert.match(md, /_Source: whisper:small_/);
 });
 
 test("cached transcripts skip the native host entirely", async () => {
@@ -239,6 +239,54 @@ test("a missing helper is reported but the course bundle is still built", async 
   assert.match(crawl.transcribeError, /native messaging host not found/);
   assert.doesNotMatch(h.store["bundle:9"].markdown, /#### Transcript/);
   assert.match(h.store["bundle:9"].markdown, /Key Concepts/);
+});
+
+test("after installing the helper, transcribeStart fills transcripts without a re-crawl", async () => {
+  let installed = false;
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (!installed) return reply({ id: msg.id, ok: false, error: "Specified native messaging host not found." });
+      reply({ id: msg.id, ok: true, text: "Now it works.", source: "vimeo-captions" });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "20" });
+  await h.send({ action: "crawlPage", courseId: "20", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "20" });
+  await until(() => h.store["crawl:20"] && h.store["crawl:20"].transcribeError);
+
+  installed = true;
+  const r = await h.send({ action: "transcribeStart", courseId: "20" });
+  assert.equal(r.ok, true);
+  assert.equal(r.missing, 1);
+  await until(() => h.store["tx:1098115072"] && /Now it works/.test((h.store["bundle:20"] || {}).markdown || ""));
+  assert.equal(h.store["crawl:20"].transcribeError, undefined);
+  assert.equal(h.store["crawl:20"].pages.length, 1, "pages kept, nothing re-crawled");
+});
+
+test("transcribeAll queues every captured course that still lacks transcripts", async () => {
+  const h = harness({ onNative: (msg, reply) => reply({ id: msg.id, ok: true, text: "T" + msg.video.id }) });
+  h.store["crawl:30"] = { courseId: "30", courseTitle: "A", status: "done", pages: [videoPage("https://player.vimeo.com/video/111")] };
+  h.store["crawl:31"] = { courseId: "31", courseTitle: "B", status: "done", pages: [videoPage("https://player.vimeo.com/video/222")] };
+  const r = await h.send({ action: "transcribeAll" });
+  assert.deepEqual([...r.queued].sort(), ["A", "B"]);
+  await until(() => h.store["tx:111"] && h.store["tx:222"] && h.store["bundle:31"]);
+});
+
+test("one failing video is skipped and the rest are still transcribed", async () => {
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.video.id === "111") return reply({ id: msg.id, ok: false, error: "could not download audio" });
+      reply({ id: msg.id, ok: true, text: "second video text" });
+    },
+  });
+  const pages = [videoPage("https://player.vimeo.com/video/111"), Object.assign(videoPage("https://player.vimeo.com/video/222"), { source_url: "https://e/l2", title: "Two" })];
+  await h.send({ action: "crawlReset", courseId: "40" });
+  for (const p of pages) await h.send({ action: "crawlPage", courseId: "40", page: p });
+  await h.send({ action: "crawlDone", courseId: "40" });
+  await until(() => h.store["tx:222"] && h.store["crawl:40"].status === "done" && h.store["crawl:40"].transcribeNote);
+  const crawl = h.store["crawl:40"];
+  assert.equal(crawl.transcribeError, undefined);
+  assert.match(crawl.transcribeNote, /1 video\(s\) could not be transcribed/);
 });
 
 test("cancelling the transcript pass keeps captured text and finishes the bundle", async () => {

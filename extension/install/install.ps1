@@ -43,7 +43,11 @@ foreach ($cmd in @("python", "python3", "py")) {
   }
 }
 if (-not $python) { Die "Python 3.9+ not found. Install it from https://www.python.org/downloads/ (check 'Add python.exe to PATH'), then re-run this script." }
-Ok "found: $python ($(& $python --version))"
+# Pin the absolute interpreter: the browser starts the helper with its own PATH,
+# which may not see the same "python" (or may hit the Microsoft Store alias).
+$pythonExe = (& $python -c "import sys;print(sys.executable)").Trim()
+if (-not (Test-Path $pythonExe)) { $pythonExe = (Get-Command $python).Source }
+Ok "found: $pythonExe ($(& $python --version))"
 
 # --- 2. pip packages ---------------------------------------------------------
 Step 2 "Installing yt-dlp and openai-whisper (this downloads ~2 GB of packages the first time)"
@@ -70,7 +74,7 @@ if ($ff) {
 }
 
 # --- 4. Native messaging host -------------------------------------------------
-Step 4 "Registering the native messaging host with Chrome and Edge (current user only)"
+Step 4 "Registering the native messaging host with Chrome, Edge and Brave (current user only)"
 $name = "com.htu.bridge.transcriber"
 $manifestPath = Join-Path $here "$name.json"
 $hostPath = Join-Path $here "host.cmd"
@@ -84,7 +88,7 @@ $manifest = [ordered]@{
   allowed_origins = @("chrome-extension://$ExtensionId/")
 }
 [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
-foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts")) {
+foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts", "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", "HKCU:\Software\Chromium\NativeMessagingHosts")) {
   $key = Join-Path $base $name
   New-Item -Path $key -Force | Out-Null
   Set-ItemProperty -Path $key -Name "(default)" -Value $manifestPath
@@ -94,9 +98,15 @@ foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\
 # --- 5. Native host launcher --------------------------------------------------
 Step 5 "Configuring the native host launcher"
 # The helper runs as Chrome, not as this shell, so we pin the Python we just verified.
-$launcher = "@echo off`r`nrem HTU Bridge transcript helper (generated)`r`n`"$python`" `"%~dp0host.py`"`r`n"
+# ffmpeg installed moments ago (winget) is not on the browser's PATH until it
+# restarts, so carry its folder into the launcher too.
+$ffDir = ""
+$ffNow = Get-Command ffmpeg -ErrorAction SilentlyContinue
+if ($ffNow) { $ffDir = Split-Path $ffNow.Source }
+$pathLine = if ($ffDir) { "set `"PATH=$ffDir;%PATH%`"`r`n" } else { "" }
+$launcher = "@echo off`r`nrem HTU Bridge transcript helper (generated)`r`n$pathLine`"$pythonExe`" `"%~dp0host.py`"`r`n"
 [System.IO.File]::WriteAllText($hostPath, $launcher, (New-Object System.Text.UTF8Encoding($false)))
-Ok "host.cmd will use: $python"
+Ok "host.cmd will use: $pythonExe"
 
 # --- 6. Self-test -------------------------------------------------------------
 Step 6 "Self-test"
@@ -105,6 +115,6 @@ $selftest = Join-Path $here "selftest.py"
 if ($LASTEXITCODE -ne 0) { Warn "Self-test failed - see output above. The extension will still tell you what is missing." } else { Ok "native host is responding" }
 
 Write-Host ""
-Write-Host "Done. Now reload the extension at chrome://extensions (id $ExtensionId)." -ForegroundColor Green
+Write-Host "Done. Go back to the HTU Bridge setup tab and click 'Check my installation' - transcripts start automatically." -ForegroundColor Green
 Write-Host "First transcription downloads the Whisper 'small' model (~460 MB, one time)."
 Write-Host "To remove everything later: powershell -ExecutionPolicy Bypass -File \"$here\uninstall.ps1\""

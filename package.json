@@ -6,7 +6,9 @@
   "description": "HTU Bridge Chrome extension: export HTU eLearning content as Markdown for your own AI.",
   "scripts": {
     "test": "node --test",
-    "dev": "node tools/dev/server.js"
+    "dev": "node tools/dev/server.js",
+    "package": "node tools/store/package.js",
+    "store-shots": "node tools/store/shots.js"
   },
   "devDependencies": {
     "jsdom": "^31.0.1",

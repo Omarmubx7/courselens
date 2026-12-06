@@ -42,7 +42,7 @@ environment before Chrome starts. Whisper detects the spoken language, so Arabic
 in Arabic; `medium` is noticeably better for Arabic if you can wait.
 
 ## SIS course list (sis.htu.edu.jo)
-On `sis.htu.edu.jo/Classes.aspx` (SIS → courses) a **Copy course list for AI** button floats bottom-right.
+On any SIS page (`sis.htu.edu.jo`) a **Copy page for AI** button floats bottom-right (on the course search it is **Copy course list for AI** with a clean table). The popup's big button does the same.
 Run any search on the portal page yourself, then click it: the visible results table (course, section,
 hours, instructor, time/room, prerequisites) is copied as Markdown. Paste it into your AI to plan your
 semester. The extension is read-only here: it never fills, clicks or submits anything.

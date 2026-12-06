@@ -27,6 +27,32 @@
     return { markdown: out.join("\n\n"), pages, truncated };
   }
 
+  // pdf.js splits a line into pieces at font/kerning changes, often mid-word
+  // ("scien" + "ce"). Joining every piece with a space broke words; instead use
+  // the gap between pieces: touching pieces on the same line join directly.
+  function joinItems(items) {
+    let out = "";
+    let prev = null;
+    (items || []).forEach((it) => {
+      const str = String((it && it.str) || "");
+      if (!it || (!str && !it.hasEOL)) return;
+      const t = it.transform || [1, 0, 0, 1, 0, 0];
+      const size = Math.abs(t[3]) || it.height || 10;
+      if (prev) {
+        let sep = " ";
+        if (!prev.eol && Math.abs(t[5] - prev.y) < size * 0.5) {
+          const gap = t[4] - prev.end;
+          if (gap < size * 0.12 && gap > -size) sep = "";
+        }
+        if (/\s$/.test(out) || /^\s/.test(str)) sep = "";
+        out += sep;
+      }
+      out += str;
+      prev = { end: t[4] + (it.width || 0), y: t[5], eol: !!it.hasEOL };
+    });
+    return out;
+  }
+
   async function extractPdf(bytes, opts) {
     const o = Object.assign({}, DEFAULTS, opts || {});
     const lib = globalThis.pdfjsLib;
@@ -48,12 +74,12 @@
     for (let i = 1; i <= pages; i++) {
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
-      pageTexts.push(content.items.map((it) => it.str).join(" "));
+      pageTexts.push(joinItems(content.items));
     }
     const base = pdfMarkdown(pageTexts, o);
     return { markdown: base.markdown, pages: base.pages, pageCount: doc.numPages, truncated: base.truncated || doc.numPages > o.maxPages };
   }
 
-  globalThis.HTPdf = { extractPdf, pdfMarkdown };
-  if (typeof module !== "undefined" && module.exports) module.exports = { pdfMarkdown };
+  globalThis.HTPdf = { extractPdf, pdfMarkdown, joinItems };
+  if (typeof module !== "undefined" && module.exports) module.exports = { pdfMarkdown, joinItems };
 })();

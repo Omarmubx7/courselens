@@ -18,3 +18,5 @@ Not sampled: `assignment`, `quiz`, `video`, `resource`. SIS samples are read-onl
 - This course has **no** `mod/assign`, `mod/quiz`, `mod/url` or `h5p` modules.
 - Its Assignment Brief is a `resource` that redirects to a **PDF** on `pluginfile.php`.
   Chrome's PDF viewer runs no content script, so PDFs are exported as links, not text.
+
+- `sis_course_live.html`: SIS course search (Classes.aspx) as the owner saw it on 2026-12-07, search for 40201360 (Application Development, 5 sections, Year 2025 · First). Converted from windows-1256 to UTF-8; student name and ID replaced; ASP.NET state values and HTU Bridge's own buttons removed.

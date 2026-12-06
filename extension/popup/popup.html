@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;width:340px;padding:14px;margin:0;color:var(--ink);background:#f1f5f9}
 .brand{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
-.logo{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--blue);color:#fff;font-size:13px;font-weight:800;letter-spacing:.03em;box-shadow:0 3px 8px rgba(26,86,219,.22)}
+.logo{display:block;width:40px;height:40px;border-radius:11px;box-shadow:0 4px 12px rgba(79,70,229,.3)}
 h1{font-size:18px;line-height:1.2;margin:0}
 .brand p{font-size:11px;color:var(--muted);margin:3px 0 0}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
@@ -36,15 +36,56 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .footer{display:flex;justify-content:space-between;align-items:center;padding:0 3px;font-size:11px;color:var(--muted)}
 .footer a{color:var(--blue);font-size:12px;text-decoration:none}
 .footer a:hover{text-decoration:underline}
-@media(prefers-reduced-motion:reduce){button,#progfill{transition:none}}
+.hero{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;box-shadow:0 2px 6px rgba(15,23,42,.06);text-align:center}
+#heroTitle{font-size:17px;font-weight:750;margin:0 0 4px}
+#heroSub{font-size:12px;color:var(--muted);margin:0 0 12px;min-height:16px;overflow-wrap:anywhere}
+#heroBar{height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:0 0 12px;display:none}
+#heroFill{display:block;height:100%;width:0;background:var(--blue);transition:width .25s ease}
+button.big{min-height:54px;font-size:16px;border-radius:12px;box-shadow:0 3px 10px rgba(26,86,219,.25)}
+#save{min-height:34px;font-size:12px}
+#heroHint{display:none;margin-top:8px;font-size:12px;color:#b91c1c;text-decoration:none}
+#heroHint:hover{text-decoration:underline}
+details#more{margin-bottom:10px}
+details#more>summary{cursor:pointer;font-size:12px;color:var(--muted);padding:4px 3px 8px;list-style:none}
+details#more>summary::before{content:"▸ "}
+details#more[open]>summary::before{content:"▾ "}
+/* Glass: soft colour behind, frosted translucent surfaces and buttons on top. */
+body{background:radial-gradient(circle at 12% 8%,#c7d7fe 0,transparent 42%),radial-gradient(circle at 92% 30%,#ddd6fe 0,transparent 40%),radial-gradient(circle at 30% 100%,#bae6fd 0,transparent 45%),#eef2ff}
+.hero,.card{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:0 8px 28px rgba(30,58,138,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+button{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(37,99,235,.92),rgba(79,70,229,.88));border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(37,99,235,.28),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .12s,box-shadow .15s,filter .15s}
+button::before{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));pointer-events:none}
+button:hover:not(:disabled){background:linear-gradient(135deg,rgba(29,78,216,.95),rgba(67,56,202,.92));box-shadow:0 8px 22px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.5)}
+button:active:not(:disabled){transform:translateY(1px) scale(.99)}
+button.alt,#setup{background:rgba(255,255,255,.5);color:#1e293b;border:1px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(30,58,138,.10),inset 0 1px 0 rgba(255,255,255,.95)}
+button.alt:hover:not(:disabled),#setup:hover:not(:disabled){background:rgba(255,255,255,.72);border-color:rgba(255,255,255,1)}
+#setup{color:var(--blue)}
+button.big{box-shadow:0 10px 26px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.check,#crawlbar,#videopick{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.8)}
+#s{background:rgba(232,239,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media(prefers-reduced-transparency:reduce){.hero,.card{background:#fff}button.alt,#setup{background:#f8fafc;border-color:#cbd5e1}}
+@media(prefers-reduced-motion:reduce){button,#progfill,#heroFill{transition:none}button:active:not(:disabled){transform:none}}
 </style>
 </head>
 <body>
 <header class="brand">
-  <div class="logo" aria-hidden="true">HTU</div>
+  <img class="logo" src="../icons/icon128.png" alt="" aria-hidden="true">
   <div><h1>HTU Bridge</h1><p>Your course content, ready for your AI</p></div>
 </header>
 <main>
+  <section class="hero" aria-live="polite">
+    <div id="heroTitle"></div>
+    <div id="heroSub"></div>
+    <div id="heroBar"><span id="heroFill"></span></div>
+    <button id="go" class="big"></button>
+    <button id="save" class="alt" style="display:none">Save as file</button>
+    <button id="txgo" class="alt" style="display:none">Get video transcripts</button>
+    <button id="plan" class="alt" style="display:none">Copy semester plan for AI</button>
+    <a href="#" id="heroHint">Video transcripts need a one-time helper install → Set up</a>
+  </section>
+  <div id="s" role="status" aria-live="polite"></div>
+
+  <details id="more">
+  <summary>More options</summary>
   <section class="card" aria-labelledby="page-title">
     <h2 id="page-title">This page</h2>
     <label class="check"><input type="checkbox" id="pack" checked> Include HTU/Pearson context</label>
@@ -66,17 +107,24 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
     <button id="tx" class="alt" style="display:none">Download transcripts (.md)</button>
   </section>
 
+  <section class="card" aria-labelledby="plan-title">
+    <h2 id="plan-title">Semester planner</h2>
+    <div id="planinfo" style="font-size:12px;color:#475569;margin:0 0 6px">All captured courses, every deadline in date order, and your saved SIS timetable.</div>
+    <button id="plandl" class="alt">Download semester plan (.md)</button>
+  </section>
+
   <section class="card" aria-labelledby="tools-title">
     <h2 id="tools-title">Transcript tools</h2>
     <button id="setup">Transcript helper setup…</button>
   </section>
+  </details>
 </main>
-<div id="s" role="status" aria-live="polite"></div>
 <footer class="footer"><span>Local only · no account · no uploads</span><a href="#" id="fb">Feedback</a>&ensp;<a href="#" id="opt">Profile</a></footer>
 <script src="../lib/video-list.js"></script>
 <script src="../lib/transcripts.js"></script>
 <script src="../lib/errors.js"></script>
 <script src="../lib/bundle.js"></script>
+<script src="../lib/planner.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

@@ -39,6 +39,7 @@
 - [x] Export single course bundle (one .md) + whole-course `found_videos.txt` list
 - [x] Auto-start the crawl when a course page is opened (`auto.crawl_on_course_open`, `skip_if_fresh_hours`)
 - [x] Build the bundle automatically when the crawl finishes (no extra clicks)
+- [x] One-button popup: a big context-aware button (Open eLearning → Capture course → live % → Copy course for AI / Copy page for AI); all other tools moved under "More options"
 - [x] Inline PDF text extraction during the crawl (pdf.js vendored, up to 40 pages/file, 20 MB cap); briefs and slide PDFs land in the bundle, not just as links
 
 ## Phase 3b: Transcripts
@@ -47,12 +48,24 @@
 - [x] Transcript cache (`tx:<videoId>`) shared across courses/re-crawls; `tools/transcriber/cache/` on disk for the helper
 - [x] Embed transcripts in the bundle (`#### Transcript — …`, `transcripts:` front-matter), links stay when text is unavailable
 - [x] Popup shows transcript progress and a cancel control; stale states rebuilt from cache
+- [x] Retry transcripts without re-crawling: popup auto-retries on open, "Get video transcripts" button, install-page check starts all courses; one bad video no longer stops the pass; installer pins the absolute Python path and registers Brave/Chromium too
 - [x] Transcripts-only export (`<course>-transcripts.md`) with a per-video picker (select all/none, unchecked videos excluded)
 
 ## Phase 3c: SIS portal (read-only)
 - [x] Content script for `sis.htu.edu.jo/Classes.aspx` (SIS) — never fills/clicks/submits anything
 - [x] "Copy course list for AI" button: exports the visible results table (course, section, hours, instructor, time/room, prerequisites) + your filters as Markdown
 - [x] Selector tests against scrubbed real captures (`samples/sis_course_*.html`); student identity removed before commit
+- [x] Every SIS page (schedule, study plan, marks, …): generic read-only "Copy page for AI" (text + tables, read-only fields as values; hidden fields, nav and login page skipped); popup big button "Copy SIS page for AI"
+- [x] "Search many courses" on the course search page: paste course numbers, it runs the page's own Search for each (one at a time, every 2 s, max 40, stops if signed out), saves `htu-sections-<year>-<sem>.txt`, copies it with a "build my timetable" task for the AI, and keeps it for the semester planner. Only the search form is sent; nothing is registered
+- [x] Searches run in the visible page exactly like the student: type the number in Course Number, press the page's own Search, read the table, next (progress kept in `chrome.storage.local` across the reloads; Stop works between searches; signed-out ends the batch). Live capture `samples/sis_course_live.html` in tests
+- [ ] Real captures of the other SIS pages in `samples/` (needs the owner signed in) to tailor their exports like the course list
+
+## Phase 3d: Tutor prompt and bundle quality
+- [x] Context pack rewritten as a tutor prompt: first-reply overview (topics, briefs, deadlines, P/M/D counts, rules that can fail you, unreadable files), four modes (explain / plan to Distinction / review draft / quiz), study-aid guardrails, oral-exam and AI-declaration awareness
+- [x] Bundle: page headings demoted below `## N.`, unreadable files tagged (`.docx`, `.xlsx`, `.csv`), profile shows course names not codes
+- [x] "Criteria target" table at the top of every bundle: every P/M/D criterion from every brief (PDF or assignment page) with its command verb
+- [x] Prompt v0.5.0: mission = every criterion; Coach (battle plan per criterion) + strict Examiner ("Face the Examiner": criterion-by-criterion verdicts, grade earned today, top 3 fixes); still never writes graded work
+- [x] PDF text: pieces joined by position, so words are no longer split ("scien ce"); needs a re-capture for already captured PDFs
 
 ## Phase 4: MCP bridge
 - [x] Native messaging host (install script for Win/Mac/Linux) — `mcp-server/install.ps1` (Windows) + `mcp-server/install.sh` (macOS/Linux); `host.py` + `host.cmd`/`host.sh` wrappers
@@ -69,6 +82,68 @@
 - [x] Privacy policy (`docs/PRIVACY.md`); minimal permissions review (dropped `activeTab`; SIS host added, read-only)
 - [x] Store listing draft (`docs/STORE.md`: single purpose, permission justifications, reviewer notes), icons (16/32/48/128)
 - [x] Transcript helper one-button install/uninstall for Windows/macOS/Linux + in-extension setup page with self-check
-- [ ] Web Store submission package (screenshots 1280×800, 440×280 tile, hosting PRIVACY.md publicly)
+- [x] Store pictures: 5 screenshots 1280×800 + 440×280 tile in `docs/store/` (`npm run store-shots`)
+- [x] Store upload zip: `npm run package` → `dist/htu-bridge-<version>.zip` (checks icons, hosts, config sync); `activeTab` dropped again
+- [x] STORE.md rewritten field by field for the dashboard; PRIVACY.md updated (permissions in plain words, contact link)
+- [x] New logo: "bridge H" (two pillars joined by an arch) on the blue → indigo gradient; popup header uses it (`python tools/icon/make_icon.py`)
+- [x] Free device testing guide (`docs/TESTING.md`: zip → Load unpacked)
+- [x] Owner name/ID removed from tracked files (scrub list now in git-ignored `private/scrub_names.txt` or `HTU_SCRUB_NAMES`)
+- [ ] Host PRIVACY.md publicly, pay the developer fee, upload and submit (owner) → see Phase 8
+- [x] Click tests for every button (popup, Profile page, install page, SIS panel) — `tests/popup.test.js`, `tests/buttons.test.js`
+- [x] Glass look for the popup and the SIS page buttons/panel (frosted, falls back to solid when the system asks for less transparency)
 - [x] Short student guide (EN/AR) — `docs/STUDENT_GUIDE.md`
 - [x] Feedback form; 5 pilot students — `extension/feedback/feedback.html` (mailto; replace with Google Form URL for wider pilots)
+
+## Phase 3e: Semester planner
+- [x] `lib/planner.js`: one Markdown file across every captured course: deadlines in date order (next 14 days / later / just passed), days left, unreadable dates listed, per-course P/M/D checklist and topics, stale-capture warning
+- [x] Brief dates read day/month/year (Activity N submission, Submission/Issue date, formative window)
+- [x] SIS pages the student copies are kept locally (`sis:<path>`, last copy per page) and included (e.g. timetable)
+- [x] Planner prompt pack (`packs/semester-planner.md`): first reply = next 14 days, pressure points, this week's plan around the timetable; milestones P → M → D with a review buffer
+- [x] Popup: "Copy semester plan for AI (N courses)" in the main card; "Download semester plan (.md)" under More options
+- [ ] Add the planner to the MCP bridge (`get_semester_plan` tool)
+
+## Phase 7 (future, not started): SIS registration assistant
+Goal: the student gives a plan ("register courses 1, 2, 3, sections …") and the extension carries it out on the SIS.
+This changes the SIS rule from read-only to acting on the student's behalf, so it needs the owner's explicit go-ahead and these limits:
+- [ ] Owner decision recorded in AGENTS.md (SIS goes from read-only to "acts only on a confirmed plan")
+- [ ] Plan preview: the student sees every course/section and clash before anything happens
+- [ ] One confirmation per submit; never runs in the background or on a schedule; stop button
+- [ ] Same human pace as the crawl (≥ 1.5 s between actions); no retry storms when registration opens
+- [ ] Uses the student's own signed-in tab; never reads or stores the password or session cookie
+- [ ] Record captures of the registration pages first (selectors in config, not hardcoded)
+
+## Phase 8 (next): Pilot, then the store
+Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit to the Chrome Web Store.
+
+**8a. Pilot on real devices (free, unpacked)**
+- [ ] Owner runs the `docs/TESTING.md` checklist on a second device (Chrome or Brave), including SIS batch search and the Examiner prompt on a real course
+- [ ] 3–5 pilot students from different majors install the zip; each does one full course + one SIS search
+- [ ] Feedback channel that does not expose the owner's personal email: replace the `mailto:` in `extension/feedback/feedback.html` with a Google Form (or a dedicated project email)
+- [ ] Collect: which step confused them, what the AI got wrong, briefs where the Criteria target missed or cut a criterion (send the brief PDF name, not the student's work)
+
+**8b. Fix round (from the pilot)**
+- [ ] Criteria parser: fix any brief layouts it misses (add each as a scrubbed sample + test)
+- [ ] Prompt tuning: Examiner too soft / too harsh, first reply too long — adjust `htu-core.md`, bump its version in all 3 configs
+- [ ] Error messages for anything a pilot user got stuck on
+
+**8c. Privacy clean-up before anything goes public**
+- [ ] Rewrite git history so commits use the GitHub no-reply email instead of the university email (needs a force push; do it before making the repo public, never after)
+- [ ] Remove or generalise internal docs not meant for students (`docs/KICKOFF_PROMPTS.md`, owner notes)
+- [ ] Final scan: no names, student numbers, emails, cookies or session keys in files or history
+
+**8d. Store submission**
+- [ ] Privacy policy at a public link (repo stays private → public GitHub Gist with `docs/PRIVACY.md`)
+- [ ] Developer account + one-time fee (owner)
+- [ ] `npm run package`, upload, fill the dashboard from `docs/STORE.md`, add `docs/store/*.png`
+- [ ] First release **Unlisted** (link-only) for the pilot group; switch to **Public** after a clean week
+- [ ] Release routine: bump version → `npm test` → `npm run package` → upload → note changes in the store listing
+
+## Phase 9 (after launch): next features, in priority order
+- [ ] Timetable builder: from the saved SIS sections `.txt`, list every clash-free combination locally (no AI needed), then hand the best ones to the AI
+- [ ] Planner in the MCP bridge (`get_semester_plan`)
+- [ ] Tailored exports for the main SIS pages (schedule, study plan, marks) from real scrubbed captures
+- [ ] Arabic popup (UI strings in `_locales/`)
+- [ ] Assignment and video page samples (Phase 0 leftover) + tests
+- [ ] Optional signature check for remote config (Phase 5 leftover)
+- [ ] Phase 7 registration assistant stays parked until the owner decides (see Phase 7 limits)
+

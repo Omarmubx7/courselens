@@ -7,7 +7,7 @@ $name = "com.htu.bridge.transcriber"
 $here = $PSScriptRoot
 
 Write-Host "Removing native messaging host registration (current user)"
-foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts")) {
+foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts", "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", "HKCU:\Software\Chromium\NativeMessagingHosts")) {
   $key = Join-Path $base $name
   if (Test-Path $key) { Remove-Item $key -Recurse -Force; Write-Host "  removed $key" }
 }

@@ -1,0 +1,147 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>HTU Bridge store shot</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:800px;overflow:hidden;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#0f172a;
+ background:radial-gradient(circle at 10% 10%,#c7d7fe 0,transparent 45%),radial-gradient(circle at 90% 20%,#ddd6fe 0,transparent 42%),radial-gradient(circle at 40% 100%,#bae6fd 0,transparent 50%),#eef2ff}
+.wrap{display:flex;align-items:center;gap:56px;height:100%;padding:0 80px}
+.copy{flex:1}
+.kicker{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#1a56db;font-size:15px;margin-bottom:18px}
+.kicker img{width:34px;height:34px;border-radius:9px}
+h1{font-size:50px;line-height:1.08;letter-spacing:-.02em;margin-bottom:18px}
+h1 em{font-style:normal;background:linear-gradient(135deg,#2563eb,#7c3aed);-webkit-background-clip:text;color:transparent}
+.lead{font-size:20px;color:#334155;margin-bottom:26px;max-width:520px}
+ul{list-style:none;padding:0}
+li{display:flex;gap:12px;align-items:flex-start;font-size:17px;color:#1e293b;margin:10px 0}
+li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#2563eb,#4f46e5)}
+.glass{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(18px) saturate(160%);border-radius:20px;box-shadow:0 24px 60px rgba(30,58,138,.18),inset 0 1px 0 #fff}
+.popup{width:372px;overflow:hidden;padding:0}
+.popup iframe{width:372px;height:420px;border:0;display:block}
+.doc{width:600px;padding:26px 28px;font-size:14px}
+.doc h3{font-size:16px;margin:0 0 10px}
+.doc .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#1e293b;color:#fff;margin-bottom:10px}
+.doc .tag.c{background:#2563eb}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.35);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569}
+.ok{color:#15803d;font-weight:700}.no{color:#b91c1c;font-weight:700}.mid{color:#b45309;font-weight:700}
+.quote{border-left:3px solid #b91c1c;padding:8px 12px;background:rgba(254,226,226,.6);border-radius:6px;margin:8px 0;font-size:13.5px}
+.coach{border-left-color:#2563eb;background:rgba(219,234,254,.7)}
+.mono{font-family:Consolas,monospace;font-size:12.5px;color:#334155}
+.panel{width:560px;padding:22px}
+.panel textarea{width:100%;height:70px;border-radius:10px;border:1px solid rgba(148,163,184,.6);background:rgba(255,255,255,.85);font:13px Consolas,monospace;padding:8px;resize:none}
+.btn{display:block;text-align:center;padding:11px;border-radius:12px;font-weight:700;color:#fff;margin-top:10px;background:linear-gradient(135deg,rgba(37,99,235,.95),rgba(79,70,229,.9));box-shadow:0 8px 22px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.status{font-size:13px;color:#334155;margin-top:10px}
+.lock{font-size:64px;line-height:1;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:560px}
+.grid .glass{padding:18px;border-radius:16px}
+.grid b{display:block;font-size:16px;margin-bottom:4px}
+.grid span{font-size:14px;color:#475569}
+.shot{display:none;height:800px}
+/* tile */
+.tile{width:440px;height:280px;display:flex;flex-direction:column;justify-content:center;padding:34px;gap:10px}
+.tile .row{display:flex;align-items:center;gap:14px}
+.tile img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px rgba(37,99,235,.3)}
+.tile h2{font-size:34px;letter-spacing:-.02em}
+.tile p{font-size:17px;color:#334155;line-height:1.35}
+</style></head>
+<body>
+
+<section class="shot" id="1-course-ready"><div class="wrap">
+  <div class="copy">
+    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
+    <h1>Your whole HTU course,<br><em>ready for your AI</em></h1>
+    <p class="lead">Open a course on HTU eLearning. One button captures every lecture, PDF, video transcript and assignment brief into one file.</p>
+    <ul><li>Paste it into the AI chat you already use</li><li>Lecture videos become searchable transcripts</li><li>Uses your own sign-in; nothing leaves your computer</li></ul>
+  </div>
+  <div class="glass popup"><iframe src="popup/popup.html#course"></iframe></div>
+</div></section>
+
+<section class="shot" id="2-criteria-examiner"><div class="wrap">
+  <div class="copy">
+    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
+    <h1>Every criterion,<br><em>Pass to Distinction</em></h1>
+    <p class="lead">The brief's P/M/D criteria are pulled out of the PDF. Your AI becomes a coach who plans every one, and a strict examiner who grades your draft.</p>
+    <ul><li>Battle plan for every criterion</li><li>"Face the Examiner": honest verdicts on your draft</li><li>A study aid: it never writes your submission</li></ul>
+  </div>
+  <div class="glass doc">
+    <span class="tag c">Criteria target · Brief §12 — 3 P · 2 M · 1 D</span>
+    <table><tr><th>ID</th><th>Verb</th><th>Criterion (example)</th></tr>
+      <tr><td>P1</td><td>Describe</td><td>Describe the types of networks…</td></tr>
+      <tr><td>M1</td><td>Compare</td><td>Compare common topologies…</td></tr>
+      <tr><td>D1</td><td>Critically evaluate</td><td>Critically evaluate the design…</td></tr></table>
+    <span class="tag">The Examiner</span>
+    <table><tr><th>ID</th><th>Verdict</th><th>Reason</th></tr>
+      <tr><td>P1</td><td class="ok">Awarded</td><td>All network types described with examples.</td></tr>
+      <tr><td>M1</td><td class="mid">Not yet</td><td>Lists topologies; "compare" needs differences and trade-offs.</td></tr>
+      <tr><td>D1</td><td class="no">Missing</td><td>No judgement on the design's weaknesses.</td></tr></table>
+    <div class="quote coach"><b>Coach:</b> Top fix: add a comparison table (cost, fault tolerance, scale) and one conclusion line. That turns M1 green.</div>
+  </div>
+</div></section>
+
+<section class="shot" id="3-sis-sections"><div class="wrap">
+  <div class="copy">
+    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
+    <h1>Find every open section<br><em>in one go</em></h1>
+    <p class="lead">On the SIS course list, paste your course numbers. HTU Bridge searches each one, at a human pace, and saves all offered sections as one file.</p>
+    <ul><li>Your AI builds a clash-free timetable from it</li><li>Copy any SIS page (schedule, plan, marks) for your AI</li><li>Read-only: it never registers or changes anything</li></ul>
+  </div>
+  <div class="glass panel">
+    <b>Search many courses</b>
+    <div class="status">Will search in: Year 2025 · Semester First</div>
+    <textarea>40201360
+40201341
+40201320</textarea>
+    <span class="btn">Search all and save .txt</span>
+    <div class="status">Done: 3 courses, 11 sections saved to htu-sections-2025-first.txt</div>
+    <table><tr><th>Sec</th><th>Hours</th><th>Time / Room</th></tr>
+      <tr><td>1</td><td>3</td><td>Sun, Tue 10:00–11:30 · S-201</td></tr>
+      <tr><td>2</td><td>3</td><td>Mon, Wed 12:00–13:30 · S-114</td></tr>
+      <tr><td>3</td><td>3</td><td>Sun, Tue 14:00–15:30 · W-305</td></tr></table>
+  </div>
+</div></section>
+
+<section class="shot" id="4-semester-plan"><div class="wrap">
+  <div class="copy">
+    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
+    <h1>Plan your semester<br><em>around every deadline</em></h1>
+    <p class="lead">All your captured courses in one plan: deadlines in date order, days left, and each brief's P/M/D checklist next to your timetable.</p>
+    <ul><li>Next 14 days at a glance</li><li>Milestones worked back from each deadline</li><li>One click: "Copy semester plan for AI"</li></ul>
+  </div>
+  <div class="glass doc">
+    <span class="tag c">Semester plan · Next 14 days</span>
+    <table><tr><th>Date</th><th>Course</th><th>What</th><th>Left</th></tr>
+      <tr><td>10/12/2026</td><td>Networking</td><td>Activity 1 submission</td><td class="no">3 days</td></tr>
+      <tr><td>14/12/2026</td><td>Business Process</td><td>Formative feedback opens</td><td class="mid">7 days</td></tr>
+      <tr><td>18/12/2026</td><td>Programming</td><td>Lab quiz 3</td><td class="ok">11 days</td></tr></table>
+    <div class="mono">## Courses<br>### Networking — Brief §12: 3 P · 2 M · 1 D<br>- [ ] P1 Describe …&nbsp;&nbsp;- [ ] M1 Compare …&nbsp;&nbsp;- [ ] D1 Critically evaluate …</div>
+  </div>
+</div></section>
+
+<section class="shot" id="5-private"><div class="wrap">
+  <div class="copy">
+    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
+    <h1>Private by design,<br><em>free for students</em></h1>
+    <p class="lead">No account, no server, no tracking. HTU Bridge reads only what you can already see, in your own browser, and saves it on your computer.</p>
+  </div>
+  <div class="grid">
+    <div class="glass"><b>No passwords</b><span>Never reads, stores or sends your password or session cookies.</span></div>
+    <div class="glass"><b>Stays local</b><span>Everything is saved in your browser. Nothing is uploaded.</span></div>
+    <div class="glass"><b>HTU sites only</b><span>Works on elearning.htu.edu.jo and sis.htu.edu.jo, nothing else.</span></div>
+    <div class="glass"><b>Your AI, your choice</b><span>Copy to any AI you already use. No AI built in, no fees.</span></div>
+  </div>
+</div></section>
+
+<section class="shot" id="tile-440x280"><div class="tile">
+  <div class="row"><img src="icons/icon128.png" alt=""><h2>HTU Bridge</h2></div>
+  <p>Your HTU courses, briefs and transcripts,<br>ready for your AI.</p>
+</div></section>
+
+<script>
+const s = document.getElementById(location.hash.slice(1)) || document.querySelector(".shot");
+s.style.display = "block";
+if (s.id.startsWith("tile")) { s.style.height = "280px"; document.body.style.width = "440px"; document.body.style.height = "280px"; }
+const f = s.querySelector("iframe");
+if (f) f.addEventListener("load", () => setTimeout(() => { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; }, 500));
+</script>
+</body></html>

@@ -1,58 +1,100 @@
 # Chrome Web Store listing — HTU Bridge
 
-## Identity
-- **Name**: HTU Bridge
-- **Category**: Education
-- **Languages**: English, Arabic
-- **Single purpose**: Export the student's own HTU course content (pages, PDFs, lecture transcripts) as Markdown, ready to hand to the AI assistant the student already uses.
+Copy each block into the matching field of the Chrome Web Store Developer Dashboard.
 
-## Short description (≤132 chars)
-Export your HTU eLearning pages, PDFs and lecture transcripts as one Markdown file for your own AI. Local only, nothing uploaded.
+## Store listing tab
 
-## Full description (EN)
-HTU Bridge turns the HTU eLearning you can already see in your browser into a single, clean Markdown document for your own AI tools — Claude, ChatGPT, your local model, anything.
+**Name**: HTU Bridge
+**Category**: Education
+**Language**: English (add Arabic as a second listing language if you want; text below)
 
-One click: crawl the course, and the extension extracts every page (assignments, forums, announcements, grades structure, resources), inlines the text of PDF briefs and slide decks, transcribes lecture videos on your own machine (optional helper), and bundles it all with study-oriented context about HTU and Pearson assessment. Paste the bundle into your AI and ask questions about your own course material.
+### Short description (max 132 characters)
+Turn your HTU eLearning course into one study file for your own AI: lectures, PDFs, briefs and criteria. Local only, nothing uploaded.
 
-Also reads the SIS course list page (read-only) and copies filtered course/section data (days, times, rooms, prerequisites, seat counts) as Markdown for planning your semester with AI.
+### Full description
+HTU Bridge is a free study tool for HTU students. It turns the course content you can already see into one clean file that you paste into the AI chat you already use.
 
-- Your content stays on your machine. No account, no server, no analytics, no ads.
-- The extension never touches your password or session cookie; it reads the pages you open, in your own browser.
-- Crawling is deliberate and gentle: one page at a time, ~1.5 s apart, and cancellable any time.
-- Works offline once pages are cached.
+HOW IT WORKS
+1. Sign in to HTU eLearning and open a course.
+2. HTU Bridge reads every lecture page, PDF, assignment brief and video link, one page at a time.
+3. Press "Copy course for AI" and paste it into your AI.
 
-Not affiliated with HTU, Moodle, Pearson or Vimeo. Not a substitute for reading your own course materials; AI answers can be wrong — verify.
+WHAT YOU GET
+• Your whole course in one file, in week order, with PDF text included.
+• Every Pass / Merit / Distinction criterion from your assignment briefs, in one table at the top.
+• A built-in study prompt: your AI acts as a coach that plans every criterion with you, and as a strict examiner that checks your draft against the brief, criterion by criterion.
+• Lecture video transcripts (optional free helper that runs on your own computer).
+• Semester planner: every deadline from all your courses in date order, with days left.
+• SIS helper: copy any SIS page (schedule, study plan, marks) for your AI, and look up the offered sections for a list of course numbers in one go, so your AI can help you build a timetable.
 
-السمة بالأسهلين: HTU Bridge جاهز لامتحاناتك بتصدير محتوى مساقاتك. كل شيء يبقى على جهازك.
+STUDY AID, NOT A CHEAT TOOL
+The prompt tells the AI to explain, plan, quiz and give feedback, and never to write work you will submit for a grade.
 
-## Permission justifications (for the review form)
+PRIVATE BY DESIGN
+• No account, no server, no analytics, no ads.
+• Never reads, stores or sends your password or session cookies. It works inside your own signed-in browser.
+• Everything is saved in your browser on your computer. Nothing is uploaded.
+• Works only on elearning.htu.edu.jo and sis.htu.edu.jo.
+• Read-only on the SIS: it never registers, drops or changes anything.
+
+Not affiliated with or endorsed by HTU, Moodle, Pearson or Vimeo. AI answers can be wrong: always check them against your course material.
+
+### Arabic summary (optional second language)
+HTU Bridge أداة دراسة مجانية لطلاب جامعة الحسين التقنية. تحوّل محتوى مساقك على eLearning (المحاضرات، ملفات PDF، وصف الواجب ومعايير Pass / Merit / Distinction) إلى ملف واحد تلصقه في أداة الذكاء الاصطناعي التي تستخدمها. لا تقرأ كلمة المرور ولا ترسل أي بيانات؛ كل شيء يبقى على جهازك. وعلى نظام SIS تقرأ فقط ولا تسجّل أي مساق.
+
+### Pictures (in `docs/store/`, made by `node tools/store/shots.js`)
+| Field | File |
+|---|---|
+| Screenshots (1280×800, upload in this order) | `1-course-ready.png`, `2-criteria-examiner.png`, `3-sis-sections.png`, `4-semester-plan.png`, `5-private.png` |
+| Small promo tile (440×280) | `tile-440x280.png` |
+| Store icon (128×128) | `extension/icons/icon128.png` |
+
+### Links
+- Homepage: https://github.com/Omarmubx7/htu-bridge
+- Support: https://github.com/Omarmubx7/htu-bridge/issues
+- Privacy policy: the public URL of `docs/PRIVACY.md` (see "Host the privacy policy" below)
+
+## Privacy practices tab
+
+### Single purpose
+Help HTU students study by exporting the course content they can already see on HTU eLearning and the HTU SIS as Markdown for the AI assistant they choose, with an HTU/Pearson study prompt attached.
+
+### Permission justifications
 | Permission | Justification |
 |---|---|
-| `storage` | Save crawled pages, the assembled bundle, local transcripts and the student's profile (major/courses/language) so re-opening the popup is instant and nothing leaves the device. Not used for any remote sync. |
-| `nativeMessaging` | Optional "transcript helper": a local Python host the student may install to transcribe lecture audio offline (yt-dlp + Whisper). No other native host is contacted; communication is Chrome's stdio channel to `com.htu.bridge.transcriber`. The store build works without it; the button and its disclosure are in the popup's "Transcript helper setup" page. |
-| `https://elearning.htu.edu.jo/*` | Read-only access to the student's own eLearning pages to extract course content they are entitled to see. |
-| `https://sis.htu.edu.jo/*` | Read-only access to the SIS "View Courses List" page to export course/section data; the extension never fills, clicks or submits forms. |
+| `storage` | Saves captured course pages, the assembled study file, transcripts, saved SIS pages and the student's profile (major, courses, language) on the device, so the popup opens instantly. Nothing is sent anywhere. |
+| `scripting` | If a course tab was open before the extension was installed or updated, the popup injects the extension's own bundled content scripts into that HTU eLearning tab so the capture can start without a reload. Only files packaged in the extension; only on elearning.htu.edu.jo. |
+| `nativeMessaging` | Optional transcript helper the student installs from the extension's setup page. It turns lecture audio into text on the student's own computer. Talks only to the host `com.htu.bridge.transcriber` (and, if the student enables it, the local read-only MCP bridge). The extension works without it. |
+| Host `https://elearning.htu.edu.jo/*` | Reads the student's own course pages (in their signed-in browser) to build the study file. One page at a time, at least 1.5 s apart, started by the student. |
+| Host `https://sis.htu.edu.jo/*` | Read-only: copies the SIS page the student is on when they click, and, when they ask, runs the course-list page's own Search for each course number they paste (one every 2 s, at most 40). Never registers, drops or changes anything; never reads the login page. |
 
-No other hosts. No `webRequest`, no `cookies`, no `tabs`, no `activeTab`.
+### Remote code
+**No, I am not using remote code.** All JavaScript ships inside the package (pdf.js is vendored in `vendor/pdfjs/`). The settings file the extension reads is bundled JSON data, not code.
 
-## Privacy practice statement (dashboard answers)
-- Single purpose only. Uses the above hosts only, as above.
-- No remote code; all logic ships in the package. (`updates/config.json` is build-time config, not fetched at runtime.)
-- No data collection; see PRIVACY.md. `"host_permissions"` rationale exactly as above; the SIS integration is read-only and submits nothing.
-- Native messaging disclosed above; the store build includes this section verbatim.
+### Data usage (tick boxes)
+Tick **none** of the data types. The extension does not collect or transmit user data: everything stays in `chrome.storage` on the device. Then certify all three statements (not sold, not used for unrelated purposes, not used for credit).
 
-## Reviewer notes
-- Test account not available (requires HTU credentials). Reproduction without credentials: load unpacked, open any Moodle/HTML page — extraction works generically (`content_scripts` on elearning.htu.edu.jo uses generic selectors + config). SIS page extraction is gated to `Classes.aspx`.
-- Crawl is user-initiated and rate-limited (≥1.5 s/page); auto-start on course pages can be disabled in config (`auto.crawl_on_course_open: false`) — set it false in the review build if reviewers prefer.
-- Transcripts via native messaging are optional and off until the student installs the helper; failure surfaces as a benign error message.
-- Icons generated locally; no third-party brand assets.
+## Distribution tab
+- Visibility: **Public** (or **Unlisted** for a pilot: only people with the link can install it).
+- Regions: all regions (or Jordan only).
+- Price: free.
 
-## Assets to prepare before submission (owner tasks)
-- [ ] 1280×800 screenshots (at least 2): popup on a course page; the Markdown bundle open in an editor; SIS export.
-- [ ] 440×280 small promo tile.
-- [ ] Public privacy-policy URL hosting docs/PRIVACY.md.
-- [ ] Support URL (this repository's issues page).
+## Reviewer notes (Test instructions field)
+The extension only works on HTU's private sites (elearning.htu.edu.jo, sis.htu.edu.jo), which need an HTU student account, so a test account cannot be provided.
+- Without an account: open the popup anywhere: it shows "Open your HTU eLearning". The Profile page (right-click icon → Options) and the transcript-helper setup page open without signing in.
+- What it does on HTU pages: reads the page the student already sees and copies it as Markdown when they click. The course capture is started by the student, goes one page at a time (≥ 1.5 s apart) and can be cancelled.
+- SIS: read-only. The only form it sends is the course search, when the student pastes course numbers and presses "Search all"; it never registers anything.
+- The transcript helper is optional and off until the student installs it; without it, the extension shows a short message.
+- No account, no server, no analytics; no cookies or passwords are read.
 
-## Listing URLs
-- Homepage: repository URL
-- Support: repository issues
+## Host the privacy policy (needed before submitting)
+The store needs a public link. Easiest option: make the GitHub repository public and use
+`https://github.com/Omarmubx7/htu-bridge/blob/master/docs/PRIVACY.md`.
+If the repository should stay private, create a public GitHub Gist (or a Google Doc shared "anyone with the link") with the text of `docs/PRIVACY.md` and use that link.
+
+## Submit checklist
+- [ ] Developer account at https://chrome.google.com/webstore/devconsole (one-time US$5 fee, paid by the owner).
+- [ ] Build the package: `npm run package` → `dist/htu-bridge-<version>.zip`.
+- [ ] Upload the zip, fill the three tabs above, add the pictures.
+- [ ] Privacy policy link is public and opens without signing in.
+- [ ] Submit for review (usually a few days; new extensions with host permissions can take longer).

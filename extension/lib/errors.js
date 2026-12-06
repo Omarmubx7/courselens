@@ -3,9 +3,9 @@
 (function () {
   const RULES = [
     {
-      match: /native messaging|native application/i,
+      match: /native messaging|native application|native host|host has exited/i,
       title: "Transcript helper not installed for this extension ID",
-      fix: "Click 'Transcript helper setup…' in the HTU Bridge popup, then download and run install.ps1 (Windows) or install.sh (macOS/Linux), then reload the extension.",
+      fix: "Click 'Transcript helper setup…' in the HTU Bridge popup, run the installer, then click 'Check my installation'; transcripts start by themselves.",
     },
     {
       match: /whisper|yt[_-]?dlp|torch|model/i,

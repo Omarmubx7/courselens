@@ -1,8 +1,8 @@
-<!-- pack: networking-fall-27 v0.1.0 · 2026-12-05 · sources: owner's eLearning capture, course 8356, see samples/ -->
+<!-- pack: networking-fall-27 v0.2.0 · 2026-12-06 · sources: owner's eLearning capture, course 8356, see samples/ -->
 ## Course: Networking — Fall 27 (All sections)
 Moodle: `course/view.php?id=8356` · 13 sections · captured 2026-12 · taught in English, lecture audio often Arabic–English.
 
-This is a Cisco-style networking fundamentals unit. Lecture pages hold short videos; activity folders are mostly **PDF slide decks**, **lab files** (Packet Tracer `.pka`) and **pages**; the official assessment is a PDF brief, **not** in the bundle.
+This is a Cisco-style networking fundamentals unit. Lecture pages hold short videos; activity folders are mostly **PDF slide decks**, **lab files** (Packet Tracer `.pka`) and **pages**; the official assessment is a PDF brief (its text is inline in the bundle when captured).
 
 ### Week-by-week map (from the course page)
 - **General** — *Assignment Brief* (PDF), *Appendices* (PDF), Announcements forum. Read these first; they carry the criteria and the format rules.
@@ -20,9 +20,9 @@ This is a Cisco-style networking fundamentals unit. Lecture pages hold short vid
 - **Week 11 – Servers** — server roles, software, OS selection, on-prem vs cloud, server selection justification.
 
 ### Assessment artefacts observed
-- `Assignment Brief` (PDF, General section) — the official task + criteria. **Not included in the bundle as text**; ask the student to paste it or read the PDF.
+- `Assignment Brief` (PDF, General section) — the official task + criteria; inline as PDF text with a P/M/D checklist when captured.
 - `Appendices` (PDF, General section) — usually formatting/referencing appendices for the same brief.
-- Weekly slide decks and lab files (PDFs / `.pka`) — linked, not extracted.
+- Weekly slide decks (PDF text inline); lab files (`.pka`) are links only.
 
 ### How to use this map
 - When the student asks about a topic, find the matching week; give examples consistent with that week's scope (e.g. no subnetting math before Week 7, no routing protocols before RIP/OSPF week).
@@ -30,6 +30,6 @@ This is a Cisco-style networking fundamentals unit. Lecture pages hold short vid
 - The course is practical; a correct routing table or addressing scheme with missing justification is a Pass-level answer, not a Distinction one.
 
 ### Known gaps
-- [VERIFY] Official unit title/code, learning outcomes, and assessment criteria — only the eLearning page structure is known; the brief PDF is not in the bundle.
+- [VERIFY] Official unit title/code, learning outcomes, and assessment criteria — use the brief's text in the bundle if present; otherwise ask for it.
 - [VERIFY] Weighting of ongoing labs vs the assignment brief.
 - [VERIFY] Whether forwarded email to lecturers is acceptable as evidence of feedback.

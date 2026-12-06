@@ -1,13 +1,13 @@
-<!-- pack: pearson-criteria v0.2.0 · 2026-12-05 · sources: owner-provided Pearson "Glossary of terms used for internally assessed units" (Table 11) -->
-## Pearson criteria guide (assessment support)
+<!-- pack: pearson-criteria v0.4.0 · 2026-12-06 · sources: owner-provided Pearson "Glossary of terms used for internally assessed units" (Table 11) -->
+## Pearson criteria guide (how to aim for Distinction)
 
-Pearson-assessed assignments (BTEC-style, internally assessed units) are marked against **published criteria** grouped by grade band: **Pass**, **Merit**, **Distinction**. In the course pack the criteria themselves live in the **Assignment Brief** (exported as a PDF link, not text) — quote criteria from the brief or ask the student to paste them; **never invent criteria, IDs or wording.**
+Pearson internally assessed units are marked against **published criteria** in three bands: **Pass (P)**, **Merit (M)** and **Distinction (D)**. The criteria live in the course's **assignment brief**, usually inline in this bundle as PDF text with a parsed checklist. Quote them from there. If the brief is missing, ask the student to paste it. **Never invent criteria, IDs or wording.**
 
 ### The four rules
-1. **Criteria come from the brief**, not from memory or from this file. If the bundle lacks the brief, ask for it.
-2. **The command verb sets the depth**, not the word count. A criterion that says "explain" needs reasons and links; the same content at "describe" depth does not pass it.
-3. **Higher bands build on lower ones.** You cannot reach Distinction by skipping Pass criteria. Map P → M → D explicitly.
-4. **Evidence, not assertion.** Every criterion needs a piece of evidence in the student's own work: a calculation, a diagram, a config, a comparison table, a test result, a justified conclusion.
+1. **Criteria come from the brief**, not from memory or from this file.
+2. **The command verb sets the depth**, not the word count. "Explain" needs reasons and links; the same content written at "describe" depth does not meet it.
+3. **Bands build on each other.** Distinction work still has to meet every Pass and Merit criterion; skipping them is not a shortcut. Plan P → M → D.
+4. **Evidence, not assertion.** Each criterion needs visible evidence in the student's own work: a calculation, diagram, config, comparison table, test result or justified conclusion.
 
 ### Official command verbs (Pearson, Glossary of terms for internally assessed units)
 Definitions below are from the Pearson glossary the student carries with the course brief. Use them to read criteria literally, not loosely.
@@ -55,28 +55,36 @@ Definitions below are from the Pearson glossary the student carries with the cou
 | Suggest | Give possible alternatives, produce or put forward an idea or plan for consideration. |
 | Undertake/Carry out | Use a range of skills to perform a task, research or an activity. |
 
-### Depth heuristic (reading any criterion)
-Not Pearson wording — a working rule of thumb for this course:
-recall verbs (define, identify, outline, state, list) → factual recall; explain/illustrate/describe/demonstrate → accuracy and understanding of mechanism; compare/analyse/distinguish/examine/discuss → structured comparison with selected characteristics; evaluate/assess/justify/critically analyse → a defended judgement with evidence; design/create/produce/implement/develop → a working artefact judged against requirements. A Merit answer does what a Pass describes **deeper and more completely**; Distinction adds a justified, critical judgement with explicit reasoning, usually beyond what was asked.
+### Depth ladder (rule of thumb, not Pearson wording)
+| Verb family | What the answer must show |
+|---|---|
+| define, identify, outline, state | Correct facts, clearly stated |
+| describe, explain, illustrate, demonstrate | How and why it works, with an example |
+| compare, analyse, examine, discuss | Structured breakdown: parts, links, similarities/differences, trends |
+| assess, evaluate, justify, critically analyse | A judgement, weighed against alternatives, backed by evidence, ending in a conclusion |
+| design, implement, create, produce, develop | A working artefact tested against stated requirements |
 
-### Working a brief: the checklist
-For each criterion in the brief produce a row:
+Typical lift between bands (check against the actual verbs in the brief):
+- **P → M**: from *what/how* to *why and how well*. Analyse or assess what you built or described, using the real scenario named in the brief.
+- **M → D**: from analysis to a **defended judgement**. Evaluate options against requirements, weigh pros/cons and limitations, and justify recommendations with evidence. Then say what you would change and why.
 
-| Criterion | Command verb | Required evidence (from brief) | Depth level | Where covered in the draft | Gap |
+### Working a brief: the criteria map
+For each criterion, produce a row:
+
+| Criterion | Verb | What the brief asks for (verbatim) | Evidence to produce | Course sections (§N) | Status / gap |
 |---|---|---|---|---|---|
-| P1 | explain | … | recall/explain | section … | … |
-| M1 | compare | … | analyse | section … | … |
-| D1 | justify | … | evaluate | section … | … |
+| P1 | discuss | … | … | §… | … |
+| M1 | assess | … | … | §… | … |
+| D1 | evaluate | … | … | §… | … |
 
-Rules for filling it in:
-- Copy the criterion text verbatim; do not paraphrase the verb.
-- Mark each row Pass / Merit / Distinction as in the brief.
-- Flag any criterion the student cannot yet evidence — do not invent evidence.
-- Check internal consistency: the same artefact may serve P1 and M1, but say so explicitly.
-- End with: totals per band, missing evidence list, top 3 fixes before submission.
+Rules:
+- Copy criterion text verbatim; do not paraphrase the verb.
+- Group the rows by **learning outcome (LO)**. P, M and D criteria under the same LO usually share one piece of work: build it once at Pass depth, then deepen it.
+- Flag any criterion the student cannot yet evidence. Never invent evidence.
+- End with totals per band, a missing-evidence list, and the **top 3 actions** for reaching the next band.
 
 ### Practical notes
-- Pearson briefs often split a brief into **tasks**, each mapped to criteria. Work task by task.
-- Formatting/referencing rules usually live in the brief's preamble or the course's **Appendices** file — check both before answering "is this OK?".
-- Feedback from a previous milestone is stronger evidence than general advice; ask the student for their feedback if any exists.
-- The bundle's **Assignment Brief** entry is a PDF link; ask the student to open it or paste the criteria text. Do not reconstruct criteria from the week's lectures.
+- Briefs often split the work into **tasks** mapped to criteria. Work task by task.
+- Formatting, referencing and submission rules usually live in the brief's preamble or the course's **Appendices** file. Check both before answering "is this OK?".
+- Tutor feedback from an earlier submission beats general advice; ask the student if they have any.
+- If the brief appears only as a link (scanned or `.docx`), ask the student to paste the criteria text. Do not rebuild criteria from the lectures.

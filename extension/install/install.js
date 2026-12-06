@@ -135,10 +135,21 @@ $("check").onclick = () => {
     port.onMessage.addListener((msg) => {
       clearTimeout(timer);
       if (msg && msg.ok) {
-        finish("Connected to the transcript helper.\n" +
+        const ready = msg.ytdlp && msg.whisper;
+        const report = "Connected to the transcript helper.\n" +
           "yt-dlp: " + (msg.ytdlp ? "yes" : "MISSING (pip install -U yt-dlp)") + "\n" +
           "Whisper: " + (msg.whisper ? "yes" : "MISSING (pip install openai-whisper)") + "\n" +
-          "Model: " + (msg.model || "?"), true);
+          "Model: " + (msg.model || "?");
+        finish(report, ready);
+        // Helper works: transcribe every captured course now, no re-crawl needed.
+        if (ready) {
+          chrome.runtime.sendMessage({ action: "transcribeAll" }).then((r) => {
+            const n = (r && r.queued) || [];
+            showOut(report + "\n\n" + (n.length
+              ? "Transcribing videos now for: " + n.join(", ") + ".\nWatch progress on the HTU Bridge icon; the course bundle updates by itself."
+              : "All captured courses already have their transcripts. New courses are transcribed automatically after capture."));
+          }).catch(() => {});
+        }
       } else {
         finish("Helper answered with an error: " + JSON.stringify(msg), false);
       }
