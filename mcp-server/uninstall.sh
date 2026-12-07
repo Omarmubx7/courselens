@@ -9,7 +9,7 @@ for dir in \
   "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts" \
   "$HOME/Library/Application Support/Chromium/NativeMessagingHosts" \
   "$HOME/.config/google-chrome/NativeMessagingHosts" \
-  "$HOME/.config/chromium/NativeMessagingHosts"; do
+  "$HOME/.config/chromium/NativeMessagingHosts"   "$HOME/Library/Application Support/Mozilla/NativeMessagingHosts"   "$HOME/.mozilla/native-messaging-hosts"; do
   rm -f "$dir/$NAME.json" && echo "removed $dir/$NAME.json" || true
 done
 [ -f "$HERE/$NAME.json" ] && rm -f "$HERE/$NAME.json"

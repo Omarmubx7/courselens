@@ -7,12 +7,14 @@ $name = "com.htu.bridge.transcriber"
 $here = $PSScriptRoot
 
 Write-Host "Removing native messaging host registration (current user)"
-foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts", "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", "HKCU:\Software\Chromium\NativeMessagingHosts")) {
+foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts", "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", "HKCU:\Software\Chromium\NativeMessagingHosts", "HKCU:\Software\Mozilla\NativeMessagingHosts")) {
   $key = Join-Path $base $name
   if (Test-Path $key) { Remove-Item $key -Recurse -Force; Write-Host "  removed $key" }
 }
-$manifest = Join-Path $here "$name.json"
-if (Test-Path $manifest) { Remove-Item $manifest -Force; Write-Host "  removed $manifest" }
+foreach ($file in @("$name.json", "$name.firefox.json")) {
+  $manifest = Join-Path $here $file
+  if (Test-Path $manifest) { Remove-Item $manifest -Force; Write-Host "  removed $manifest" }
+}
 if (Test-Path (Join-Path $here "cache")) { Write-Host "  transcript cache kept at $here\cache (delete it yourself if unwanted)" }
 
 if ($Purge) {
@@ -22,4 +24,4 @@ if ($Purge) {
 } else {
   Write-Host "Python packages and Whisper models kept. Re-run with -Purge to remove them too."
 }
-Write-Host "Done. The browser extension itself is removed from chrome://extensions."
+Write-Host "Done. The browser extension itself is removed from your browser's extensions page."

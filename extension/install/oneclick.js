@@ -1,7 +1,7 @@
 // Builds self-contained installers with the current extension ID embedded.
 // Nothing about the user's machine is sent anywhere; generation happens locally.
 (function () {
-  const ID_RE = /^[a-p]{32}$/;
+  const ID_RE = /^([a-p]{32}|htu-bridge@htu-bridge)$/;
 
   function bytesToBase64(text) {
     const bytes = new TextEncoder().encode(String(text));

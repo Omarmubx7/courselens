@@ -1,13 +1,17 @@
-// Builds the Chrome Web Store upload: dist/htu-bridge-<version>.zip with
-// manifest.json at the root of the zip (what the store expects).
-// Run: npm run package
+// Builds the store uploads, with manifest.json at the root of each zip:
+//   dist/htu-bridge-<version>-chrome.zip   Chrome, Edge, Opera, Brave, Vivaldi
+//   dist/htu-bridge-<version>-firefox.zip  Firefox (addons.mozilla.org)
+// Run: npm run package            (both)
+//      npm run package -- firefox (one)
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const EXT = path.join(ROOT, "extension");
 const manifest = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"), "utf8"));
+const FIREFOX_ID = "htu-bridge@htu-bridge"; // fixed: the helper installers allow exactly this id
 
 // Store checks we can do locally.
 const problems = [];
@@ -19,26 +23,63 @@ if (extra.length) problems.push("unexpected host permissions: " + extra.join(", 
 const bundled = JSON.parse(fs.readFileSync(path.join(EXT, "config.json"), "utf8"));
 const updates = JSON.parse(fs.readFileSync(path.join(EXT, "updates", "config.json"), "utf8"));
 if (JSON.stringify(bundled.packs) !== JSON.stringify(updates.packs)) problems.push("pack versions differ between config.json and updates/config.json");
+const swSource = fs.readFileSync(path.join(EXT, "background", "sw.js"), "utf8");
+const swImports = (/importScripts\(([^)]*)\)/.exec(swSource) || [])[1] || "";
+const swLibs = (swImports.match(/"([^"]+)"/g) || []).map((s) => path.posix.normalize("background/" + s.slice(1, -1)));
+if (!swLibs.length) problems.push("could not read the libraries sw.js imports");
 if (problems.length) { console.error("Not packaged:\n- " + problems.join("\n- ")); process.exit(1); }
 
+// Firefox: no background service worker (it uses an event page that loads the
+// same libraries first), a fixed add-on id, and the options page as options_ui.
+function firefoxManifest(m) {
+  const f = JSON.parse(JSON.stringify(m));
+  f.background = { scripts: [...swLibs, "background/sw.js"] };
+  f.browser_specific_settings = {
+    gecko: {
+      id: FIREFOX_ID,
+      strict_min_version: "128.0",
+      data_collection_permissions: { required: ["none"] },
+    },
+  };
+  if (f.options_page) { f.options_ui = { page: f.options_page, open_in_tab: true }; delete f.options_page; }
+  return f;
+}
+
+const TARGETS = {
+  chrome: { manifest: (m) => m, store: "Chrome Web Store / Edge Add-ons / Opera add-ons" },
+  firefox: { manifest: firefoxManifest, store: "https://addons.mozilla.org/developers/" },
+};
+
+function zipDir(src, zip) {
+  if (process.platform === "win32") {
+    // Compress-Archive on Windows PowerShell 5 writes "\" in entry names, which
+    // the stores reject; write the entries ourselves with "/".
+    const q = (s) => "'" + s.replace(/'/g, "''") + "'";
+    execFileSync("powershell", ["-NoProfile", "-Command", [
+      "$ErrorActionPreference='Stop'",
+      "Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem",
+      "$src=" + q(src), "$z=[System.IO.Compression.ZipFile]::Open(" + q(zip) + ",'Create')",
+      "try { Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {" +
+        " $name=$_.FullName.Substring($src.Length+1).Replace('\\','/');" +
+        " [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z,$_.FullName,$name,'Optimal') } } finally { $z.Dispose() }",
+    ].join("; ")], { stdio: "inherit" });
+  } else {
+    execFileSync("zip", ["-qr", "-X", zip, ".", "-x", "*.DS_Store"], { cwd: src, stdio: "inherit" });
+  }
+}
+
+const wanted = process.argv.slice(2).filter((a) => TARGETS[a]);
 const dist = path.join(ROOT, "dist");
 fs.mkdirSync(dist, { recursive: true });
-const zip = path.join(dist, "htu-bridge-" + manifest.version + ".zip");
-if (fs.existsSync(zip)) fs.rmSync(zip);
-
-if (process.platform === "win32") {
-  // Compress-Archive on Windows PowerShell 5 writes "\" in entry names, which
-  // the store rejects; write the entries ourselves with "/".
-  const q = (s) => "'" + s.replace(/'/g, "''") + "'";
-  execFileSync("powershell", ["-NoProfile", "-Command", [
-    "$ErrorActionPreference='Stop'",
-    "Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem",
-    "$src=" + q(EXT), "$z=[System.IO.Compression.ZipFile]::Open(" + q(zip) + ",'Create')",
-    "try { Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {" +
-      " $name=$_.FullName.Substring($src.Length+1).Replace('\\','/');" +
-      " [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z,$_.FullName,$name,'Optimal') } } finally { $z.Dispose() }",
-  ].join("; ")], { stdio: "inherit" });
-} else {
-  execFileSync("zip", ["-qr", "-X", zip, ".", "-x", "*.DS_Store"], { cwd: EXT, stdio: "inherit" });
+for (const name of wanted.length ? wanted : Object.keys(TARGETS)) {
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "htu-pkg-"));
+  fs.cpSync(EXT, stage, { recursive: true });
+  fs.writeFileSync(path.join(stage, "manifest.json"), JSON.stringify(TARGETS[name].manifest(manifest), null, 2) + "\n");
+  const zip = path.join(dist, "htu-bridge-" + manifest.version + "-" + name + ".zip");
+  if (fs.existsSync(zip)) fs.rmSync(zip);
+  zipDir(stage, zip);
+  fs.rmSync(stage, { recursive: true, force: true });
+  // Firefox Developer Edition installs an .xpi from file (same bytes as the zip).
+  if (name === "firefox") fs.copyFileSync(zip, zip.replace(/\.zip$/, ".xpi"));
+  console.log("Built " + path.relative(ROOT, zip) + " (" + Math.round(fs.statSync(zip).size / 1024) + " KB) → " + TARGETS[name].store);
 }
-console.log("Built " + path.relative(ROOT, zip) + " (" + Math.round(fs.statSync(zip).size / 1024) + " KB) — upload it at https://chrome.google.com/webstore/devconsole");

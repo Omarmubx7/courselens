@@ -6,9 +6,13 @@ Chrome, Brave and Edge can run an extension straight from a folder ("unpacked") 
 ```
 npm run package
 ```
-This makes `dist/htu-bridge-<version>.zip`. Send that zip to the other device (USB stick, Google Drive, WhatsApp to yourself…).
+This makes two files in `dist/`:
+- `htu-bridge-<version>-chrome.zip` for Chrome, Brave, Edge, Opera, Vivaldi
+- `htu-bridge-<version>-firefox.zip` (and the same file as `.xpi`) for Firefox
 
-## On the other device (Chrome, Brave or Edge, on Windows, Mac or Linux)
+Send the right one to the other device (USB stick, Google Drive, WhatsApp to yourself…).
+
+## On the other device: Chrome, Brave, Edge, Opera, Vivaldi (Windows, Mac or Linux)
 1. **Unzip** it into a folder that will stay put, e.g. `Documents\HTU Bridge`. Don't delete the folder later: the browser runs the extension from it.
 2. Open the extensions page:
    - Chrome: `chrome://extensions`
@@ -17,6 +21,29 @@ This makes `dist/htu-bridge-<version>.zip`. Send that zip to the other device (U
 3. Turn on **Developer mode** (switch at the top right; in Edge it's on the left).
 4. Click **Load unpacked** and pick the unzipped folder (the one that has `manifest.json` directly inside it).
 5. Pin it: puzzle-piece icon in the toolbar → pin **HTU Bridge**.
+
+## Firefox Developer Edition: keep it installed (free, no signing)
+Developer Edition (and Nightly) can run add-ons Mozilla has not signed. Normal Firefox can't.
+1. Open `about:config`, accept the warning, search `xpinstall.signatures.required` and set it to **false** (double-click).
+2. Open `about:addons` → gear icon ⚙ → **Install Add-on From File…** → pick `htu-bridge-<version>-firefox.xpi`.
+3. Click **Add**. If Firefox asks about access to `elearning.htu.edu.jo` and `sis.htu.edu.jo`, allow it.
+4. Pin it: puzzle-piece icon in the toolbar → gear next to HTU Bridge → **Pin to Toolbar**.
+It stays installed after restarts. To update: install the newer `.xpi` the same way.
+
+Automatic check on your computer (uses a throwaway profile, not yours): `npm run package` then `npm run firefox-check`.
+
+## On the other device: Firefox (free, two ways)
+**Quick test (gone when Firefox closes):**
+1. Unzip the Firefox zip into a folder.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on…** and pick the `manifest.json` inside the folder.
+It stays until Firefox is closed; load it again next time.
+
+**Keep it installed (still free):** submit the Firefox zip to addons.mozilla.org as **"On your own"** (unlisted). Mozilla checks it and gives you back a signed `.xpi` in minutes; drag that `.xpi` into any Firefox to install it for good. Normal Firefox only installs signed add-ons, which is why this step exists.
+
+If the popup says **"Allow access to HTU sites"**, press it and accept: Firefox lets people switch site access off, and HTU Bridge can't read HTU pages without it.
+
+Transcript helper on Firefox: install it from the setup page inside Firefox (More options → Transcript helper setup…). It registers for Firefox under the add-on id `htu-bridge@htu-bridge`.
 
 ## What to test (about 15 minutes)
 - [ ] Popup opens anywhere and shows "Open your HTU eLearning".

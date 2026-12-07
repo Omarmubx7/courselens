@@ -60,6 +60,22 @@ test("one-click installers embed the extension id and complete helper payload", 
 test("install.ps1 keeps the Chrome registry registration and no-admin scope", () => {
   const s = readText("tools/transcriber/install.ps1");
   assert.match(s, /HKCU:\\Software\\Google\\Chrome\\NativeMessagingHosts/);
-  assert.match(s, /ValidatePattern\('\^\[a-p\]\{32\}\$'\)/);
+  assert.match(s, /ValidatePattern\('\^\(\[a-p\]\{32\}\|htu-bridge@htu-bridge\)\$'\)/);
+  // Firefox: registered by add-on id under Mozilla's key, not by origin.
+  assert.match(s, /allowed_extensions = @\(\$ExtensionId\)/);
+  assert.match(s, /HKCU:\\Software\\Mozilla\\NativeMessagingHosts/);
   assert.doesNotMatch(s, /Start-Process[^\n]*-Verb\s+RunAs/i); // never elevate
+});
+
+test("Firefox package: event-page background loads the same libs, fixed add-on id", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "tools", "store", "package.js"), "utf8");
+  assert.match(src, /FIREFOX_ID = "htu-bridge@htu-bridge"/);
+  assert.match(src, /data_collection_permissions: \{ required: \["none"\] \}/);
+  const sw = fs.readFileSync(path.join(__dirname, "..", "extension", "background", "sw.js"), "utf8");
+  assert.match(sw, /if \(typeof importScripts === "function"\) importScripts\(/);
+  for (const f of ["extension/install/install.js", "extension/install/oneclick.js"]) {
+    assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /htu-bridge@htu-bridge/, f);
+  }
 });

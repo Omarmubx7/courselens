@@ -12,10 +12,13 @@
 set -eu
 
 ID="${1:-}"
-case "$ID" in
-  *[!a-p]* | "") echo "usage: ./install.sh <32-char extension id from chrome://extensions>"; exit 1 ;;
-esac
-[ ${#ID} -eq 32 ] || { echo "Extension id must be 32 chars, got '$ID'"; exit 1; }
+FIREFOX_ID="htu-bridge@htu-bridge"
+if [ "$ID" != "$FIREFOX_ID" ]; then
+  case "$ID" in
+    *[!a-p]* | "") echo "usage: ./install.sh <32-char extension id from chrome://extensions, or $FIREFOX_ID for Firefox>"; exit 1 ;;
+  esac
+  [ ${#ID} -eq 32 ] || { echo "Extension id must be 32 chars, got '$ID'"; exit 1; }
+fi
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
@@ -55,7 +58,11 @@ echo "[4/5] Registering the native messaging host"
 HOST_NAME="com.htu.bridge.transcriber"
 HOST_PATH="$HERE/host.sh"
 chmod +x "$HERE/host.sh" "$HERE/host.py"
-MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge local transcriber (yt-dlp + Whisper)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_origins": ["chrome-extension://%s/"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
+if [ "$ID" = "$FIREFOX_ID" ]; then
+  MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge local transcriber (yt-dlp + Whisper)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_extensions": ["%s"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
+else
+  MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge local transcriber (yt-dlp + Whisper)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_origins": ["chrome-extension://%s/"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
+fi
 
 install_manifest() {
   dir="$1"
@@ -65,12 +72,22 @@ install_manifest() {
     echo "    OK  $dir/$HOST_NAME.json"
   fi
 }
-if [ "$(uname)" = "Darwin" ]; then
+if [ "$ID" = "$FIREFOX_ID" ]; then
+  if [ "$(uname)" = "Darwin" ]; then
+    install_manifest "$HOME/Library/Application Support/Mozilla/NativeMessagingHosts"
+  else
+    install_manifest "$HOME/.mozilla/native-messaging-hosts"
+  fi
+elif [ "$(uname)" = "Darwin" ]; then
   install_manifest "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
   install_manifest "$HOME/Library/Application Support/Chromium/NativeMessagingHosts"
+  install_manifest "$HOME/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts"
+  install_manifest "$HOME/Library/Application Support/Microsoft Edge/NativeMessagingHosts"
 else
   install_manifest "$HOME/.config/google-chrome/NativeMessagingHosts"
   install_manifest "$HOME/.config/chromium/NativeMessagingHosts"
+  install_manifest "$HOME/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts"
+  install_manifest "$HOME/.config/microsoft-edge/NativeMessagingHosts"
 fi
 
 echo ""

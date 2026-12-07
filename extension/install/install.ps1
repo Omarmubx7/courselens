@@ -13,7 +13,7 @@
 #
 param(
   [Parameter(Mandatory = $true)]
-  [ValidatePattern('^[a-p]{32}$')]
+  [ValidatePattern('^([a-p]{32}|htu-bridge@htu-bridge)$')]
   [string]$ExtensionId
 )
 
@@ -74,7 +74,7 @@ if ($ff) {
 }
 
 # --- 4. Native messaging host -------------------------------------------------
-Step 4 "Registering the native messaging host with Chrome, Edge and Brave (current user only)"
+Step 4 "Registering the native messaging host with your browser (current user only)"
 $name = "com.htu.bridge.transcriber"
 $manifestPath = Join-Path $here "$name.json"
 $hostPath = Join-Path $here "host.cmd"
@@ -85,10 +85,19 @@ $manifest = [ordered]@{
   description     = "HTU Bridge local transcriber (yt-dlp + Whisper)"
   path            = $hostPath
   type            = "stdio"
-  allowed_origins = @("chrome-extension://$ExtensionId/")
+}
+# Firefox names the add-on by its fixed id; Chrome-family browsers by origin.
+$isFirefox = $ExtensionId -like "*@*"
+if ($isFirefox) {
+  $manifest.allowed_extensions = @($ExtensionId)
+  $manifestPath = Join-Path $here "$name.firefox.json"
+  $bases = @("HKCU:\Software\Mozilla\NativeMessagingHosts")
+} else {
+  $manifest.allowed_origins = @("chrome-extension://$ExtensionId/")
+  $bases = @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts", "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", "HKCU:\Software\Chromium\NativeMessagingHosts")
 }
 [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
-foreach ($base in @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts", "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", "HKCU:\Software\Chromium\NativeMessagingHosts")) {
+foreach ($base in $bases) {
   $key = Join-Path $base $name
   New-Item -Path $key -Force | Out-Null
   Set-ItemProperty -Path $key -Name "(default)" -Value $manifestPath

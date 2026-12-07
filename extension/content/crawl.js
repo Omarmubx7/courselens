@@ -4,6 +4,10 @@
 (function () {
   const BASE = (location.origin && /https?:/.test(location.origin)) ? location.origin : "https://elearning.htu.edu.jo";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Firefox runs content-script fetch() as the extension; content.fetch() runs
+  // it as the page, so the student's own session applies exactly as in Chrome.
+  const pageFetch = (...args) => (typeof content !== "undefined" && content && typeof content.fetch === "function")
+    ? content.fetch(...args) : fetch(...args);
 
   function parseDoc(html) { return new DOMParser().parseFromString(html, "text/html"); }
   function abso(url) {
@@ -124,7 +128,7 @@
   async function defaultFetchDoc(url) {
     let res;
     try {
-      res = await fetch(url, { credentials: "same-origin" });
+      res = await pageFetch(url, { credentials: "same-origin" });
     } catch (e) {
       throw new Error("Cannot reach elearning.htu.edu.jo — " + ((e && e.message) || e));
     }
@@ -145,7 +149,7 @@
   async function defaultPostJson(cfg, courseId, sesskey) {
     const method = (cfg.moodle && cfg.moodle.course_state_method) || "core_courseformat_get_state";
     const path = (cfg.moodle && cfg.moodle.ajax_path) || "/lib/ajax/service.php";
-    const res = await fetch(BASE + path + "?sesskey=" + encodeURIComponent(sesskey) + "&info=" + method, {
+    const res = await pageFetch(BASE + path + "?sesskey=" + encodeURIComponent(sesskey) + "&info=" + method, {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },

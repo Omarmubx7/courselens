@@ -1,7 +1,9 @@
 // Service worker: owns crawl state + the transcript pass.
 // Fetching course pages stays in the content script (student's page session);
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
-importScripts("../lib/bundle.js", "../lib/transcripts.js", "../lib/auto-update.js");
+// Chrome runs this as a service worker; Firefox loads the libs first via
+// background.scripts (see tools/store/package.js), where importScripts is absent.
+if (typeof importScripts === "function") importScripts("../lib/bundle.js", "../lib/transcripts.js", "../lib/auto-update.js");
 
 const HOST = "com.htu.bridge.transcriber";
 const MCP_HOST = "com.htu.bridge.mcp";

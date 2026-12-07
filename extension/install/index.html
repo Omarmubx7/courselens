@@ -17,9 +17,9 @@
   table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid var(--line);padding:7px 8px;text-align:left}
   small{color:var(--muted)}
 </style></head><body>
-<div class="hero"><div class="badge">HTU</div><div><h1>Enable lecture transcripts</h1><div class="intro">One download. The installer does the rest locally.</div></div></div>
+<div class="hero"><img class="badge" src="../icons/icon128.png" alt=""><div><h1>Enable lecture transcripts</h1><div class="intro">One download. The installer does the rest locally.</div></div></div>
 
-<div class="note"><b>Chrome cannot silently install software.</b> The one-click installer is built with this extension's ID already embedded. You still choose to run it; it installs only the local tools below and never accesses your eLearning password or cookies.</div>
+<div class="note"><b>Your browser cannot install software by itself.</b> The one-click installer is built with this extension's ID already embedded. You still choose to run it; it installs only the local tools below and never accesses your eLearning password or cookies.</div>
 
 <h2>One-click setup</h2>
 <ol>
@@ -37,7 +37,7 @@
 <h2>Check it works</h2>
 <p><button id="check" class="alt">Check my installation</button></p>
 <pre id="out"></pre>
-<p><small>A successful check means Chrome can start the local helper. Transcripts still require the lecture to have audio.</small></p>
+<p><small>A successful check means your browser can start the local helper. Transcripts still require the lecture to have audio.</small></p>
 
 <h2>What it installs</h2>
 <table>
@@ -46,7 +46,7 @@
   <tr><td>yt-dlp</td><td>~15 MB</td><td>downloads the lecture audio locally</td><td>Unlicense</td></tr>
   <tr><td>openai-whisper + PyTorch</td><td>~2 GB</td><td>speech → text, offline</td><td>MIT</td></tr>
   <tr><td>ffmpeg</td><td>~80 MB</td><td>audio conversion (winget on Windows)</td><td>LGPL</td></tr>
-  <tr><td>Transcript helper (host.py)</td><td>~10 KB</td><td>talks to the extension over Chrome's native messaging (stdio, no network)</td><td>MIT</td></tr>
+  <tr><td>Transcript helper (host.py)</td><td>~10 KB</td><td>talks to the extension over the browser's native messaging (stdio, no network)</td><td>MIT</td></tr>
   <tr><td>Whisper 'small' model</td><td>~460 MB</td><td>downloaded to <code>~/.cache/whisper</code> on first transcript</td><td>MIT</td></tr>
 </table>
 <p><small>Total one-time download ≈ 2.5 GB, dominated by PyTorch. After that it works offline.</small></p>

@@ -164,7 +164,18 @@ const plural = (v, word) => v + " " + word + (v === 1 ? "" : "s");
 
 const SIS_RE = /^https:\/\/sis\.htu\.edu\.jo\//;
 
+// Firefox lets the student switch site access off; without it the popup can't
+// even see the tab's address, so ask for access first.
+const HTU_ORIGINS = ["https://elearning.htu.edu.jo/*", "https://sis.htu.edu.jo/*"];
+async function hasHtuAccess() {
+  try { return !chrome.permissions || !chrome.permissions.contains || (await chrome.permissions.contains({ origins: HTU_ORIGINS })); }
+  catch (e) { return true; }
+}
+
 function heroState() {
+  if (current.needsAccess) {
+    return { title: "Allow access to HTU sites", sub: "Your browser turned off HTU Bridge's access to elearning.htu.edu.jo and sis.htu.edu.jo. It needs it to read your course pages (nothing else).", go: "Allow access", act: "grant" };
+  }
   const url = (current.tab && current.tab.url) || "";
   if (SIS_RE.test(url) && /\/classes\.aspx/i.test(url)) {
     return { title: "SIS course search", sub: "Look up many course numbers at once and get every offered section as a .txt for your AI to build your timetable. Only searches; nothing is registered.", go: "Search many courses", act: "sisbatch", save: false, alt: "sis" };
@@ -280,6 +291,12 @@ $("go").onclick = () => {
   const st = heroState();
   if (st.disabled) return;
   if (st.act === "open") return chrome.tabs.create({ url: "https://elearning.htu.edu.jo/my/" });
+  if (st.act === "grant") {
+    // Must be called straight from the click for the browser to show its prompt.
+    return chrome.permissions.request({ origins: HTU_ORIGINS })
+      .then((ok) => { if (!ok) throw userError("Access was not allowed. HTU Bridge can't read HTU pages without it."); return refreshCourse(); })
+      .catch(fail);
+  }
   if (st.act === "crawl") return $("crawl").onclick();
   if (st.act === "page") return run("go", copyPage)();
   if (st.act === "sisbatch") return exclusive("go", async () => {
@@ -527,6 +544,7 @@ function renderCrawl() {
 }
 
 async function refreshCourse() {
+  current.needsAccess = !(await hasHtuAccess());
   current.tab = await activeTab();
   const m = COURSE_RE.exec(current.tab.url || "");
   current.courseId = m ? m[1] : "";

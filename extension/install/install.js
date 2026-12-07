@@ -16,7 +16,7 @@ async function copyText(t) {
 }
 
 const extId = (chrome.runtime && chrome.runtime.id) || "";
-const extIdLooksValid = /^[a-p]{32}$/.test(extId);
+const extIdLooksValid = /^([a-p]{32}|htu-bridge@htu-bridge)$/.test(extId);
 $("extid").textContent = extId || "<load unpacked first>";
 document.querySelectorAll(".extid").forEach((el) => (el.textContent = extId || "<id>"));
 

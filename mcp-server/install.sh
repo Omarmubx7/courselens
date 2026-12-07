@@ -7,10 +7,13 @@
 set -eu
 
 ID="${1:-}"
-case "$ID" in
-  *[!a-p]* | "") echo "usage: ./install.sh <32-char extension id from chrome://extensions>"; exit 1 ;;
-esac
-[ ${#ID} -eq 32 ] || { echo "Extension id must be 32 chars, got '$ID'"; exit 1; }
+FIREFOX_ID="htu-bridge@htu-bridge"
+if [ "$ID" != "$FIREFOX_ID" ]; then
+  case "$ID" in
+    *[!a-p]* | "") echo "usage: ./install.sh <32-char extension id from chrome://extensions, or $FIREFOX_ID for Firefox>"; exit 1 ;;
+  esac
+  [ ${#ID} -eq 32 ] || { echo "Extension id must be 32 chars, got '$ID'"; exit 1; }
+fi
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
@@ -19,11 +22,12 @@ echo "HTU Bridge - MCP bridge setup"
 echo "Registers the native messaging host for local MCP access to crawled course data."
 
 echo ""
-echo "[1/2] Registering the native messaging host with Chrome and Chromium"
+echo "[1/2] Registering the native messaging host with your browser"
 HOST_NAME="com.htu.bridge.mcp"
 HOST_PATH="$HERE/host.sh"
 chmod +x "$HERE/host.sh" "$HERE/host.py"
-MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge MCP bridge (local read-only access to crawled course data)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_origins": ["chrome-extension://%s/"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
+if [ "$ID" = "$FIREFOX_ID" ]; then ALLOW="\"allowed_extensions\": [\"$ID\"]"; else ALLOW="\"allowed_origins\": [\"chrome-extension://$ID/\"]"; fi
+MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge MCP bridge (local read-only access to crawled course data)",\n  "path": "%s",\n  "type": "stdio",\n  %s\n}\n' "$HOST_NAME" "$HOST_PATH" "$ALLOW")
 
 install_manifest() {
   dir="$1"
@@ -33,7 +37,10 @@ install_manifest() {
     echo "    OK  $dir/$HOST_NAME.json"
   fi
 }
-if [ "$(uname)" = "Darwin" ]; then
+if [ "$ID" = "$FIREFOX_ID" ]; then
+  if [ "$(uname)" = "Darwin" ]; then install_manifest "$HOME/Library/Application Support/Mozilla/NativeMessagingHosts"
+  else install_manifest "$HOME/.mozilla/native-messaging-hosts"; fi
+elif [ "$(uname)" = "Darwin" ]; then
   install_manifest "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
   install_manifest "$HOME/Library/Application Support/Chromium/NativeMessagingHosts"
 else

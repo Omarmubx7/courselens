@@ -8,7 +8,8 @@
     "test": "node --test",
     "dev": "node tools/dev/server.js",
     "package": "node tools/store/package.js",
-    "store-shots": "node tools/store/shots.js"
+    "store-shots": "node tools/store/shots.js",
+    "firefox-check": "node tools/store/firefox-check.js"
   },
   "devDependencies": {
     "jsdom": "^31.0.1",

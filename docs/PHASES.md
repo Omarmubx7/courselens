@@ -83,7 +83,7 @@
 - [x] Store listing draft (`docs/STORE.md`: single purpose, permission justifications, reviewer notes), icons (16/32/48/128)
 - [x] Transcript helper one-button install/uninstall for Windows/macOS/Linux + in-extension setup page with self-check
 - [x] Store pictures: 5 screenshots 1280×800 + 440×280 tile in `docs/store/` (`npm run store-shots`)
-- [x] Store upload zip: `npm run package` → `dist/htu-bridge-<version>.zip` (checks icons, hosts, config sync); `activeTab` dropped again
+- [x] Store upload zip: `npm run package` → `dist/htu-bridge-<version>-chrome.zip` (checks icons, hosts, config sync); `activeTab` dropped again
 - [x] STORE.md rewritten field by field for the dashboard; PRIVACY.md updated (permissions in plain words, contact link)
 - [x] New logo: "bridge H" (two pillars joined by an arch) on the blue → indigo gradient; popup header uses it (`python tools/icon/make_icon.py`)
 - [x] Free device testing guide (`docs/TESTING.md`: zip → Load unpacked)
@@ -137,6 +137,19 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [ ] `npm run package`, upload, fill the dashboard from `docs/STORE.md`, add `docs/store/*.png`
 - [ ] First release **Unlisted** (link-only) for the pilot group; switch to **Public** after a clean week
 - [ ] Release routine: bump version → `npm test` → `npm run package` → upload → note changes in the store listing
+
+## Phase 8e: Every browser
+- [x] Firefox build (`dist/htu-bridge-<v>-firefox.zip`): event-page background with the same libraries, fixed add-on id `htu-bridge@htu-bridge`, `data_collection_permissions: none`, options as `options_ui`
+- [x] Firefox page-context requests (`content.fetch`) so the crawl uses the student's own session there too
+- [x] Popup asks to "Allow access to HTU sites" when Firefox has site access switched off
+- [x] Transcript helper and MCP bridge installers register for Firefox (`allowed_extensions`, Mozilla registry key / folders) and for Brave/Edge on Mac/Linux
+- [x] STORE.md: Chrome ($5), Firefox, Edge and Opera (free) step by step; TESTING.md: Firefox temporary load and free signed `.xpi`
+- [ ] Run Mozilla's checker on the Firefox build: `npx web-ext lint --source-dir <unzipped firefox build>` (needs the owner's OK to download web-ext)
+- [x] Firefox check (`npm run firefox-check`): installs the build into a throwaway Firefox Developer Edition profile, opens popup / Profile / helper setup, checks the extension API, HTU access, background replies, pack loading and the add-on id, with no extension errors (passes on Firefox 162)
+- [x] Firefox Developer Edition permanent install from `.xpi` (TESTING.md); setup page shows the new logo and browser-neutral wording
+- [ ] Live test in Firefox while signed in: capture a course, SIS search, transcript helper (owner)
+- [ ] Submit: Firefox (free), Edge (free), Opera (free), Chrome ($5)
+- [ ] Safari: only if students ask (Mac + Xcode + US$99/year)
 
 ## Phase 9 (after launch): next features, in priority order
 - [ ] Timetable builder: from the saved SIS sections `.txt`, list every clash-free combination locally (no AI needed), then hand the best ones to the AI

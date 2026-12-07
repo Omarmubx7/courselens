@@ -46,6 +46,10 @@ function popup(opts) {
       },
       openOptionsPage: () => channel.push(["options"]),
     },
+    permissions: o.permissions && {
+      contains: async () => o.permissions.granted,
+      request: async (req) => { channel.push(["permissions.request", req.origins]); o.permissions.granted = o.permissions.allow; return o.permissions.allow; },
+    },
     tabs: {
       query: async () => [{ id: 7, url: o.url || "https://elearning.htu.edu.jo/course/view.php?id=8356" }],
       reload: (id) => { channel.push(["tabs.reload", id]); return Promise.resolve(); },
@@ -548,3 +552,23 @@ test("not on HTU: the big button opens eLearning", async () => {
   p.w.document.getElementById("go").click();
   assert.ok(p.channel.some((c) => c[0] === "tabs.create" && /elearning\.htu\.edu\.jo\/my\//.test(c[1].url)));
 });
+
+test("Firefox: site access switched off shows Allow access, and granting it reloads the state", async () => {
+  const p = popup({ permissions: { granted: false, allow: true } });
+  await tick(p.w);
+  assert.equal(p.text("heroTitle"), "Allow access to HTU sites");
+  assert.equal(p.text("go"), "Allow access");
+  p.w.document.getElementById("go").click();
+  await tick(p.w, 50);
+  assert.ok(p.channel.some((c) => c[0] === "permissions.request" && c[1].includes("https://sis.htu.edu.jo/*")));
+  assert.notEqual(p.text("heroTitle"), "Allow access to HTU sites");
+});
+
+test("Firefox: refusing access explains why it is needed", async () => {
+  const p = popup({ permissions: { granted: false, allow: false } });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await tick(p.w, 50);
+  assert.match(p.text("s"), /Access was not allowed/);
+});
+

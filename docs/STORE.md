@@ -1,5 +1,21 @@
-# Chrome Web Store listing — HTU Bridge
+# Store listings — HTU Bridge
 
+## Which store, which file, what it costs
+`npm run package` builds both files in `dist/`.
+
+| Store | Covers | File to upload | Cost |
+|---|---|---|---|
+| Chrome Web Store | Chrome, Brave, Vivaldi, Arc, Opera* | `htu-bridge-<v>-chrome.zip` | US$5 once |
+| Firefox Add-ons (addons.mozilla.org) | Firefox (desktop) | `htu-bridge-<v>-firefox.zip` | **Free** |
+| Microsoft Edge Add-ons | Edge | `htu-bridge-<v>-chrome.zip` | **Free** |
+| Opera add-ons | Opera, Opera GX | `htu-bridge-<v>-chrome.zip` | **Free** |
+| Safari (Mac App Store) | Safari | needs converting with Xcode on a Mac | US$99 / year (Apple) — later |
+
+\* Brave, Vivaldi, Arc and Opera can all install straight from the Chrome Web Store. Edge can too, but its own store is free.
+
+Every store uses the same texts below (name, descriptions, screenshots, privacy answers). Store-specific notes are at the end.
+
+## Chrome Web Store
 Copy each block into the matching field of the Chrome Web Store Developer Dashboard.
 
 ## Store listing tab
@@ -94,7 +110,33 @@ If the repository should stay private, create a public GitHub Gist (or a Google 
 
 ## Submit checklist
 - [ ] Developer account at https://chrome.google.com/webstore/devconsole (one-time US$5 fee, paid by the owner).
-- [ ] Build the package: `npm run package` → `dist/htu-bridge-<version>.zip`.
+- [ ] Build the package: `npm run package` → `dist/htu-bridge-<version>-chrome.zip`.
 - [ ] Upload the zip, fill the three tabs above, add the pictures.
 - [ ] Privacy policy link is public and opens without signing in.
 - [ ] Submit for review (usually a few days; new extensions with host permissions can take longer).
+
+## Firefox Add-ons (free) — https://addons.mozilla.org/developers/
+1. Sign in with a free Firefox account → **Submit a New Add-on**.
+2. Choose **On this site** (listed on addons.mozilla.org, public) or **On your own** (unlisted: Mozilla signs the file and you share it yourself; good for the pilot).
+3. Upload `dist/htu-bridge-<version>-firefox.zip`. The add-on id is fixed as `htu-bridge@htu-bridge` (the transcript helper relies on it; never change it).
+4. **Source code question**: answer **No**. The only minified file is pdf.js (`vendor/pdfjs/pdf.min.js`), an unmodified Mozilla library; if a reviewer asks, point to the pdf.js release it came from.
+5. Listing: reuse the texts above. Category: **Education**. Licence: pick one (e.g. "All rights reserved" if you don't want to open-source it).
+6. Privacy policy: paste the text of `docs/PRIVACY.md` (Firefox accepts the text itself, no link needed).
+7. Data collection (asked in the form and declared in the manifest): **none**.
+8. Reviewer notes: same as the Chrome reviewer notes above.
+Automatic checks finish in minutes; a human review can follow later.
+
+## Microsoft Edge Add-ons (free) — https://partner.microsoft.com/dashboard/microsoftedge/
+1. Register (free) with a Microsoft account → **Create new extension**.
+2. Upload `dist/htu-bridge-<version>-chrome.zip` (the same file as Chrome).
+3. Reuse the texts, pictures and privacy answers above. Privacy policy link: the same public link as Chrome.
+Review usually takes up to 7 working days.
+
+## Opera add-ons (free) — https://addons.opera.com/developer/
+1. Sign in with an Opera account → **Upload new extension**.
+2. Upload `dist/htu-bridge-<version>-chrome.zip`.
+3. Reuse the texts and pictures. Opera reviews by hand and can take a few weeks; Opera users can meanwhile install from the Chrome Web Store.
+
+## Safari (later)
+Needs a Mac with Xcode: `xcrun safari-web-extension-converter dist/<unzipped chrome build>` makes an app project, which ships through the Mac App Store with an Apple Developer account (US$99/year). The transcript helper would not work in Safari. Parked until there is demand.
+
