@@ -30,6 +30,11 @@ fs.copyFileSync(path.join(__dirname, "stub.js"), path.join(WORK, "popup", "stub.
 const popupHtml = path.join(WORK, "popup", "popup.html");
 fs.writeFileSync(popupHtml, fs.readFileSync(popupHtml, "utf8").replace("</head>", '<script src="stub.js"></script></head>'));
 fs.copyFileSync(path.join(__dirname, "frame.html"), path.join(WORK, "frame.html"));
+// The site's fonts, so the pictures match bridge.mubx.dev.
+const FONTS = path.join(ROOT, "node_modules", "@fontsource-variable");
+fs.mkdirSync(path.join(WORK, "fonts"));
+fs.copyFileSync(path.join(FONTS, "archivo", "files", "archivo-latin-wdth-normal.woff2"), path.join(WORK, "fonts", "archivo.woff2"));
+fs.copyFileSync(path.join(FONTS, "jetbrains-mono", "files", "jetbrains-mono-latin-wght-normal.woff2"), path.join(WORK, "fonts", "mono.woff2"));
 
 const shots = [
   ["1-course-ready", 1280, 800],
@@ -38,6 +43,8 @@ const shots = [
   ["4-semester-plan", 1280, 800],
   ["5-private", 1280, 800],
   ["tile-440x280", 440, 280],
+  ["og-1200x630", 1200, 630],
+  ["icon-180", 180, 180],
 ];
 fs.mkdirSync(OUT, { recursive: true });
 for (const [name, w, h] of shots) {
@@ -50,4 +57,7 @@ for (const [name, w, h] of shots) {
   ], { stdio: "ignore", timeout: 60000 });
   console.log("wrote", path.relative(ROOT, file));
 }
+// The site's link preview and home-screen icon come from the same frame.
+fs.copyFileSync(path.join(OUT, "og-1200x630.png"), path.join(ROOT, "site", "public", "img", "og.png"));
+fs.copyFileSync(path.join(OUT, "icon-180.png"), path.join(ROOT, "site", "public", "img", "icon-180.png"));
 fs.rmSync(WORK, { recursive: true, force: true });

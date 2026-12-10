@@ -2,7 +2,7 @@
 // Arabic: plain Modern Standard Arabic, to be proofread by the owner.
 export const STRINGS = {
   en: {
-    title: "HTU Bridge: your HTU course, across to your AI",
+    title: "HTU Bridge: your HTU eLearning course, ready for your AI",
     "nav.how": "How it works", "nav.file": "The file", "nav.privacy": "Privacy", "nav.faq": "Questions", "nav.install": "Install", "nav.lang": "العربية",
     "hero.l1": "Your course,", "hero.l2": "across the bridge.",
     "hero.sub": "A free browser extension for HTU students. It carries your eLearning course to your own AI, as one file.",

@@ -104,7 +104,6 @@ function download(text, filename, type) {
 function slug(s) {
   return (s || "course").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "course";
 }
-const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 const run = (id, fn) => async () => exclusive(id, async () => {
   try { const md = await build(await getPage(), $("pack").checked); await fn(md); }
@@ -467,16 +466,25 @@ function renderVideoPicker() {
   pick.key = key;
   pick.checked = new Set(videos.map((v) => v.id));
 
-  box.innerHTML = "";
+  box.replaceChildren();
   const head = document.createElement("div");
   head.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px";
-  head.innerHTML = '<label style="font-size:12px"><input type="checkbox" id="txall" checked> All videos</label><span id="txcount" style="color:#555"></span>';
+  const allLabel = document.createElement("label");
+  allLabel.style.fontSize = "12px";
+  const allBox = document.createElement("input");
+  allBox.type = "checkbox"; allBox.id = "txall"; allBox.checked = true;
+  allLabel.append(allBox, " All videos");
+  const count = document.createElement("span");
+  count.id = "txcount"; count.style.color = "#555";
+  head.append(allLabel, count);
   box.appendChild(head);
   const list = document.createElement("div");
   videos.forEach((v) => {
     const row = document.createElement("label");
     row.style.cssText = "display:block;padding:1px 2px;cursor:pointer";
-    row.innerHTML = '<input type="checkbox" class="txpick" data-id="' + escapeHtml(v.id) + '" checked> ' + escapeHtml(v.title);
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.className = "txpick"; cb.dataset.id = v.id; cb.checked = true;
+    row.append(cb, " " + v.title);
     list.appendChild(row);
   });
   box.appendChild(list);

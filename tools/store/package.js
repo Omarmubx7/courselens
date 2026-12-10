@@ -38,9 +38,11 @@ function firefoxManifest(m) {
   f.browser_specific_settings = {
     gecko: {
       id: FIREFOX_ID,
-      strict_min_version: "128.0",
+      // 140 / 142 are the first versions that know data_collection_permissions.
+      strict_min_version: "140.0",
       data_collection_permissions: { required: ["none"] },
     },
+    gecko_android: { strict_min_version: "142.0" },
   };
   if (f.options_page) { f.options_ui = { page: f.options_page, open_in_tab: true }; delete f.options_page; }
   return f;

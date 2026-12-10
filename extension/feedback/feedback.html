@@ -51,17 +51,6 @@ button:hover{background:#991d29}
 </form>
 <div id="thanks" style="display:none;padding:16px 0;color:#059669;font-weight:600">Thank you! Your feedback was submitted. شكراً لك!</div>
 
-<script>
-document.getElementById("form").onsubmit = (e) => {
-  e.preventDefault();
-  const data = new FormData(e.target);
-  const body = [...data.entries()].map(([k, v]) => k + ": " + v).join("\n");
-  // Replace the mailto with a real form URL when available.
-  const mailto = "mailto:omarmubaidincs@gmail.com?subject=HTU+Bridge+Pilot+Feedback&body=" + encodeURIComponent(body);
-  window.open(mailto, "_blank");
-  document.getElementById("form").style.display = "none";
-  document.getElementById("thanks").style.display = "";
-};
-</script>
+<script src="feedback.js"></script>
 </body>
 </html>

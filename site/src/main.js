@@ -13,7 +13,7 @@ import { STRINGS, applyLang, currentLang, switchLang } from "./i18n.js";
 gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin);
 
 // Paste the store pages here once they are approved; empty ones say "coming soon".
-const STORE = { firefox: "", chrome: "" };
+const STORE = { firefox: "https://addons.mozilla.org/firefox/addon/htubridge/", chrome: "" };
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
