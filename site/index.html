@@ -3,10 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HTU Bridge: your HTU course, across to your AI</title>
-<meta name="description" content="A free browser extension for HTU students. It carries your eLearning course to your own AI as one file: slides, brief, criteria and deadlines. Nothing is uploaded.">
+<title>HTU Bridge: your HTU eLearning course, ready for your AI</title>
+<meta name="description" content="A free extension for HTU students that turns your eLearning course into one file for ChatGPT, Claude or Gemini: lectures, criteria and deadlines. Nothing is uploaded.">
+<link rel="canonical" href="https://bridge.mubx.dev/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="keywords" content="HTU, Al Hussein Technical University, HTU eLearning, Moodle, BTEC, Pearson, ChatGPT, Claude, Gemini, study, browser extension, Firefox, Chrome, Jordan">
+<meta name="geo.region" content="JO-AM">
+<meta name="geo.placename" content="Amman, Jordan">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HTU Bridge">
+<meta property="og:url" content="https://bridge.mubx.dev/">
+<meta property="og:title" content="HTU Bridge: your course, across the bridge">
+<meta property="og:description" content="A free extension for HTU students. Your eLearning course, as one file for the AI you already use.">
+<meta property="og:image" content="https://bridge.mubx.dev/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HTU Bridge logo with the line: Your course, across the bridge.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ar_JO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="HTU Bridge: your course, across the bridge">
+<meta name="twitter:description" content="A free extension for HTU students. Your eLearning course, as one file for the AI you already use.">
+<meta name="twitter:image" content="https://bridge.mubx.dev/img/og.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "HTU Bridge", "url": "https://bridge.mubx.dev/", "image": "https://bridge.mubx.dev/img/og.png", "applicationCategory": "EducationalApplication", "applicationSubCategory": "Browser extension", "operatingSystem": "Windows, macOS, Linux", "browserRequirements": "Firefox 140 or newer, or Chrome, Edge or Brave", "inLanguage": ["en", "ar"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JOD", "url": "https://addons.mozilla.org/firefox/addon/htubridge/", "availability": "https://schema.org/InStock"}, "description": "A free extension for HTU students that turns your eLearning course into one file for ChatGPT, Claude or Gemini: lectures, criteria and deadlines. Nothing is uploaded.", "audience": {"@type": "EducationalAudience", "educationalRole": "student", "audienceType": "Students of Al Hussein Technical University (HTU), Amman, Jordan"}, "featureList": ["Reads every lecture page, PDF, Word and PowerPoint file in an HTU eLearning course, one page at a time", "Every Pass, Merit and Distinction criterion from the assignment brief in one table", "Semester plan with every deadline in date order", "Read-only SIS section search for many course numbers", "Study prompt that coaches and checks drafts, and never writes graded work", "English and Arabic"], "publisher": {"@type": "Organization", "name": "HTU Bridge", "url": "https://bridge.mubx.dev/", "logo": "https://bridge.mubx.dev/img/logo.svg"}, "installUrl": "https://addons.mozilla.org/firefox/addon/htubridge/", "downloadUrl": "https://addons.mozilla.org/firefox/addon/htubridge/", "sameAs": ["https://addons.mozilla.org/firefox/addon/htubridge/"]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. There is no paid version. Your AI chat has its own free and paid plans."}}, {"@type": "Question", "name": "Is this cheating?", "acceptedAnswer": {"@type": "Answer", "text": "It is a study aid. It tells your AI to explain, plan, quiz and give feedback, and never to write work you submit. Your course's AI rules still apply, so declare AI use when the brief asks."}}, {"@type": "Question", "name": "Is it made by HTU?", "acceptedAnswer": {"@type": "Answer", "text": "No. It is a student project and is not connected to HTU, Moodle or Pearson."}}, {"@type": "Question", "name": "Which browsers work?", "acceptedAnswer": {"@type": "Answer", "text": "Firefox and Chrome-based browsers such as Chrome, Edge and Brave, on a laptop or desktop."}}, {"@type": "Question", "name": "What can't it read?", "acceptedAnswer": {"@type": "Answer", "text": "Pictures, scanned PDFs, old .doc and .ppt files, .zip and Packet Tracer files, and outside websites. The file tells your AI when something is missing."}}, {"@type": "Question", "name": "My chat says the file is too long", "acceptedAnswer": {"@type": "Answer", "text": "Use Save as file in the popup and upload the file to your chat instead of pasting it."}}]}]</script>
 <meta name="theme-color" content="#f2f3f5">
 <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
 <script>
   // Set language before first paint, so Arabic readers never see English flash.
   try {
@@ -59,7 +81,7 @@
     <div class="hero-foot">
       <p data-i18n="hero.sub">A free browser extension for HTU students. It carries your eLearning course to your own AI, as one file.</p>
       <div class="ctas">
-        <a class="btn" data-store="firefox" href="#install" data-i18n="cta.firefox">Add to Firefox</a>
+        <a class="btn" data-store="firefox" href="https://addons.mozilla.org/firefox/addon/htubridge/" rel="noopener" data-i18n="cta.firefox">Add to Firefox</a>
         <a class="btn ghost" data-store="chrome" href="#install" data-i18n="cta.chrome">Add to Chrome</a>
       </div>
     </div>
@@ -192,7 +214,7 @@ strict examiner. Never write my work.</pre>
     </svg>
     <p class="end-line" data-i18n="end.line">Start your next study session with the whole course.</p>
     <div class="ctas">
-      <a class="btn" data-store="firefox" href="#install" data-i18n="cta.firefox">Add to Firefox</a>
+      <a class="btn" data-store="firefox" href="https://addons.mozilla.org/firefox/addon/htubridge/" rel="noopener" data-i18n="cta.firefox">Add to Firefox</a>
       <a class="btn ghost" data-store="chrome" href="#install" data-i18n="cta.chrome">Add to Chrome</a>
     </div>
     <p class="store-note" id="storeNote"></p>

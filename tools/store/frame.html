@@ -1,146 +1,171 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>HTU Bridge store shot</title>
 <style>
+/* Same look as the landing site (site/src/styles/main.css): paper, ink, one red. */
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/mono.woff2) format("woff2");font-weight:100 800}
+:root{--paper:#f2f3f5;--ink:#121216;--muted:#6b6b75;--line:#d9d9df;--red:#d22334;--deep:#a3132a}
 *{box-sizing:border-box;margin:0}
-body{width:1280px;height:800px;overflow:hidden;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#240f11;
- background:radial-gradient(circle at 10% 10%,#facbd0 0,transparent 45%),radial-gradient(circle at 90% 20%,#fbd9e0 0,transparent 42%),radial-gradient(circle at 40% 100%,#f8bfc0 0,transparent 50%),#feeff1}
-.wrap{display:flex;align-items:center;gap:56px;height:100%;padding:0 80px}
-.copy{flex:1}
-.kicker{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#b92433;font-size:15px;margin-bottom:18px}
-.kicker img{width:34px;height:34px;border-radius:9px}
-h1{font-size:50px;line-height:1.08;letter-spacing:-.02em;margin-bottom:18px}
-h1 em{font-style:normal;background:linear-gradient(135deg,#d22334,#dc2d59);-webkit-background-clip:text;color:transparent}
-.lead{font-size:20px;color:#334155;margin-bottom:26px;max-width:520px}
-ul{list-style:none;padding:0}
-li{display:flex;gap:12px;align-items:flex-start;font-size:17px;color:#1e293b;margin:10px 0}
-li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#d22334,#d53855)}
-.glass{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(18px) saturate(160%);border-radius:20px;box-shadow:0 24px 60px rgba(117,34,43,.18),inset 0 1px 0 #fff}
-.popup{width:372px;overflow:hidden;padding:0}
+body{width:1280px;height:800px;overflow:hidden;font:17px/1.5 "Archivo",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+.shot{display:none;position:relative;height:800px;overflow:hidden}
+.bridge{position:absolute;left:90px;bottom:-139px;width:1100px;opacity:.13;z-index:0}
+.wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:56px;height:100%;padding:0 80px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin-bottom:26px}
+.brand img{width:32px;height:32px}
+h1{font-size:60px;line-height:.98;font-weight:820;font-stretch:84%;letter-spacing:-.03em;margin-bottom:24px}
+h1 span{color:var(--red)}
+.lead{font-size:20px;color:#3a3a44;max-width:500px;margin-bottom:26px}
+ul{list-style:none;padding:0;max-width:500px;border-top:1px solid var(--line)}
+li{padding:11px 0;border-bottom:1px solid var(--line);font-size:16px;color:#2a2a33}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 70px rgba(18,18,22,.10)}
+.popup{width:372px;overflow:hidden}
 .popup iframe{width:372px;height:420px;border:0;display:block}
-.doc{width:600px;padding:26px 28px;font-size:14px}
-.doc h3{font-size:16px;margin:0 0 10px}
-.doc .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#1e293b;color:#fff;margin-bottom:10px}
-.doc .tag.c{background:#d22334}
-table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.35);vertical-align:top}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569}
-.ok{color:#15803d;font-weight:700}.no{color:#b91c1c;font-weight:700}.mid{color:#b45309;font-weight:700}
-.quote{border-left:3px solid #b91c1c;padding:8px 12px;background:rgba(254,226,226,.6);border-radius:6px;margin:8px 0;font-size:13.5px}
-.coach{border-left-color:#d22334;background:rgba(252,221,224,.7)}
-.mono{font-family:Consolas,monospace;font-size:12.5px;color:#334155}
-.panel{width:560px;padding:22px}
-.panel textarea{width:100%;height:70px;border-radius:10px;border:1px solid rgba(148,163,184,.6);background:rgba(255,255,255,.85);font:13px Consolas,monospace;padding:8px;resize:none}
-.btn{display:block;text-align:center;padding:11px;border-radius:12px;font-weight:700;color:#fff;margin-top:10px;background:linear-gradient(135deg,rgba(210,35,52,.95),rgba(213,56,85,.9));box-shadow:0 8px 22px rgba(210,35,52,.35),inset 0 1px 0 rgba(255,255,255,.45)}
-.status{font-size:13px;color:#334155;margin-top:10px}
-.lock{font-size:64px;line-height:1;margin-bottom:10px}
+.doc{width:560px;padding:26px 28px;font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:4px 11px;border-radius:99px;background:var(--ink);color:#fff;margin-bottom:10px}
+.pill.r{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:4px 0 16px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--muted)}
+.ok{color:#15803d;font-weight:700}.no{color:var(--deep);font-weight:700}.mid{color:#b45309;font-weight:700}
+.coach{border-left:3px solid var(--red);padding:9px 13px;background:#fbeef0;border-radius:0 10px 10px 0;font-size:14px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:#3a3a44;line-height:1.7}
+.panel{width:560px;padding:24px}
+.panel textarea{width:100%;height:76px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font:13px "JetBrains Mono",monospace;padding:10px;resize:none}
+.btn{display:block;text-align:center;padding:12px;border-radius:99px;font-weight:700;color:#fff;margin-top:12px;background:var(--red)}
+.status{font-size:13.5px;color:var(--muted);margin-top:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:560px}
-.grid .glass{padding:18px;border-radius:16px}
-.grid b{display:block;font-size:16px;margin-bottom:4px}
-.grid span{font-size:14px;color:#475569}
-.shot{display:none;height:800px}
-/* tile */
-.tile{width:440px;height:280px;display:flex;flex-direction:column;justify-content:center;padding:34px;gap:10px}
-.tile .row{display:flex;align-items:center;gap:14px}
-.tile img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px rgba(210,35,52,.3)}
-.tile h2{font-size:34px;letter-spacing:-.02em}
-.tile p{font-size:17px;color:#334155;line-height:1.35}
+.grid .card{padding:22px;box-shadow:none}
+.grid b{display:block;font-size:19px;font-weight:760;font-stretch:90%;margin-bottom:6px}
+.grid span{font-size:14.5px;color:var(--muted)}
+.tile{display:flex;flex-direction:column;justify-content:center;gap:12px;height:280px;padding:36px;position:relative}
+.tile .row{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.tile img{width:58px;height:58px}
+.tile h2{font-size:40px;font-weight:840;font-stretch:84%;letter-spacing:-.03em}
+.tile p{font-size:19px;font-weight:600;position:relative;z-index:1}
+.tile p span{color:var(--red)}
+#tile-440x280 .bridge{width:440px;left:0;bottom:-47px}
+.og{height:630px;padding:0 90px;gap:20px}
+.og img{width:110px;height:110px}.og h2{font-size:92px}.og p{font-size:44px;font-weight:760;font-stretch:88%;letter-spacing:-.02em}
+.og p.sub{font-size:24px;font-weight:400;font-stretch:100%;letter-spacing:0;color:#3a3a44;max-width:760px}
+#og-1200x630 .bridge{width:1100px;left:300px;bottom:-200px}
+#icon-180{background:transparent}
 </style></head>
 <body>
+<template id="art">
+<svg class="bridge" viewBox="0 0 800 360" aria-hidden="true">
+  <g fill="none" stroke="#d22334" stroke-linecap="round">
+    <path stroke-width="5" d="M250 330V40M550 330V40"/>
+    <path stroke-width="3" d="M40 230H760"/>
+    <path stroke-width="3" d="M60 225 Q155 200 250 46 Q400 230 550 46 Q645 200 740 225"/>
+    <path stroke-width="1.4" d="M290 92v138M330 132v98M370 162v68M400 172v58M430 162v68M470 132v98M510 92v138M200 124v106M150 170v60M600 124v106M650 170v60"/>
+  </g>
+</svg>
+</template>
 
 <section class="shot" id="1-course-ready"><div class="wrap">
-  <div class="copy">
-    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
-    <h1>Your whole HTU course,<br><em>ready for your AI</em></h1>
-    <p class="lead">Open a course on HTU eLearning. One button captures every lecture, PDF, video transcript and assignment brief into one file.</p>
-    <ul><li>Paste it into the AI chat you already use</li><li>Lecture videos become searchable transcripts</li><li>Uses your own sign-in; nothing leaves your computer</li></ul>
+  <div>
+    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <h1>Your course,<br><span>across the bridge.</span></h1>
+    <p class="lead">A free browser extension for HTU students. It carries your eLearning course to your own AI, as one file.</p>
+    <ul><li>Reads it page by page, in your own signed-in browser.</li><li>PDF, Word and PowerPoint become text your AI can read.</li><li>One file on the other side. Copy, paste, ask.</li></ul>
   </div>
-  <div class="glass popup"><iframe src="popup/popup.html#course"></iframe></div>
+  <div class="card popup"><iframe src="popup/popup.html#course"></iframe></div>
 </div></section>
 
 <section class="shot" id="2-criteria-examiner"><div class="wrap">
-  <div class="copy">
-    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
-    <h1>Every criterion,<br><em>Pass to Distinction</em></h1>
-    <p class="lead">The brief's P/M/D criteria are pulled out of the PDF. Your AI becomes a coach who plans every one, and a strict examiner who grades your draft.</p>
-    <ul><li>Battle plan for every criterion</li><li>"Face the Examiner": honest verdicts on your draft</li><li>A study aid: it never writes your submission</li></ul>
+  <div>
+    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <h1>Every criterion,<br><span>Pass to Distinction.</span></h1>
+    <p class="lead">Every Pass, Merit and Distinction criterion from your brief, in one table. Your AI coaches you through each one, and never writes your work.</p>
+    <ul><li>Ask it to check your draft like an examiner.</li><li>Honest verdicts, with the one fix that matters most.</li></ul>
   </div>
-  <div class="glass doc">
-    <span class="tag c">Criteria target · Brief §12 — 3 P · 2 M · 1 D</span>
+  <div class="card doc">
+    <span class="pill r">Assignment brief: 3 Pass, 2 Merit, 1 Distinction</span>
     <table><tr><th>ID</th><th>Verb</th><th>Criterion (example)</th></tr>
       <tr><td>P1</td><td>Describe</td><td>Describe the types of networks…</td></tr>
       <tr><td>M1</td><td>Compare</td><td>Compare common topologies…</td></tr>
       <tr><td>D1</td><td>Critically evaluate</td><td>Critically evaluate the design…</td></tr></table>
-    <span class="tag">The Examiner</span>
+    <span class="pill">Examiner</span>
     <table><tr><th>ID</th><th>Verdict</th><th>Reason</th></tr>
-      <tr><td>P1</td><td class="ok">Awarded</td><td>All network types described with examples.</td></tr>
+      <tr><td>P1</td><td class="ok">Awarded</td><td>All network types described, with examples.</td></tr>
       <tr><td>M1</td><td class="mid">Not yet</td><td>Lists topologies; "compare" needs differences and trade-offs.</td></tr>
       <tr><td>D1</td><td class="no">Missing</td><td>No judgement on the design's weaknesses.</td></tr></table>
-    <div class="quote coach"><b>Coach:</b> Top fix: add a comparison table (cost, fault tolerance, scale) and one conclusion line. That turns M1 green.</div>
+    <div class="coach"><b>Coach:</b> Add a table of cost, fault tolerance and scale, then one conclusion line. That turns M1 green.</div>
   </div>
 </div></section>
 
 <section class="shot" id="3-sis-sections"><div class="wrap">
-  <div class="copy">
-    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
-    <h1>Find every open section<br><em>in one go</em></h1>
-    <p class="lead">On the SIS course list, paste your course numbers. HTU Bridge searches each one, at a human pace, and saves all offered sections as one file.</p>
-    <ul><li>Your AI builds a clash-free timetable from it</li><li>Copy any SIS page (schedule, plan, marks) for your AI</li><li>Read-only: it never registers or changes anything</li></ul>
+  <div>
+    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <h1>Every open section,<br><span>in one go.</span></h1>
+    <p class="lead">On the SIS course list, paste your course numbers. HTU Bridge searches each one and saves every offered section as one file.</p>
+    <ul><li>Your AI builds a timetable without clashes from it.</li><li>It only reads. It never registers or changes anything.</li></ul>
   </div>
-  <div class="glass panel">
+  <div class="card panel">
     <b>Search many courses</b>
-    <div class="status">Will search in: Year 2025 · Semester First</div>
+    <div class="status">Will search in: 2025, First semester</div>
     <textarea>40201360
 40201341
 40201320</textarea>
     <span class="btn">Search all and save .txt</span>
-    <div class="status">Done: 3 courses, 11 sections saved to htu-sections-2025-first.txt</div>
-    <table><tr><th>Sec</th><th>Hours</th><th>Time / Room</th></tr>
-      <tr><td>1</td><td>3</td><td>Sun, Tue 10:00–11:30 · S-201</td></tr>
-      <tr><td>2</td><td>3</td><td>Mon, Wed 12:00–13:30 · S-114</td></tr>
-      <tr><td>3</td><td>3</td><td>Sun, Tue 14:00–15:30 · W-305</td></tr></table>
+    <div class="status">Done: 3 courses, 11 sections saved.</div>
+    <table><tr><th>Section</th><th>Hours</th><th>Time and room</th></tr>
+      <tr><td>1</td><td>3</td><td>Sun, Tue 10:00 to 11:30, S-201</td></tr>
+      <tr><td>2</td><td>3</td><td>Mon, Wed 12:00 to 13:30, S-114</td></tr>
+      <tr><td>3</td><td>3</td><td>Sun, Tue 14:00 to 15:30, W-305</td></tr></table>
   </div>
 </div></section>
 
 <section class="shot" id="4-semester-plan"><div class="wrap">
-  <div class="copy">
-    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
-    <h1>Plan your semester<br><em>around every deadline</em></h1>
-    <p class="lead">All your captured courses in one plan: deadlines in date order, days left, and each brief's P/M/D checklist next to your timetable.</p>
-    <ul><li>Next 14 days at a glance</li><li>Milestones worked back from each deadline</li><li>One click: "Copy semester plan for AI"</li></ul>
+  <div>
+    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <h1>Every deadline,<br><span>one plan.</span></h1>
+    <p class="lead">All your courses in date order, with the days left, and each brief's checklist next to it.</p>
+    <ul><li>What you still have to hand in comes first.</li><li>One click: Copy semester plan for AI.</li></ul>
   </div>
-  <div class="glass doc">
-    <span class="tag c">Semester plan · Next 14 days</span>
+  <div class="card doc">
+    <span class="pill r">Semester plan: next 14 days</span>
     <table><tr><th>Date</th><th>Course</th><th>What</th><th>Left</th></tr>
       <tr><td>10/12/2026</td><td>Networking</td><td>Activity 1 submission</td><td class="no">3 days</td></tr>
       <tr><td>14/12/2026</td><td>Business Process</td><td>Formative feedback opens</td><td class="mid">7 days</td></tr>
       <tr><td>18/12/2026</td><td>Programming</td><td>Lab quiz 3</td><td class="ok">11 days</td></tr></table>
-    <div class="mono">## Courses<br>### Networking — Brief §12: 3 P · 2 M · 1 D<br>- [ ] P1 Describe …&nbsp;&nbsp;- [ ] M1 Compare …&nbsp;&nbsp;- [ ] D1 Critically evaluate …</div>
+    <div class="mono">## Networking: 3 P, 2 M, 1 D<br>- [ ] P1 Describe …<br>- [ ] M1 Compare …<br>- [ ] D1 Critically evaluate …</div>
   </div>
 </div></section>
 
 <section class="shot" id="5-private"><div class="wrap">
-  <div class="copy">
-    <div class="kicker"><img src="icons/icon128.png" alt="">HTU Bridge</div>
-    <h1>Private by design,<br><em>free for students</em></h1>
-    <p class="lead">No account, no server, no tracking. HTU Bridge reads only what you can already see, in your own browser, and saves it on your computer.</p>
+  <div>
+    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <h1>Your courses stay<br><span>on your computer.</span></h1>
+    <p class="lead">No account, no server, no tracking. It reads only what you can already see, in your own browser.</p>
   </div>
   <div class="grid">
-    <div class="glass"><b>No passwords</b><span>Never reads, stores or sends your password or session cookies.</span></div>
-    <div class="glass"><b>Stays local</b><span>Everything is saved in your browser. Nothing is uploaded.</span></div>
-    <div class="glass"><b>HTU sites only</b><span>Works on elearning.htu.edu.jo and sis.htu.edu.jo, nothing else.</span></div>
-    <div class="glass"><b>Your AI, your choice</b><span>Copy to any AI you already use. No AI built in, no fees.</span></div>
+    <div class="card"><b>No passwords</b><span>It never sees your password or session cookies.</span></div>
+    <div class="card"><b>Stays local</b><span>Everything is saved in your browser. Nothing is uploaded.</span></div>
+    <div class="card"><b>HTU sites only</b><span>It works only on HTU eLearning and SIS.</span></div>
+    <div class="card"><b>Your AI, your choice</b><span>Paste into any AI you already use. Free, no fees.</span></div>
   </div>
 </div></section>
 
-<section class="shot" id="tile-440x280"><div class="tile">
-  <div class="row"><img src="icons/icon128.png" alt=""><h2>HTU Bridge</h2></div>
-  <p>Your HTU courses, briefs and transcripts,<br>ready for your AI.</p>
+<section class="shot" id="og-1200x630" data-w="1200" data-h="630"><div class="tile og">
+  <div class="row"><img src="icons/logo.svg" alt=""><h2>HTU Bridge</h2></div>
+  <p>Your course, <span>across the bridge.</span></p>
+  <p class="sub">A free browser extension for HTU students. Your eLearning course, as one file for your AI.</p>
+</div></section>
+
+<section class="shot" id="icon-180" data-w="180" data-h="180"><img src="icons/logo.svg" alt="" style="width:180px;height:180px;display:block"></section>
+
+<section class="shot" id="tile-440x280" data-w="440" data-h="280"><div class="tile">
+  <div class="row"><img src="icons/logo.svg" alt=""><h2>HTU Bridge</h2></div>
+  <p>Your course, <span>across the bridge.</span></p>
 </div></section>
 
 <script>
 const s = document.getElementById(location.hash.slice(1)) || document.querySelector(".shot");
 s.style.display = "block";
-if (s.id.startsWith("tile")) { s.style.height = "280px"; document.body.style.width = "440px"; document.body.style.height = "280px"; }
+s.prepend(document.getElementById("art").content.cloneNode(true));
+if (s.dataset.w) { s.style.height = s.dataset.h + "px"; document.body.style.width = s.dataset.w + "px"; document.body.style.height = s.dataset.h + "px"; }
+if (s.id === "icon-180") { s.querySelector(".bridge").remove(); document.body.style.background = "transparent"; }
 const f = s.querySelector("iframe");
 if (f) f.addEventListener("load", () => setTimeout(() => { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; }, 500));
 </script>

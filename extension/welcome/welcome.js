@@ -19,7 +19,7 @@
     cap3: "بتقدر تكمل دراسة أو تسكّر الصفحة؛ أول مرة بياخذ كم دقيقة.",
     openEl: "افتح eLearning",
     copyH: "انسخ، الصق، واسأل",
-    copy1: "اضغط أيقونة HTU Bridge ← الزر الأزرق الكبير <b>Copy course for AI</b>.",
+    copy1: "اضغط أيقونة HTU Bridge ← الزر الأحمر الكبير <b>Copy course for AI</b>.",
     copy2: "اضغط <b>Open my AI</b>، والصق بـ <kbd>Ctrl</kbd> + <kbd>V</kbd> (ماك: <kbd>⌘</kbd> + <kbd>V</kbd>) وأرسل.",
     copy3: "الذكاء الاصطناعي بيعطيك ملخص قصير، وبعدين بيسألك شو بدك:",
     m1: "1 · اشرحلي موضوع", m1d: "أي محاضرة، بكلام بسيط.",
@@ -43,11 +43,16 @@
   EN.saved = "Saved ✓";
   EN.aiOther = "Other / I'll open it myself";
 
+  // The strings are our own fixed text; parsing them keeps <b>/<kbd> without innerHTML.
+  function setMarkup(el, html) {
+    el.replaceChildren(...new DOMParser().parseFromString(html, "text/html").body.childNodes);
+  }
+
   function setLang(lang) {
     const dict = lang === "ar" ? AR : EN;
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    document.querySelectorAll("[data-t]").forEach((el) => { if (dict[el.dataset.t]) el.innerHTML = dict[el.dataset.t]; });
+    document.querySelectorAll("[data-t]").forEach((el) => { if (dict[el.dataset.t]) setMarkup(el, dict[el.dataset.t]); });
     $("langEn").setAttribute("aria-pressed", String(lang !== "ar"));
     $("langAr").setAttribute("aria-pressed", String(lang === "ar"));
     try { chrome.storage.local.set({ welcomeLang: lang }); } catch (e) { /* preview */ }

@@ -156,6 +156,8 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] 0.9.11: landing page rebuilt with Vite (`npm run site:dev`, `site:build`): a 3D line bridge the course crosses as you scroll, a sideways tour of the real output file, English and Arabic, reduced-motion and no-WebGL fallbacks; privacy page restyled
 - [x] 0.9.12: landing page loader with a real percentage (waits for fonts and the 3D scene, so nothing jumps), copy proofread in English and Arabic, Arabic time wording fixed, keyboard and resize fixes
 - [x] 0.9.13: landing page hover pictures follow the row under the mouse while scrolling, so they no longer get stuck on screen
+- [x] 0.9.14: Firefox review warnings fixed: minimum Firefox 140 (Android 142), feedback page script moved to a file, no innerHTML with built strings in popup, welcome and SIS panel; welcome says "red button"
+- [x] Site SEO/GEO for bridge.mubx.dev: canonical, Open Graph + link preview picture, SoftwareApplication and FAQPage structured data, robots.txt, sitemap.xml, llms.txt; store pictures restyled to match the site
 - [ ] Live test in Firefox while signed in: capture a course, SIS search, transcript helper (owner)
 - [ ] Submit: Firefox (free), Edge (free), Opera (free), Chrome ($5)
 - [ ] Safari: only if students ask (Mac + Xcode + US$99/year)

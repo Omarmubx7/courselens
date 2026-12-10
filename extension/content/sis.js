@@ -326,7 +326,7 @@
     box.style.cssText = "position:fixed;right:16px;bottom:70px;z-index:2147483647;width:300px;padding:12px;border-radius:12px;" +
       "background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);" +
       "box-shadow:0 14px 40px rgba(117,34,43,.22),inset 0 1px 0 rgba(255,255,255,.95);font:13px system-ui;color:#172033;display:none";
-    box.innerHTML =
+    const panelHtml =
       "<b>Search many courses</b>" +
       "<div style='font-size:12px;color:#64748b;margin:4px 0 6px'>1) Pick the year and semester on the page. 2) Paste course numbers (any separator, max " + MAX_COURSES + "). " +
       "It types each one in Course Number and presses Search for you, every 2 s. Nothing is registered.</div>" +
@@ -334,6 +334,8 @@
       "<div id='htu-sis-bstatus' style='font-size:12px;margin:6px 0;min-height:16px'></div>" +
       "<button id='htu-sis-bstart' style='width:100%;padding:9px;border-radius:10px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,rgba(210,35,52,.92),rgba(213,56,85,.88));color:#fff;border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(210,35,52,.35),inset 0 1px 0 rgba(255,255,255,.45)'>" + START_LABEL + "</button>" +
       "<button id='htu-sis-bcopy' style='display:none;width:100%;margin-top:6px;padding:9px;border-radius:10px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.6);color:#b92433;border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);box-shadow:0 8px 22px rgba(117,34,43,.18),inset 0 1px 0 rgba(255,255,255,.95)'>Copy for AI</button>";
+    // Fixed markup of our own; parsed rather than set through innerHTML.
+    box.append(...new DOMParser().parseFromString(panelHtml, "text/html").body.childNodes);
     doc.body.appendChild(box);
     const toggle = doc.createElement("button");
     toggle.id = "htu-sis-batch-toggle";
