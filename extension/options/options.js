@@ -1,4 +1,15 @@
-const f = ["major", "courses", "language"];
+const f = ["major", "courses", "language", "ai"];
+// AI chat choices come from the shared list so popup, guide and profile agree.
+(function fillAi() {
+  const sel = document.getElementById("ai");
+  if (!sel || typeof HTAiSites === "undefined") return;
+  HTAiSites.SITES.concat([{ id: "other", name: "Other / I'll open it myself" }]).forEach((s) => {
+    const o = document.createElement("option");
+    o.value = s.id;
+    o.textContent = s.name;
+    sel.appendChild(o);
+  });
+})();
 const status = (t) => { const el = document.getElementById("status"); if (el) el.textContent = t; };
 
 function render(profile) {

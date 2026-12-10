@@ -118,3 +118,16 @@ test("strip removes Moodle chrome from content", () => {
   assert.match(page.markdown, /Real content\./);
   assert.doesNotMatch(page.markdown, /SITE NAV|PREV NEXT/);
 });
+
+test("course home: names are decoded and a picture label is named and flagged", () => {
+  const url = BASE + "/course/view.php?id=7440";
+  const html = `<div id="region-main"><div class="course-content"><div class="course-section">
+    <h4>General</h4>
+    <div class="activity-item" data-activityname="Text and media area"><div class="activityname"><a href="${BASE}/pluginfile.php/1/mod_label/intro/AI%20Policy.png">x</a></div></div>
+    <div class="activity-item" data-activityname="Lab 1: Planning &amp;amp; Analysis"><div class="activityname"><a href="${BASE}/mod/assign/view.php?id=1">Lab</a></div></div>
+  </div></div></div>`;
+  const page = fromHtml(url, html).extract();
+  assert.match(page.markdown, /- \[AI Policy\]\([^)]*AI%20Policy\.png\) _\(image: not readable here/);
+  assert.match(page.markdown, /- \[Lab 1: Planning & Analysis\]/);
+  assert.doesNotMatch(page.markdown, /&amp;/);
+});

@@ -67,11 +67,10 @@
     list.forEach((v, i) => {
       const rec = found[v.id];
       out.push("## " + (i + 1) + ". " + cleanText(v.title), "");
-      out.push("- Video: " + v.url);
       if (rec && rec.text) {
         out.push("- Transcript: " + (rec.source || "whisper"), "", cleanText(rec.text), "");
       } else {
-        out.push("- Transcript: not captured yet", "");
+        out.push("- Transcript: not captured yet, so its words are not in this file.", "");
       }
       out.push("---", "");
     });

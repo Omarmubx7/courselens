@@ -56,7 +56,7 @@ test("transcriptPack keeps order, marks missing transcripts and counts them", ()
   assert.match(out.markdown, /^type: transcripts$/m);
   assert.match(out.markdown, /^transcribed: 1$/m);
   assert.match(out.markdown, /captured_at: 2026-12-05T00:00:00.000Z/);
-  assert.match(out.markdown, /## 1\. Intro\n\n- Video: https:\/\/player\.vimeo\.com\/video\/10\?h=x\n- Transcript: whisper:small\n\nhello class/);
-  assert.match(out.markdown, /## 2\. Routing\n\n- Video: https:\/\/player\.vimeo\.com\/video\/20\n- Transcript: not captured yet/);
+  assert.match(out.markdown, /## 1\. Intro\n\n- Transcript: whisper:small\n\nhello class/);
+  assert.match(out.markdown, /## 2\. Routing\n\n- Transcript: not captured yet/);
   assert.match(out.markdown, /"Networking-Fall\/27 \(All sections\)"/);
 });

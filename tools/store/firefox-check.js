@@ -50,6 +50,16 @@ function send(method, params) {
   return new Promise((res, rej) => pending.set(id, { res, rej }));
 }
 
+// One deflated file in a zip, enough to stand in for an Office document.
+function tinyZip(name, text) {
+  const n = Buffer.from(name), data = require("zlib").deflateRawSync(Buffer.from(text));
+  const local = Buffer.alloc(30), dir = Buffer.alloc(46), end = Buffer.alloc(22);
+  local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(8, 8); local.writeUInt32LE(data.length, 18); local.writeUInt16LE(n.length, 26);
+  dir.writeUInt32LE(0x02014b50, 0); dir.writeUInt16LE(8, 10); dir.writeUInt32LE(data.length, 20); dir.writeUInt16LE(n.length, 28);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 10); end.writeUInt32LE(46 + n.length, 12); end.writeUInt32LE(30 + n.length + data.length, 16);
+  return Buffer.concat([local, n, data, dir, n, end]);
+}
+
 async function evalIn(context, expr) {
   const r = await send("script.evaluate", { expression: expr, target: { context }, awaitPromise: true, resultOwnership: "none" });
   if (r.type === "exception") return "EXCEPTION: " + JSON.stringify(r.exceptionDetails && r.exceptionDetails.text);
@@ -108,10 +118,38 @@ async function evalIn(context, expr) {
   }))()`);
   await shot("fx-popup-live.png");
 
+  // Firefox reads PDFs in the background page (pdf.js can't run in its content
+  // scripts): send a real PDF there exactly as the crawl does.
+  const pdfB64 = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "hello.pdf")).toString("base64");
+  report.pdf = await evalIn(ctx, `(async () => {
+    const bytes = Uint8Array.from(atob(${JSON.stringify(pdfB64)}), (c) => c.charCodeAt(0));
+    const r = await chrome.runtime.sendMessage({ action: "fileExtract", kind: "pdf", bytes });
+    return r && r.error ? "ERROR: " + r.error : (r.markdown || "").slice(0, 80);
+  })()`);
+
+  // Word files are read in the background there too (a tiny real .docx).
+  const docx = tinyZip("word/document.xml", "<w:p><w:r><w:t>Hello HTU Word test</w:t></w:r></w:p>").toString("base64");
+  report.docx = await evalIn(ctx, `(async () => {
+    const bytes = Uint8Array.from(atob(${JSON.stringify(docx)}), (c) => c.charCodeAt(0));
+    const r = await chrome.runtime.sendMessage({ action: "fileExtract", kind: "docx", bytes });
+    return r && r.error ? "ERROR: " + r.error : r.markdown;
+  })()`);
+
   // Options (Profile) page
   await open("options/options.html");
   report.options = await evalIn(ctx, `({ title: document.title, fields: [...document.querySelectorAll("input,select,button")].map(e => e.id).filter(Boolean).join(",") })`);
   await shot("fx-options.png");
+
+  // Welcome guide (opens by itself after install)
+  await open("welcome/welcome.html");
+  report.welcome = await evalIn(ctx, `(async () => {
+    document.querySelector('#aiChoices [data-ai="claude"]').click();
+    await new Promise((r) => setTimeout(r, 300));
+    const { profile } = await chrome.storage.sync.get("profile");
+    const { onboarded } = await chrome.storage.local.get("onboarded");
+    return { aiButtons: document.querySelectorAll("#aiChoices button").length, savedAi: profile && profile.ai, onboarded };
+  })()`);
+  await shot("fx-welcome.png");
 
   // Transcript helper setup page
   await open("install/index.html");
@@ -130,6 +168,10 @@ async function evalIn(context, expr) {
   if (/EXCEPTION/.test(String(p.swAnswers))) problems.push("background did not answer: " + p.swAnswers);
   if (!/^<!-- pack: htu-core/.test(String(p.pack))) problems.push("context pack not readable");
   if ((report.install || {}).id !== "htu-bridge@htu-bridge") problems.push("wrong add-on id");
+  const wl = report.welcome || {};
+  if (wl.savedAi !== "claude" || wl.onboarded !== true) problems.push("welcome guide did not save the AI choice: " + JSON.stringify(wl));
+  if (!report.pdf || /ERROR|EXCEPTION/.test(String(report.pdf))) problems.push("background PDF reading failed: " + report.pdf);
+  if (!/Hello HTU Word test/.test(String(report.docx))) problems.push("background Word reading failed: " + report.docx);
   if (errs.length) problems.push("extension errors in Firefox log:\n" + errs.join("\n"));
   await sleep(500);
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}

@@ -2,35 +2,35 @@
 <html><head><meta charset="utf-8"><title>HTU Bridge store shot</title>
 <style>
 *{box-sizing:border-box;margin:0}
-body{width:1280px;height:800px;overflow:hidden;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#0f172a;
- background:radial-gradient(circle at 10% 10%,#c7d7fe 0,transparent 45%),radial-gradient(circle at 90% 20%,#ddd6fe 0,transparent 42%),radial-gradient(circle at 40% 100%,#bae6fd 0,transparent 50%),#eef2ff}
+body{width:1280px;height:800px;overflow:hidden;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#240f11;
+ background:radial-gradient(circle at 10% 10%,#facbd0 0,transparent 45%),radial-gradient(circle at 90% 20%,#fbd9e0 0,transparent 42%),radial-gradient(circle at 40% 100%,#f8bfc0 0,transparent 50%),#feeff1}
 .wrap{display:flex;align-items:center;gap:56px;height:100%;padding:0 80px}
 .copy{flex:1}
-.kicker{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#1a56db;font-size:15px;margin-bottom:18px}
+.kicker{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#b92433;font-size:15px;margin-bottom:18px}
 .kicker img{width:34px;height:34px;border-radius:9px}
 h1{font-size:50px;line-height:1.08;letter-spacing:-.02em;margin-bottom:18px}
-h1 em{font-style:normal;background:linear-gradient(135deg,#2563eb,#7c3aed);-webkit-background-clip:text;color:transparent}
+h1 em{font-style:normal;background:linear-gradient(135deg,#d22334,#dc2d59);-webkit-background-clip:text;color:transparent}
 .lead{font-size:20px;color:#334155;margin-bottom:26px;max-width:520px}
 ul{list-style:none;padding:0}
 li{display:flex;gap:12px;align-items:flex-start;font-size:17px;color:#1e293b;margin:10px 0}
-li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#2563eb,#4f46e5)}
-.glass{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(18px) saturate(160%);border-radius:20px;box-shadow:0 24px 60px rgba(30,58,138,.18),inset 0 1px 0 #fff}
+li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#d22334,#d53855)}
+.glass{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(18px) saturate(160%);border-radius:20px;box-shadow:0 24px 60px rgba(117,34,43,.18),inset 0 1px 0 #fff}
 .popup{width:372px;overflow:hidden;padding:0}
 .popup iframe{width:372px;height:420px;border:0;display:block}
 .doc{width:600px;padding:26px 28px;font-size:14px}
 .doc h3{font-size:16px;margin:0 0 10px}
 .doc .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#1e293b;color:#fff;margin-bottom:10px}
-.doc .tag.c{background:#2563eb}
+.doc .tag.c{background:#d22334}
 table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.35);vertical-align:top}
 th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569}
 .ok{color:#15803d;font-weight:700}.no{color:#b91c1c;font-weight:700}.mid{color:#b45309;font-weight:700}
 .quote{border-left:3px solid #b91c1c;padding:8px 12px;background:rgba(254,226,226,.6);border-radius:6px;margin:8px 0;font-size:13.5px}
-.coach{border-left-color:#2563eb;background:rgba(219,234,254,.7)}
+.coach{border-left-color:#d22334;background:rgba(252,221,224,.7)}
 .mono{font-family:Consolas,monospace;font-size:12.5px;color:#334155}
 .panel{width:560px;padding:22px}
 .panel textarea{width:100%;height:70px;border-radius:10px;border:1px solid rgba(148,163,184,.6);background:rgba(255,255,255,.85);font:13px Consolas,monospace;padding:8px;resize:none}
-.btn{display:block;text-align:center;padding:11px;border-radius:12px;font-weight:700;color:#fff;margin-top:10px;background:linear-gradient(135deg,rgba(37,99,235,.95),rgba(79,70,229,.9));box-shadow:0 8px 22px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn{display:block;text-align:center;padding:11px;border-radius:12px;font-weight:700;color:#fff;margin-top:10px;background:linear-gradient(135deg,rgba(210,35,52,.95),rgba(213,56,85,.9));box-shadow:0 8px 22px rgba(210,35,52,.35),inset 0 1px 0 rgba(255,255,255,.45)}
 .status{font-size:13px;color:#334155;margin-top:10px}
 .lock{font-size:64px;line-height:1;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:560px}
@@ -41,7 +41,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569}
 /* tile */
 .tile{width:440px;height:280px;display:flex;flex-direction:column;justify-content:center;padding:34px;gap:10px}
 .tile .row{display:flex;align-items:center;gap:14px}
-.tile img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px rgba(37,99,235,.3)}
+.tile img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px rgba(210,35,52,.3)}
 .tile h2{font-size:34px;letter-spacing:-.02em}
 .tile p{font-size:17px;color:#334155;line-height:1.35}
 </style></head>

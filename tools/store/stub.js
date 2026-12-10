@@ -11,6 +11,7 @@ window.chrome = {
 };
 const STATES = {
   course: { title: "Course ready", sub: "Networking · 42 pages, 31 transcripts, 3 PDFs, 1 assignment brief.", go: "Copy course for AI", show: ["save", "plan"], plan: "Copy semester plan for AI (4 courses)" },
+  running: { title: "Capturing course… 64%", sub: "Page 27 of 42, about 1 min left. You can close this popup; it keeps going.", go: "Copy course for AI", show: [], plan: "", bar: 64, busy: true },
   plan: { title: "Course ready", sub: "Business Process Support · 38 pages, 24 transcripts, 2 assignment briefs.", go: "Copy course for AI", show: ["save", "plan"], plan: "Copy semester plan for AI (4 courses)" },
 };
 window.addEventListener("load", () => setTimeout(() => {
@@ -20,9 +21,10 @@ window.addEventListener("load", () => setTimeout(() => {
   $("heroTitle").textContent = s.title;
   $("heroSub").textContent = s.sub;
   $("go").textContent = s.go;
-  $("go").disabled = false;
+  $("go").disabled = !!s.busy;
   ["save", "txgo", "plan"].forEach((id) => ($(id).style.display = s.show.includes(id) ? "" : "none"));
   $("plan").textContent = s.plan;
-  $("heroBar").style.display = "none";
+  $("heroBar").style.display = s.bar ? "block" : "none";
+  if (s.bar) $("heroFill").style.width = s.bar + "%";
   $("s").textContent = "";
 }, 300));

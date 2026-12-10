@@ -10,6 +10,11 @@ This makes two files in `dist/`:
 - `htu-bridge-<version>-chrome.zip` for Chrome, Brave, Edge, Opera, Vivaldi
 - `htu-bridge-<version>-firefox.zip` (and the same file as `.xpi`) for Firefox
 
+The newest build is **always also in `dist/latest/`** with the same names every time:
+- `htu-bridge-firefox.xpi` for Firefox
+- `htu-bridge-chrome.zip` and the unpacked folder `chrome-unpacked/` for Chrome-type browsers
+- `VERSION.txt` says which version it is
+
 Send the right one to the other device (USB stick, Google Drive, WhatsApp to yourself…).
 
 ## On the other device: Chrome, Brave, Edge, Opera, Vivaldi (Windows, Mac or Linux)
@@ -56,7 +61,9 @@ Transcript helper on Firefox: install it from the setup page inside Firefox (Mor
 - [ ] Optional: More options → "Transcript helper setup…" → install → "Check my installation".
 
 ## Updating the test copy
-Make a new zip, unzip it **over the same folder** (replace files), then press the ↻ reload arrow on the HTU Bridge card in the extensions page. Your saved courses stay.
+On this computer: run `npm run package`, then in Chrome press ↻ reload on HTU Bridge (if you loaded `dist/latest/chrome-unpacked`), or in Firefox install `dist/latest/htu-bridge-firefox.xpi` again.
+
+On another device: Make a new zip, unzip it **over the same folder** (replace files), then press the ↻ reload arrow on the HTU Bridge card in the extensions page. Your saved courses stay.
 
 ## Good to know
 - Chrome may show a "Disable developer mode extensions" bubble on start. Click away / Cancel; it's only a reminder.

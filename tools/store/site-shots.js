@@ -1,0 +1,47 @@
+// Real popup pictures for the landing page (site/img), at 2x for sharp screens.
+// Run: node tools/store/site-shots.js
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFileSync } = require("child_process");
+
+const ROOT = path.resolve(__dirname, "..", "..");
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "htu-site-"));
+const browser = [process.env.CHROME, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome"].filter(Boolean).find((b) => fs.existsSync(b));
+if (!browser) throw new Error("No Chrome/Edge found; set CHROME=<path>");
+
+for (const dir of ["popup", "lib", "icons"]) fs.cpSync(path.join(ROOT, "extension", dir), path.join(WORK, dir), { recursive: true });
+fs.copyFileSync(path.join(__dirname, "stub.js"), path.join(WORK, "popup", "stub.js"));
+const html = path.join(WORK, "popup", "popup.html");
+fs.writeFileSync(html, fs.readFileSync(html, "utf8").replace("</head>", '<script src="stub.js"></script></head>'));
+
+const out = path.join(ROOT, "site", "public", "img");
+fs.mkdirSync(out, { recursive: true });
+for (const [state, height] of [["course", 360], ["running", 290]]) {
+  const file = path.join(out, "popup-" + state + ".png");
+  execFileSync(browser, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+    "--force-device-scale-factor=2", "--user-data-dir=" + path.join(WORK, "profile"), "--window-size=340," + height,
+    "--virtual-time-budget=3000", "--screenshot=" + file, "file:///" + html.replace(/\\/g, "/") + "#" + state],
+    { stdio: "ignore", timeout: 60000 });
+  console.log("wrote", path.relative(ROOT, file));
+}
+// The welcome guide in Arabic, with a tiny chrome.* stub so it runs outside the extension.
+fs.cpSync(path.join(ROOT, "extension", "welcome"), path.join(WORK, "welcome"), { recursive: true });
+const welcome = path.join(WORK, "welcome", "welcome.html");
+const stubWelcome = "<script>window.chrome={runtime:{getURL:(p)=>p,openOptionsPage(){}},tabs:{create(){}}," +
+  "storage:{local:{get:(k,cb)=>cb&&cb({}),set(){}},sync:{get:(k,cb)=>cb({profile:{}}),set:(v,cb)=>cb&&cb()}}};" +
+  "addEventListener('load',()=>setTimeout(()=>document.getElementById('langAr').click(),200));</script>";
+fs.writeFileSync(welcome, fs.readFileSync(welcome, "utf8").replace("<head>", "<head>" + stubWelcome));
+const arFile = path.join(out, "welcome-ar.png");
+execFileSync(browser, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+  "--force-device-scale-factor=1", "--user-data-dir=" + path.join(WORK, "profile"), "--window-size=1100,760",
+  "--virtual-time-budget=3000", "--screenshot=" + arFile, "file:///" + welcome.replace(/\\/g, "/")],
+  { stdio: "ignore", timeout: 60000 });
+console.log("wrote", path.relative(ROOT, arFile));
+
+// Store pictures that already show real screens.
+for (const name of ["2-criteria-examiner", "3-sis-sections", "4-semester-plan"]) {
+  fs.copyFileSync(path.join(ROOT, "docs", "store", name + ".png"), path.join(out, name + ".png"));
+}
+fs.rmSync(WORK, { recursive: true, force: true });

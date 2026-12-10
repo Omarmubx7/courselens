@@ -36,7 +36,8 @@ HOW IT WORKS
 3. Press "Copy course for AI" and paste it into your AI.
 
 WHAT YOU GET
-• Your whole course in one file, in week order, with PDF text included.
+• Your whole course in one file, in week order, with the text of PDF, Word, PowerPoint and Excel files included.
+• A "where you stand" table: what you handed in, grades and tutor feedback.
 • Every Pass / Merit / Distinction criterion from your assignment briefs, in one table at the top.
 • A built-in study prompt: your AI acts as a coach that plans every criterion with you, and as a strict examiner that checks your draft against the brief, criterion by criterion.
 • Lecture video transcripts (optional free helper that runs on your own computer).
@@ -119,8 +120,8 @@ If the repository should stay private, create a public GitHub Gist (or a Google 
 1. Sign in with a free Firefox account → **Submit a New Add-on**.
 2. Choose **On this site** (listed on addons.mozilla.org, public) or **On your own** (unlisted: Mozilla signs the file and you share it yourself; good for the pilot).
 3. Upload `dist/htu-bridge-<version>-firefox.zip`. The add-on id is fixed as `htu-bridge@htu-bridge` (the transcript helper relies on it; never change it).
-4. **Source code question**: answer **No**. The only minified file is pdf.js (`vendor/pdfjs/pdf.min.js`), an unmodified Mozilla library; if a reviewer asks, point to the pdf.js release it came from.
-5. Listing: reuse the texts above. Category: **Education**. Licence: pick one (e.g. "All rights reserved" if you don't want to open-source it).
+4. **Source code question**: answer **No**. The only minified file is pdf.js (`vendor/pdfjs/pdf.min.js`), an unmodified copy of `pdfjs-dist` 3.11.174 `legacy/build/` (pdf.min.js and pdf.worker.min.js are byte-identical to the npm package).
+5. Listing: reuse the texts above. Firefox has no Education category: pick **Search Tools** and **Download Management**. Leave "experimental" and "requires payment" unticked. Licence: **All Rights Reserved** while the repo is private. Support website: leave empty until the repo or a public page exists.
 6. Privacy policy: paste the text of `docs/PRIVACY.md` (Firefox accepts the text itself, no link needed).
 7. Data collection (asked in the form and declared in the manifest): **none**.
 8. Reviewer notes: same as the Chrome reviewer notes above.

@@ -3,7 +3,7 @@
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
 // Chrome runs this as a service worker; Firefox loads the libs first via
 // background.scripts (see tools/store/package.js), where importScripts is absent.
-if (typeof importScripts === "function") importScripts("../lib/bundle.js", "../lib/transcripts.js", "../lib/auto-update.js");
+if (typeof importScripts === "function") importScripts("../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/auto-update.js");
 
 const HOST = "com.htu.bridge.transcriber";
 const MCP_HOST = "com.htu.bridge.mcp";
@@ -45,7 +45,7 @@ async function setBadge(text, title, color) {
   try {
     await Promise.all([
       chrome.action.setBadgeText({ text }),
-      chrome.action.setBadgeBackgroundColor({ color: color || "#1a56db" }),
+      chrome.action.setBadgeBackgroundColor({ color: color || "#b92433" }),
       chrome.action.setTitle({ title: title || "HTU Bridge" }),
     ]);
   } catch (e) {
@@ -54,7 +54,7 @@ async function setBadge(text, title, color) {
 }
 
 function badgeFor(crawl) {
-  if (!crawl) return { text: "", title: "HTU Bridge", color: "#1a56db" };
+  if (!crawl) return { text: "", title: "HTU Bridge", color: "#b92433" };
   if (crawl.status === "running") {
     const done = Math.max(0, Number(crawl.done) || 0);
     const total = Math.max(0, Number(crawl.total) || 0);
@@ -63,7 +63,7 @@ function badgeFor(crawl) {
     return {
       text: pct + "%",
       title: "HTU Bridge: crawling " + detail + (crawl.current ? " — " + crawl.current : ""),
-      color: "#1a56db",
+      color: "#b92433",
     };
   }
   if (crawl.status === "transcribing") {
@@ -74,13 +74,13 @@ function badgeFor(crawl) {
     return {
       text: pct + "%",
       title: "HTU Bridge: transcribing " + (total ? done + "/" + total : "…"),
-      color: "#7c3aed",
+      color: "#dc2d59",
     };
   }
   if (crawl.status === "error") {
     return { text: "!", title: "HTU Bridge: crawl needs attention — open the popup", color: "#b91c1c" };
   }
-  return { text: "", title: "HTU Bridge", color: "#1a56db" };
+  return { text: "", title: "HTU Bridge", color: "#b92433" };
 }
 
 function save(crawl) {
@@ -96,7 +96,7 @@ function save(crawl) {
 }
 
 async function clearBadge() {
-  await setBadge("", "HTU Bridge", "#1a56db");
+  await setBadge("", "HTU Bridge", "#b92433");
 }
 
 async function readText(path) {
@@ -118,12 +118,13 @@ async function autoConfig() {
 }
 
 // Same composition as the popup: base packs + one pack per profile course + profile.
-async function packText() {
+async function packText(courseCode) {
   const { profile = {} } = await chrome.storage.sync.get("profile");
   const base = await Promise.all(["packs/htu-core.md", "packs/pearson-criteria.md"].map(readText));
-  const codes = String(profile.courses || "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
-  const courses = await Promise.all(codes.map((c) => readText("packs/courses/" + c + ".md")));
-  return HTBundle.packMarkdown(base.concat(courses), profile);
+  // Only the course being exported: other courses' notes would mislead the AI.
+  const code = String(courseCode || "").toLowerCase();
+  const own = code ? await readText("packs/courses/" + code + ".md") : "";
+  return HTBundle.packMarkdown(base.concat(own), Object.assign({}, profile, { courses: code }));
 }
 
 function transcriptKeys(videos) {
@@ -145,7 +146,7 @@ async function readTranscripts(videos) {
 async function buildBundle(crawl) {
   const videos = HTTranscripts.collect(crawl.pages);
   const transcripts = await readTranscripts(videos);
-  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(), transcripts });
+  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || "")), transcripts });
   const record = {
     courseId: String(crawl.courseId),
     builtAt: new Date().toISOString(),
@@ -477,6 +478,8 @@ async function handle(msg) {
     case "crawlError": {
       if (!crawl) crawl = blankCrawl(courseId);
       crawl.status = msg.action === "crawlDone" ? "done" : msg.action === "crawlCancel" ? "cancelled" : "error";
+      // Remember which version captured it, so an update can recapture old copies.
+      crawl.extVersion = chrome.runtime.getManifest ? chrome.runtime.getManifest().version : "";
       crawl.error = msg.action === "crawlError" ? msg.error || "unknown error" : "";
       crawl.current = "";
       crawl = await save(crawl);
@@ -618,7 +621,9 @@ async function handleMcp(msg) {
       const { courseId } = args || {};
       const crawl = await readCrawl(courseId);
       if (!crawl) return { error: "course not found" };
-      // Look for assignment-type pages with deadlines
+      const briefs = (crawl.pages || [])
+        .map((p) => ({ title: p.title, source_url: p.source_url, criteria: HTBundle.parseCriteria(p) }))
+        .filter((b) => b.criteria.length);
       const assignments = (crawl.pages || []).filter((p) => p && p.type === "assignment");
       const criteria = assignments.map((a) => ({
         title: a.title,
@@ -626,7 +631,7 @@ async function handleMcp(msg) {
         deadlines: a.deadlines || [],
         hasBundle: !!crawl.bundle,
       }));
-      return { courseId, assignments: criteria };
+      return { courseId, briefs, assignments: criteria };
     }
     case "search_course": {
       const { courseId, query } = args || {};
@@ -658,12 +663,6 @@ async function handleMcp(msg) {
   }
 }
 
-// Extend handle() to route MCP messages
-const originalHandle = handle;
-// We'll patch handle below by replacing the default case - actually, let's
-// just add MCP routing inside handle. The edit above already added the
-// functions; now we need to add routing in handle().
-
 let chain = Promise.resolve();
 function enqueue(msg) {
   const run = chain.then(() => handle(msg));
@@ -683,6 +682,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       .catch((e) => sendResponse({ error: e && e.message ? e.message : String(e) }));
     return true;
   }
+  // Firefox only: the crawl hands files here because pdf.js can't run in its
+  // content scripts. Runs beside the crawl queue so it never blocks it.
+  if (msg.action === "fileExtract") {
+    const isPdf = msg.kind === "pdf";
+    if (isPdf && !globalThis.HTPdf) { sendResponse({ error: "PDF reader not available here" }); return; }
+    (isPdf ? HTPdf.extractPdf(msg.bytes) : HTFiles.extractFile(msg.bytes, msg.kind))
+      .then((r) => sendResponse({ markdown: r.markdown, pages: r.pages, pageCount: r.pageCount, truncated: r.truncated }))
+      .catch((e) => sendResponse({ error: e && e.message ? e.message : String(e) }));
+    return true;
+  }
   const isCrawl = msg.action.startsWith("crawl") || msg.action === "bundleGet" ||
     msg.action === "bundleRebuild" || msg.action === "transcribeStart" ||
     msg.action === "transcribeAll" || msg.action.startsWith("mcp");
@@ -693,7 +702,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   return true; // async response
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
+  // First install only (not updates): show the 1-minute welcome guide.
+  if (details && details.reason === "install") {
+    try { chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") }); } catch (e) { /* no tabs API in tests */ }
+  }
   chrome.storage.sync.get("profile", (d) => {
     if (!d.profile) chrome.storage.sync.set({ profile: { major: "", courses: "", language: "English" } });
   });

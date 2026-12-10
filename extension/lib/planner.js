@@ -58,7 +58,8 @@
           if (r) add({ label: r.label, date: r.date, hasTime: r.hasTime, source: "eLearning" });
           else unread.push({ course, what: oneLine(p.title), text: oneLine(txt) });
         });
-        if (/^PDF text \(/.test(p.markdown || "")) briefDates(p.markdown).forEach((r) => add(Object.assign(r, { source: "brief PDF" })));
+        const fileTexts = [p.markdown].concat((p.files || []).map((f) => f.text)).filter((t) => /^(PDF|File) text \(/.test(t || ""));
+        fileTexts.forEach((t) => briefDates(t.replace(/\|/g, " ")).forEach((r) => add(Object.assign(r, { source: "brief PDF" }))));
       });
     });
     return { items: items.sort((a, b) => a.date - b.date), unread };
@@ -93,7 +94,6 @@
     const age = when ? daysBetween(new Date(when), now) : null;
     const meta = [pages.length + " pages captured"];
     if (age != null) meta.push("captured " + (age <= 0 ? "today" : age + " day" + (age === 1 ? "" : "s") + " ago"));
-    if (c.homeUrl) meta.push("[course](" + c.homeUrl + ")");
     out.push("_" + meta.join(" · ") + "_", "");
     if (age != null && age > 7) out.push("> Captured over a week ago: new deadlines or files may be missing. Recapture to refresh.", "");
     const briefs = B ? pages.filter((p) => B.assignmentChecklist(p)) : [];
@@ -144,7 +144,8 @@
     if (passed.length) out.push("## Passed in the last 14 days", "", deadlineTable(passed, now), "");
     if (unread.length) out.push("## Dates I could not read", "", unread.map((u) => "- " + u.course + " · " + u.what + ": " + u.text).join("\n"), "");
     out.push("## Courses", "", crawls.length ? crawls.map((c) => courseSection(c, now)).join("\n") : "_No courses captured yet._", "");
-    out.push("## SIS", "", sisSection(input.sis, now));
+    const sisText = sisSection(input.sis, now);
+    out.push("## SIS", "", globalThis.HTBundle ? HTBundle.stripLinks(sisText) : sisText);
     return out.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\n+$/, "") + "\n";
   }
 

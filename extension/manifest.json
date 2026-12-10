@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HTU Bridge",
-  "version": "0.9.3",
+  "version": "0.9.13",
   "description": "Give your own AI access to your HTU eLearning content with HTU and Pearson context attached.",
   "permissions": [
     "storage",
@@ -23,6 +23,8 @@
       "js": [
         "vendor/pdfjs/pdf.min.js",
         "lib/pdf.js",
+        "lib/office.js",
+        "lib/progress.js",
         "lib/html2md.js",
         "content/extract.js",
         "content/crawl.js"

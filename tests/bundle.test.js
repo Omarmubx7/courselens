@@ -42,10 +42,10 @@ test("bundle has course front-matter, contents and every page", () => {
   assert.match(md, /## Contents/);
   assert.match(md, /^1\. Key Concepts in Networking$/m, "contents lists titles only");
   assert.match(md, /## 1\. Key Concepts in Networking/);
-  assert.match(md, /_lecture · Week \(1\) : Introduction to Networking · \[source\]\(https:\/\/elearning\.htu\.edu\.jo\/mod\/page\/view\.php\?id=166948\)_/);
+  assert.match(md, /_lecture · Week \(1\) : Introduction to Networking_/);
   assert.match(md, /## 2\. Assignment Brief/);
   assert.match(md, /Intro text\./);
-  assert.match(md, /- Video \(no transcript yet\): https:\/\/player\.vimeo\.com\/video\/1098115072/);
+  assert.match(md, /- Video \(no transcript yet\): its words are not in this file\./);
   assert.match(md, /\*\*Deadline:\*\* Due: 12 December 2026, 11:59 PM/);
   assert.doesNotMatch(md, /Captured:/, "per-page timestamps dropped");
   assert.doesNotMatch(md, /File: \[Brief\.pdf\]/, "a resource is not listed again as its own attachment");
@@ -160,7 +160,7 @@ test("a video without a transcript section falls back to the link only", () => {
   const md = bundleMarkdown(CRAWL, { transcripts: {} });
   assert.doesNotMatch(md, /#### Transcript/);
   assert.doesNotMatch(md, /^transcripts:/m);
-  assert.match(md, /- Video \(no transcript yet\): https:\/\/player\.vimeo\.com\/video\/1098115072/);
+  assert.match(md, /- Video \(no transcript yet\): its words are not in this file\./);
 });
 
 test("assignment checklist extracts P/M/D criteria into checkboxes", () => {
@@ -195,9 +195,10 @@ test("assignment checklist is embedded in the bundle for assignment pages", () =
     }],
   };
   const md = bundleMarkdown(crawl, {});
-  assert.match(md, /### Pass\/Merit\/Distinction Checklist/);
-  assert.match(md, /- \[ \] \*\*P1\*\*/);
-  assert.match(md, /- \[ \] \*\*D1\*\*/);
+  // One copy only: the criteria table at the top, not a second checklist below.
+  assert.match(md, /\| P1 \| Set \| Set up the environment\./);
+  assert.match(md, /\| D1 \| Critically evaluate \|/);
+  assert.doesNotMatch(md, /### Pass\/Merit\/Distinction Checklist/);
 });
 
 test("criteria target: every criterion from every brief, with its verb, above Contents", () => {
@@ -211,4 +212,67 @@ test("criteria target: every criterion from every brief, with its verb, above Co
   assert.equal(criteriaTarget([{ type: "page", title: "x", markdown: "no brief" }]), "");
   const md = bundleMarkdown({ courseId: 1, courseTitle: "Net", pages: [brief] });
   assert.ok(md.indexOf("## Criteria target") < md.indexOf("## Contents"));
+});
+
+test("assignment pages: Moodle UI noise removed, facts kept (grade, feedback, similarity, file names)", () => {
+  const { pageSection } = require("../extension/lib/bundle");
+  const T = "https://elearning.htu.edu.jo";
+  const md = [
+    "##### Submission status",
+    "",
+    "| Submission status | Submitted for grading |",
+    "| --- | --- |",
+    "| File submissions | - ![Student.pptx](" + T + "/theme/image.php/lambda/core/1/f/powerpoint) [Student.pptx](" + T + "/pluginfile.php/1/assignsubmission_file/submission_files/9/Student.pptx?forcedownload=1) ![Turnitin ID: 3100472808](" + T + "/theme/image.php/lambda/plagiarism_turnitin/1/turnitin-icon)Turnitin ID: 3100472808 59% 26 November 2026, 1:56 PM |",
+    "| Submission comments | ___picture______name___ - ___time___ ___content___ [Show comments](" + T + "/mod/assign/view.php?id=1&useridlistid=abc&action) Comments (0) - Save comment \| Cancel |",
+    "",
+    "##### Feedback",
+    "",
+    "| Grade | 9.00 / 10.00 |",
+    "| --- | --- |",
+    "| Graded by | [ST](" + T + "/user/view.php?id=49412&course=7440)Teacher Name |",
+    "| Feedback comments | ![View full](" + T + "/theme/image.php/lambda/core/1/t/switch_plus) Areas for improvement: Functional Requirements: Only five are provided. Add ... ![View summary](" + T + "/theme/image.php/lambda/core/1/t/switch_minus) Areas for improvement: Functional Requirements: Only five are provided. Add requirements for cancellation. |",
+    "",
+    " **Opened:** Tuesday, 25 November 2026, 12:00 AM",
+    " **Due:** Saturday, 28 November 2026, 11:59 PM",
+  ].join("\n");
+  const s = pageSection({
+    type: "assignment", title: "Assignment Submission - Part 1", markdown: md,
+    deadlines: ["Done: View Done: Make a submission Opened: Tuesday, 25 November 2026, 12:00 AM Due: Saturday, 28 November 2026, 11:59 PM"],
+    attachments: [
+      { name: "Student.pptx", url: T + "/pluginfile.php/1/assignsubmission_file/submission_files/9/Student.pptx?forcedownload=1" },
+      { name: "AI%20Policy.png", url: T + "/pluginfile.php/2/mod_label/intro/AI%20Policy.png" },
+    ],
+  }, 8, {});
+  assert.doesNotMatch(s, /theme\/image\.php|useridlistid|___picture|user\/view\.php|Turnitin ID|assignsubmission_file/);
+  assert.match(s, /Turnitin similarity: 59%/);
+  assert.match(s, /\| File submissions \| - Student\.pptx/);
+  assert.match(s, /Graded by \| Teacher Name/);
+  assert.match(s, /\| Feedback comments \| Areas for improvement: Functional Requirements: Only five are provided\. Add requirements for cancellation\. \|/);
+  assert.doesNotMatch(s, /\*\*Deadline:\*\*/); // same dates already on the page
+  assert.match(s, /- File: AI Policy\.png _\(image: not readable here/);
+});
+
+test("Turnitin's own error messages are dropped from submission tables", () => {
+  const { cleanMoodleNoise } = require("../extension/lib/bundle.js");
+  const md = "| File submissions | - Slides.pptx This file has not been submitted to Turnitin because there is a problem editing the module settings in Turnitin which is preventing submissions, please consult your API logs for further information 26 November 2026, 1:56 PM - Report.docx Turnitin ID: 123 59% 26 November 2026, 1:56 PM |\n" +
+    "| File submissions | - design.docx Turnitin has returned an error with your submission: Your submission must contain 20 words or more. 29 October 2026, 9:36 AM |";
+  const out = cleanMoodleNoise(md);
+  assert.doesNotMatch(out, /API logs|20 words|has not been submitted/);
+  assert.match(out, /Slides\.pptx 26 November 2026, 1:56 PM/);
+  assert.match(out, /Report\.docx Turnitin similarity: 59%/);
+  assert.match(out, /design\.docx 29 October 2026/);
+});
+
+test("links are replaced by their words; code is left alone", () => {
+  const { stripLinks } = require("../extension/lib/bundle.js");
+  const md = "See [the brief](https://elearning.htu.edu.jo/mod/resource/view.php?id=1) and [Review](https://elearning.htu.edu.jo/q?a=(1)).\n" +
+    "Click [https://www.youtube.com/watch?v=abc](https://www.youtube.com/watch?v=abc) to open. ![diagram](https://elearning.htu.edu.jo/x.png)\n" +
+    "Login: https://elearning.htu.edu.jo/login/index.php.\n```\ncurl http://192.168.1.1/[a](b)\n```";
+  assert.equal(stripLinks(md), "See the brief and Review.\nClick (a page on youtube.com, not included) to open. (picture: diagram)\nLogin: \n```\ncurl http://192.168.1.1/[a](b)\n```");
+});
+
+test("a course file has no links below the front-matter", () => {
+  const md = bundleMarkdown(CRAWL, {});
+  const body = md.slice(md.indexOf("\n---\n", 4) + 5);
+  assert.doesNotMatch(body, /\]\(https?:|https:\/\/elearning|player\.vimeo/);
 });

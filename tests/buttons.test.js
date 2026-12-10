@@ -42,7 +42,7 @@ function optionsPage(opts) {
       set: (v, cb) => { synced = JSON.parse(JSON.stringify(v)); if (cb) cb(); },
     } },
   };
-  const w = page("extension/options/options.html", ["extension/lib/errors.js", "extension/options/options.js"], chrome);
+  const w = page("extension/options/options.html", ["extension/lib/errors.js", "extension/lib/ai-sites.js", "extension/options/options.js"], chrome);
   return { w, sent, synced: () => synced };
 }
 
@@ -52,9 +52,11 @@ test("Profile page: fields load, Save keeps auto-added course names", async () =
   assert.equal(p.w.document.getElementById("major").value, "CS");
   assert.match(p.w.document.getElementById("auto").textContent, /Business Process Support \(bps\)/);
   p.w.document.getElementById("language").value = "Arabic";
+  p.w.document.getElementById("ai").value = "gemini";
   press(p.w, "save");
   await tick(p.w);
   assert.equal(p.synced().profile.language, "Arabic");
+  assert.equal(p.synced().profile.ai, "gemini");
   assert.deepEqual(p.synced().profile.courseNames, { bps: "Business Process Support" });
   assert.equal(p.w.document.getElementById("ok").textContent, "Saved");
 });
@@ -236,3 +238,54 @@ test("SIS page: 'Copy course list for AI' copies the visible table", async () =>
   assert.match(p.clip[0], /# SIS course list/);
   assert.match(p.clip[0], /\| 40201360 \| 5 \|/);
 });
+
+// --- Welcome guide -----------------------------------------------------------
+function welcomePage() {
+  let synced = { profile: { major: "CS", language: "English" } };
+  const local = {};
+  const opened = [];
+  const chrome = {
+    runtime: { getURL: (p) => "chrome-extension://" + EXT_ID + "/" + p },
+    tabs: { create: (o) => opened.push(o.url) },
+    storage: {
+      sync: { get: (k, cb) => cb(JSON.parse(JSON.stringify(synced))), set: (v, cb) => { synced = JSON.parse(JSON.stringify(v)); if (cb) cb(); } },
+      local: { get: (k, cb) => cb({ ...local }), set: (v) => Object.assign(local, v) },
+    },
+  };
+  const w = page("extension/welcome/welcome.html", ["extension/lib/ai-sites.js", "extension/welcome/welcome.js"], chrome);
+  return { w, opened, local, synced: () => synced };
+}
+
+test("Welcome guide: picking an AI and answer language saves them to the profile", async () => {
+  const p = welcomePage();
+  assert.equal(p.local.onboarded, true);
+  const claude = [...p.w.document.querySelectorAll("#aiChoices button")].find((b) => b.textContent === "Claude");
+  claude.click();
+  await tick(p.w);
+  assert.equal(p.synced().profile.ai, "claude");
+  assert.equal(p.synced().profile.major, "CS"); // other fields kept
+  assert.equal(claude.getAttribute("aria-pressed"), "true");
+  p.w.document.querySelector('#langChoices [data-lang="Arabic"]').click();
+  await tick(p.w);
+  assert.equal(p.synced().profile.language, "Arabic");
+  assert.match(p.w.document.getElementById("saved").textContent, /Saved/);
+});
+
+test("Welcome guide: Arabic switch flips the page to right-to-left Arabic, and back", () => {
+  const p = welcomePage();
+  press(p.w, "langAr");
+  assert.equal(p.w.document.documentElement.dir, "rtl");
+  assert.match(p.w.document.querySelector('[data-t="title"]').textContent, /أهلاً/);
+  press(p.w, "langEn");
+  assert.equal(p.w.document.documentElement.dir, "ltr");
+  assert.equal(p.w.document.querySelector('[data-t="title"]').textContent, "Welcome to HTU Bridge");
+});
+
+test("Welcome guide: buttons open eLearning and the transcript setup", () => {
+  const p = welcomePage();
+  press(p.w, "openElearning");
+  press(p.w, "finish");
+  press(p.w, "openSetup");
+  assert.deepEqual(p.opened, ["https://elearning.htu.edu.jo/my/", "https://elearning.htu.edu.jo/my/", "chrome-extension://" + EXT_ID + "/install/index.html"]);
+});
+

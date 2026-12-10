@@ -38,6 +38,7 @@ function popup(opts) {
   w.chrome = {
     runtime: {
       getURL: (p) => p,
+      getManifest: o.version ? () => ({ version: o.version }) : undefined,
       sendMessage: async (msg) => {
         if (msg.action === "crawlGet") return o.crawl === undefined ? CRAWL : o.crawl;
         if (msg.action === "transcribeCancel") return o.cancelReply || { ...CRAWL, status: "done", transcriptCount: 1 };
@@ -72,11 +73,11 @@ function popup(opts) {
           return {};
         },
       },
-      sync: { get: async () => ({ profile: { major: "CS", courses: "bps" } }) },
+      sync: { get: async () => ({ profile: Object.assign({ major: "CS", courses: "bps" }, o.profile || {}) }) },
       onChanged: { addListener: (fn) => storageListeners.push(fn) },
     },
   };
-  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };
@@ -353,7 +354,7 @@ test("hero: crawled course offers one big Copy course button that copies the bun
   const clip = p.channel.find((c) => c[0] === "clip");
   assert.ok(clip);
   assert.match(clip[1], /Key Concepts/);
-  assert.match(p.text("s"), /Paste it into your AI chat/);
+  assert.match(p.text("s"), /paste it into your AI chat/i);
 });
 
 test("hero: uncrawled course starts the capture from the big button", async () => {
@@ -572,3 +573,57 @@ test("Firefox: refusing access explains why it is needed", async () => {
   assert.match(p.text("s"), /Access was not allowed/);
 });
 
+test("after copying, one button opens the student's AI chat to paste", async () => {
+  const p = popup({ profile: { ai: "chatgpt" } });
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("next").style.display, "none");
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("next").style.display, "");
+  assert.match(p.text("openai"), /^Open ChatGPT and paste \(Ctrl\+V\)$/);
+  p.w.document.getElementById("openai").click();
+  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && c[1].url === "https://chatgpt.com/"));
+});
+
+test("after copying with no AI chosen, the button opens the guide's AI step", async () => {
+  const p = popup();
+  await tick(p.w);
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  assert.match(p.text("openai"), /Choose your AI chat/);
+  p.w.document.getElementById("openai").click();
+  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && /welcome\/welcome\.html#ai$/.test(c[1].url)));
+});
+
+test("New here? shows until the guide was seen; How to use always opens it", async () => {
+  const fresh = popup();
+  await tick(fresh.w);
+  assert.equal(fresh.w.document.getElementById("newhere").style.display, "block");
+  fresh.w.document.getElementById("help").dispatchEvent(new fresh.w.MouseEvent("click", { bubbles: true, cancelable: true }));
+  assert.ok(fresh.channel.some((c) => c[0] === "tabs.create" && /welcome\/welcome\.html$/.test(c[1].url)));
+  const seen = popup({ local: { onboarded: true } });
+  await tick(seen.w);
+  assert.notEqual(seen.w.document.getElementById("newhere").style.display, "block");
+});
+
+test("a course captured by an older version says so and points to Re-crawl", async () => {
+  const old = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.3" } });
+  await tick(old.w);
+  assert.equal(old.text("heroTitle"), "Course ready (older capture)");
+  assert.match(old.text("heroSub"), /Re-crawl course/);
+  const same = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.6" } });
+  await tick(same.w);
+  assert.equal(same.text("heroTitle"), "Course ready");
+});
+
+test("a course file carries only its own course notes and name, not every course opened", async () => {
+  const profile = { courses: "networking-fall-27, computing-research-project-4-0-fall-27", courseNames: { "networking-fall-27": "Networking-Fall/27", "computing-research-project-4-0-fall-27": "Computing Research Project-4-0-Fall/27" } };
+  const p = popup({ profile, crawl: { ...CRAWL, courseTitle: "Computing Research Project-4-0-Fall/27" } });
+  await tick(p.w);
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  const md = p.channel.find((c) => c[0] === "clip")[1];
+  assert.doesNotMatch(md, /courses\/networking/);
+  assert.match(md, /courses\/computing-research-project-4-0-fall-27\.md/); // the stub echoes the pack path asked for
+  assert.match(md, /- Courses: Computing Research Project-4-0-Fall\/27$/m);
+});

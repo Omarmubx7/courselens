@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTU Bridge privacy policy</title>
+<link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+<script type="module" src="/src/privacy.js"></script>
+</head>
+<body>
+<header class="nav solid"><a class="brand" href="/"><img src="/img/logo.svg" alt="" width="30" height="30">HTU Bridge</a><nav><a href="/">Back to the home page</a></nav></header>
+<main class="prose">
+<h1>HTU Bridge privacy policy</h1>
+<p>Effective: 2026-12-07 · Contact: the support email on the add-on's store page</p>
+<p>HTU Bridge ("the extension") helps HTU students export content they can already see on <code>elearning.htu.edu.jo</code> and <code>sis.htu.edu.jo</code> into Markdown for study with their own AI tools. <b>It collects nothing.</b></p>
+<h2>What the extension accesses, and why</h2>
+<ul>
+<li><b>Your eLearning course pages</b> (<code>https://elearning.htu.edu.jo/*</code>): only when you open or crawl them, in your own logged-in browser, including the course files on them (PDF, Word, PowerPoint, Excel, text). Files you submitted yourself are never opened. Read locally; nothing is sent anywhere.</li>
+<li><b>SIS pages you open</b> (<code>https://sis.htu.edu.jo/</code>, e.g. course list, schedule, study plan): read-only, copied to your clipboard only when you click; the last copy of each page is kept in the extension's local storage so the semester planner can include it (your timetable, for example). The only form it sends is the SIS course search, when you ask it to look up several course numbers; it never registers, drops or changes anything, and the login page is never read.</li>
+<li><b>Your browser storage</b>: crawled pages, transcripts (Whisper), the bundle cache, saved SIS pages and the SIS section search results, and your profile (major/courses/language) are stored locally in the extension's local storage on your device. Only the small profile (major/courses/language/AI choice) uses the browser's own sync storage, so it follows you only if you turned on Chrome or Firefox sync yourself. Nothing is sent to any developer server, because there is none.</li>
+<li><b>Video audio</b> (only if you install the optional transcript helper): the extension asks the local helper to transcribe a lecture you opened; the helper downloads that video's audio from Vimeo and runs Whisper <b>on your machine</b>. Audio never leaves your computer and is deleted after transcription; the transcript text is stored locally.</li>
+</ul>
+<h2>What the extension never does</h2>
+<ul>
+<li>No analytics, no telemetry, no crash reporting, no ads, no tracking.</li>
+<li>No accounts, no sign-in, no server of its own.</li>
+<li>No cookies or credentials are read, stored or transmitted at any time. The extension never touches your session; the browser attaches it automatically because you are already signed in.</li>
+<li>No data is shared with the developer or any third party. The bundled "context pack" is static text shipped inside the extension.</li>
+<li>No remote code and no remote configuration: the settings the extension reads are bundled inside it. Updates ship through the browser's add-on store like any other extension.</li>
+<li>No AI is built in. The extension never sends your course content to an AI or anywhere else; you choose where to paste it.</li>
+</ul>
+<h2>Permissions in plain words</h2>
+<ul>
+<li><code>storage</code>: keep your captured courses on your computer.</li>
+<li><code>scripting</code>: start a capture in an HTU eLearning tab that was already open, using only the extension's own files.</li>
+<li><code>nativeMessaging</code>: talk to the optional transcript helper on your own computer.</li>
+<li>Access to <code>elearning.htu.edu.jo</code> and <code>sis.htu.edu.jo</code> only. No other website.</li>
+</ul>
+<h2>Your controls</h2>
+<ul>
+<li>Delete everything the extension stored: remove the extension (Chrome: <code>chrome://extensions</code>; Firefox: <code>about:addons</code>), which deletes its storage; delete <code>tools/transcriber/cache/</code> for cached transcripts.</li>
+<li>Removing the extension deletes its storage with it.</li>
+<li>The optional transcript helper registers a native messaging host; remove it with <code>tools/transcriber/uninstall.ps1</code> (or <code>uninstall.sh</code>) and the extension's install page documents the same steps.</li>
+</ul>
+<h2>Students under 18</h2>
+<p>HTU Bridge does not knowingly collect any data from anyone; it only renders data that is already on the student's own screen locally. Parents/guardians can remove the extension at any time as above.</p>
+<h2>Arabic summary</h2>
+<p dir="rtl" lang="ar">امتداد HTU Bridge لا يجمع أي بيانات. يعمل داخل متصفحك فقط، يستخدم جلسة تسجيل الدخول الخاصة بك كما هي، ويخزّن كل شيء محليًا على جهازك. لا يرسل أي شيء إلى أي خادم. يمكنك حذف كل ما خزّنه الامتداد بإزالة الامتداد من صفحة الإضافات في متصفحك في أي وقت.</p>
+<h2>Changes</h2>
+<p>Changes to this policy ship with the extension; the version shown in <code>manifest.json</code> identifies which policy applies.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTU Bridge: your HTU course, across to your AI</title>
+<meta name="description" content="A free browser extension for HTU students. It carries your eLearning course to your own AI as one file: slides, brief, criteria and deadlines. Nothing is uploaded.">
+<meta name="theme-color" content="#f2f3f5">
+<link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+<script>
+  // Set language before first paint, so Arabic readers never see English flash.
+  try {
+    var l = localStorage.getItem("htuLang") || ((navigator.language || "").toLowerCase().indexOf("ar") === 0 ? "ar" : "en");
+    document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+  } catch (e) {}
+  document.documentElement.classList.add("js");
+</script>
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <svg viewBox="0 0 128 128" class="intro-mark">
+    <path class="i-tower" d="M36.5 106V22"/><path class="i-tower" d="M91.5 106V22"/>
+    <path class="i-deck" d="M28 69h72"/>
+    <path class="i-cable" d="M36.5 26 Q64 92 91.5 26"/>
+    <path class="i-hanger" d="M52 50v13M76 50v13"/>
+  </svg>
+  <p class="loader-pct"><span id="loaderPct">0</span>%</p>
+</div>
+
+<canvas id="bridge" aria-hidden="true"></canvas>
+<svg class="bridge-still" id="bridgeStill" viewBox="0 0 800 360" aria-hidden="true">
+  <g fill="none" stroke="#d22334" stroke-linecap="round">
+    <path stroke-width="5" d="M250 330V40M550 330V40M250 40h0M550 40h0"/>
+    <path stroke-width="3" d="M40 230H760"/>
+    <path stroke-width="3" d="M60 225 Q155 200 250 46 Q400 230 550 46 Q645 200 740 225"/>
+    <path stroke-width="1.4" d="M290 92v138M330 132v98M370 162v68M400 172v58M430 162v68M470 132v98M510 92v138M200 124v106M150 170v60M600 124v106M650 170v60"/>
+  </g>
+  <g stroke="#121216" stroke-opacity=".12"><path d="M0 345H800M0 355H800"/></g>
+</svg>
+
+<header class="nav">
+  <a class="brand" href="#top" data-scroll><img src="/img/logo.svg" alt="" width="34" height="34"><span>HTU Bridge</span></a>
+  <nav aria-label="Main">
+    <a href="#crossing" data-scroll data-i18n="nav.how">How it works</a>
+    <a href="#file" data-scroll data-i18n="nav.file">The file</a>
+    <a href="#privacy" data-scroll data-i18n="nav.privacy">Privacy</a>
+    <a href="#faq" data-scroll data-i18n="nav.faq">Questions</a>
+  </nav>
+  <button class="lang" id="langBtn" type="button" data-i18n="nav.lang">العربية</button>
+  <a class="nav-install" href="#install" data-scroll data-i18n="nav.install">Install</a>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <h1 class="hero-title"><span class="line" data-i18n="hero.l1">Your course,</span><span class="line red" data-i18n="hero.l2">across the bridge.</span></h1>
+    <div class="hero-foot">
+      <p data-i18n="hero.sub">A free browser extension for HTU students. It carries your eLearning course to your own AI, as one file.</p>
+      <div class="ctas">
+        <a class="btn" data-store="firefox" href="#install" data-i18n="cta.firefox">Add to Firefox</a>
+        <a class="btn ghost" data-store="chrome" href="#install" data-i18n="cta.chrome">Add to Chrome</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="crossing" id="crossing" aria-labelledby="crossTitle">
+    <div class="crossing-sticky">
+      <h2 id="crossTitle" class="corner-title" data-i18n="cross.title">How it works</h2>
+      <ol class="captions">
+        <li class="on" data-i18n="cross.c1">This is your course on eLearning. Lectures, slides, the brief, the tasks.</li>
+        <li data-i18n="cross.c2">HTU Bridge reads it page by page, in your own signed-in browser.</li>
+        <li data-i18n="cross.c3">PDF, Word and PowerPoint become text your AI can actually read.</li>
+        <li data-i18n="cross.c4">On the other side: one file. Copy, paste, ask.</li>
+      </ol>
+      <div class="readout" aria-hidden="true">
+        <span class="readout-course">Networking-Fall/27</span>
+        <span class="readout-text" id="readout">0 / 42</span>
+        <span class="readout-bar"><i id="readoutFill"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="file" id="file" aria-labelledby="fileTitle">
+    <div class="pan-sticky">
+      <div class="pan-track" id="panTrack">
+        <div class="panel panel-intro">
+          <h2 id="fileTitle" data-i18n="file.title">What your AI receives</h2>
+          <p class="note" data-i18n="file.note">Examples from a real HTU Networking course, shortened to fit.</p>
+        </div>
+        <article class="panel">
+          <h3 class="word" data-i18n="file.w1">Criteria</h3>
+          <p data-i18n="file.s1">Every Pass, Merit and Distinction criterion from your brief, in one table.</p>
+<pre class="code" dir="ltr"><b>## Criteria target (every criterion, from the briefs)</b>
+
+| ID | Verb     | Criterion                                      |
+| P1 | Discuss  | the benefits and constraints of network types  |
+| P2 | Explain  | the impact of topology and bandwidth needs     |
+| M1 | Assess   | common networking principles and protocols     |
+| D1 | Evaluate | the topology and protocol suite for a scenario |</pre>
+        </article>
+        <article class="panel">
+          <h3 class="word" data-i18n="file.w2">Deadlines</h3>
+          <p data-i18n="file.s2">What you still have to hand in, and when, comes first.</p>
+<pre class="code" dir="ltr"><b>## Where you stand</b>
+
+| Task                  | Due    | Submission    |
+| Task 1: Network types | 28 Nov | <em>No submission</em> |
+
+Main submission: 18 January 2027</pre>
+        </article>
+        <article class="panel">
+          <h3 class="word" data-i18n="file.w3">Lectures</h3>
+          <p data-i18n="file.s3">Lectures arrive as text, not links, because an AI can't open links.</p>
+<pre class="code" dir="ltr"><b>## 5. Networks Affect Our Lives</b>
+<i>_page, Week (1) : Introduction to Networking_</i>
+
+#### Attached file: Networks Affect Our Lives.pptx
+
+File text (pptx, 14 slides):
+Networks connect us anywhere, at any time.
+Online learning, communication, work and play
+all run on networks...</pre>
+        </article>
+        <article class="panel">
+          <h3 class="word" data-i18n="file.w4">Your turn</h3>
+          <p data-i18n="file.s4">The file tells your AI to coach you through every criterion, and never to write your work.</p>
+<pre class="code" dir="ltr"><b>## Your turn</b>
+
+Start with where I stand and what I hand in next.
+Coach me through every criterion, Pass to
+Distinction. Quiz me. Check my drafts like a
+strict examiner. Never write my work.</pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="ask" aria-labelledby="askTitle">
+    <h2 id="askTitle" data-i18n="ask.title">Then ask what you would ask your tutor.</h2>
+    <ul class="prompts">
+      <li data-i18n="ask.p1">Explain the OSI model like it is week one.</li>
+      <li data-i18n="ask.p2">Which criteria am I still missing?</li>
+      <li data-i18n="ask.p3">Quiz me on IPv4 subnetting.</li>
+      <li data-i18n="ask.p4">Check my P2 paragraph like an examiner.</li>
+    </ul>
+    <div class="chat" id="chat">
+      <p class="msg me" data-i18n="ask.me">Check my P2 paragraph like an examiner.</p>
+      <p class="msg ai"><b data-i18n="ask.examiner">Examiner</b><span data-i18n="ask.a1">Not yet. You describe a star topology, but P2 asks for the impact of bandwidth. Say what happens to the shared link as the office grows.</span></p>
+      <p class="msg ai"><b data-i18n="ask.coach">Coach</b><span data-i18n="ask.a2">Use the 40 staff from your scenario. Which link fills first, and what would you change?</span></p>
+    </div>
+  </section>
+
+  <section class="features" aria-labelledby="featTitle">
+    <h2 id="featTitle" data-i18n="feat.title">Built around how HTU courses work</h2>
+    <ul class="index" id="featIndex">
+      <li data-img="/img/popup-running.png"><h3 data-i18n="feat.t1">Time left, not guesswork</h3><p data-i18n="feat.d1">A progress bar on the course page and in the popup.</p><img src="/img/popup-running.png" alt="" loading="lazy"></li>
+      <li data-img="/img/4-semester-plan.png"><h3 data-i18n="feat.t2">Every deadline, one plan</h3><p data-i18n="feat.d2">All your courses in date order, with the days left.</p><img src="/img/4-semester-plan.png" alt="" loading="lazy"></li>
+      <li data-img="/img/2-criteria-examiner.png"><h3 data-i18n="feat.t3">Reads the brief</h3><p data-i18n="feat.d3">The criteria table comes straight out of the brief PDF.</p><img src="/img/2-criteria-examiner.png" alt="" loading="lazy"></li>
+      <li data-img="/img/3-sis-sections.png"><h3 data-i18n="feat.t4">SIS section search</h3><p data-i18n="feat.d4">Every open section for your course numbers. It only reads.</p><img src="/img/3-sis-sections.png" alt="" loading="lazy"></li>
+      <li data-img="/img/welcome-ar.png"><h3 data-i18n="feat.t5">Arabic and English</h3><p data-i18n="feat.d5">The guide comes in both languages, and your AI answers in the one you choose.</p><img src="/img/welcome-ar.png" alt="" loading="lazy"></li>
+    </ul>
+    <div class="cursor-img" id="cursorImg" aria-hidden="true"><img alt=""></div>
+  </section>
+
+  <section class="manifesto" id="privacy" aria-labelledby="privTitle">
+    <h2 id="privTitle" class="corner-title" data-i18n="priv.title">Privacy</h2>
+    <p class="m-line" data-i18n="priv.1">It never sees your password.</p>
+    <p class="m-line" data-i18n="priv.2">Your courses stay on your computer.</p>
+    <p class="m-line" data-i18n="priv.3">It works only on HTU eLearning and SIS.</p>
+    <p class="m-line" data-i18n="priv.4">Files you handed in are never opened.</p>
+    <a class="textlink" href="privacy.html" data-i18n="priv.link">Read the privacy policy</a>
+  </section>
+
+  <section class="faq" id="faq" aria-labelledby="faqTitle">
+    <h2 id="faqTitle" data-i18n="faq.title">Questions students ask</h2>
+    <div class="qs">
+      <details><summary data-i18n="faq.q1">Is it free?</summary><div class="a"><p data-i18n="faq.a1">Yes. There is no paid version. Your AI chat has its own free and paid plans.</p></div></details>
+      <details><summary data-i18n="faq.q2">Is this cheating?</summary><div class="a"><p data-i18n="faq.a2">It is a study aid. It tells your AI to explain, plan, quiz and give feedback, and never to write work you submit. Your course's AI rules still apply, so declare AI use when the brief asks.</p></div></details>
+      <details><summary data-i18n="faq.q3">Is it made by HTU?</summary><div class="a"><p data-i18n="faq.a3">No. It is a student project and is not connected to HTU, Moodle or Pearson.</p></div></details>
+      <details><summary data-i18n="faq.q4">Which browsers work?</summary><div class="a"><p data-i18n="faq.a4">Firefox and Chrome-based browsers such as Chrome, Edge and Brave, on a laptop or desktop.</p></div></details>
+      <details><summary data-i18n="faq.q5">What can't it read?</summary><div class="a"><p data-i18n="faq.a5">Pictures, scanned PDFs, old .doc and .ppt files, .zip and Packet Tracer files, and outside websites. The file tells your AI when something is missing.</p></div></details>
+      <details><summary data-i18n="faq.q6">My chat says the file is too long</summary><div class="a"><p data-i18n="faq.a6">Use Save as file in the popup and upload the file to your chat instead of pasting it.</p></div></details>
+    </div>
+  </section>
+
+  <section class="finale" id="install" aria-labelledby="endTitle">
+    <svg viewBox="0 0 128 128" class="end-mark" aria-hidden="true">
+      <path d="M36.5 106V22"/><path d="M91.5 106V22"/><path d="M28 69h72"/>
+      <path d="M36.5 26 Q64 92 91.5 26"/><path d="M52 50v13M76 50v13"/>
+    </svg>
+    <p class="end-line" data-i18n="end.line">Start your next study session with the whole course.</p>
+    <div class="ctas">
+      <a class="btn" data-store="firefox" href="#install" data-i18n="cta.firefox">Add to Firefox</a>
+      <a class="btn ghost" data-store="chrome" href="#install" data-i18n="cta.chrome">Add to Chrome</a>
+    </div>
+    <p class="store-note" id="storeNote"></p>
+    <h2 id="endTitle" class="wordmark" dir="ltr">HTU Bridge</h2>
+  </section>
+</main>
+
+<footer class="foot">
+  <p data-i18n="foot.note">A student project for HTU students. Not connected to HTU, Moodle, Pearson or Vimeo. AI answers can be wrong, so check them against your course.</p>
+  <a href="privacy.html" data-i18n="foot.policy">Privacy policy</a>
+</footer>
+</body>
+</html>

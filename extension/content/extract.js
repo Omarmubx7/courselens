@@ -138,6 +138,10 @@
     return out;
   }
 
+  // Moodle escapes data-activityname twice ("Planning &amp; Analysis").
+  const decodeEntities = (s) => s.replace(/&(amp|lt|gt|quot|#39|#039);/g, (m, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#039": "'" })[e]);
+  const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i;
+
   // Course home: clean outline of sections -> activities (links), not the noisy course-content HTML.
   function courseOutline(cfg, root, base) {
     const page = (cfg.pages || {}).course_home || {};
@@ -151,9 +155,18 @@
       const title = titleEl ? titleEl.textContent.trim() : "";
       const lines = [];
       sec.querySelectorAll(actSel).forEach((act) => {
-        const name = (act.getAttribute("data-activityname") || "").trim();
+        let name = decodeEntities((act.getAttribute("data-activityname") || "").trim());
         const link = act.querySelector(linkSel);
         const href = link ? abs(link.getAttribute("href"), base) : "";
+        // A label that is just a picture ("Text and media area" -> AI Policy.png):
+        // name it after the file and say the AI can't read it.
+        if (name && href && IMAGE_RE.test(href)) {
+          let file = href.split(/[?#]/)[0].split("/").pop();
+          try { file = decodeURIComponent(file); } catch (e) { /* keep raw */ }
+          if (/^text and media area$/i.test(name)) name = file.replace(IMAGE_RE, "");
+          lines.push(`- [${name}](${href}) _(image: not readable here; ask the student what it says)_`);
+          return;
+        }
         if (name) lines.push(href ? `- [${name}](${href})` : `- ${name}`);
       });
       if (title || lines.length) out.push(`## ${title || "Section"}`, "", ...lines, "");

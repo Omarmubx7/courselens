@@ -33,7 +33,8 @@ if (problems.length) { console.error("Not packaged:\n- " + problems.join("\n- ")
 // same libraries first), a fixed add-on id, and the options page as options_ui.
 function firefoxManifest(m) {
   const f = JSON.parse(JSON.stringify(m));
-  f.background = { scripts: [...swLibs, "background/sw.js"] };
+  // pdf.js loads here too: Firefox reads PDFs in the background (see crawl.js).
+  f.background = { scripts: ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", ...swLibs, "background/sw.js"] };
   f.browser_specific_settings = {
     gecko: {
       id: FIREFOX_ID,
@@ -71,6 +72,10 @@ function zipDir(src, zip) {
 const wanted = process.argv.slice(2).filter((a) => TARGETS[a]);
 const dist = path.join(ROOT, "dist");
 fs.mkdirSync(dist, { recursive: true });
+// dist/latest always holds the newest build under fixed names, so installs and
+// shortcuts never need a new file name after an update.
+const latest = path.join(dist, "latest");
+fs.mkdirSync(latest, { recursive: true });
 for (const name of wanted.length ? wanted : Object.keys(TARGETS)) {
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), "htu-pkg-"));
   fs.cpSync(EXT, stage, { recursive: true });
@@ -78,8 +83,25 @@ for (const name of wanted.length ? wanted : Object.keys(TARGETS)) {
   const zip = path.join(dist, "htu-bridge-" + manifest.version + "-" + name + ".zip");
   if (fs.existsSync(zip)) fs.rmSync(zip);
   zipDir(stage, zip);
+  // Unpacked copy for Chrome's "Load unpacked" (just press reload after an update).
+  if (name === "chrome") {
+    const unpacked = path.join(latest, "chrome-unpacked");
+    fs.rmSync(unpacked, { recursive: true, force: true });
+    fs.cpSync(stage, unpacked, { recursive: true });
+  }
   fs.rmSync(stage, { recursive: true, force: true });
   // Firefox Developer Edition installs an .xpi from file (same bytes as the zip).
-  if (name === "firefox") fs.copyFileSync(zip, zip.replace(/\.zip$/, ".xpi"));
+  if (name === "firefox") {
+    fs.copyFileSync(zip, zip.replace(/\.zip$/, ".xpi"));
+    fs.copyFileSync(zip, path.join(latest, "htu-bridge-firefox.xpi"));
+  } else fs.copyFileSync(zip, path.join(latest, "htu-bridge-chrome.zip"));
   console.log("Built " + path.relative(ROOT, zip) + " (" + Math.round(fs.statSync(zip).size / 1024) + " KB) → " + TARGETS[name].store);
 }
+fs.writeFileSync(path.join(latest, "VERSION.txt"), [
+  "HTU Bridge " + manifest.version + "  (built " + new Date().toLocaleString() + ")",
+  "",
+  "Firefox: about:addons -> gear -> Install Add-on From File -> htu-bridge-firefox.xpi",
+  "Chrome/Edge/Brave/Opera: extensions page -> Developer mode -> Load unpacked -> chrome-unpacked folder (once);",
+  "  after each update just press the reload button on HTU Bridge.",
+].join("\n") + "\n");
+console.log("Newest build also in " + path.relative(ROOT, latest) + " (fixed names)");
