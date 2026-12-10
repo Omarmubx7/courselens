@@ -7,7 +7,7 @@ const HOME = BASE + "/course/view.php?id=8356";
 
 // Builds a crawl harness on top of the real samples; only fetch/postJson are stubbed.
 function harness() {
-  const { w } = load(BASE + "/my/", "course_home.html", ["extension/content/crawl.js"]);
+  const { w } = load(BASE + "/my/", "course_home.html", ["extension/lib/office.js", "extension/lib/progress.js", "extension/content/crawl.js"]);
   const pages = [];
   const progress = [];
   return { w, pages, progress };
@@ -54,6 +54,44 @@ function run(h, overrides) {
     onProgress: (done, total, current) => h.progress.push([done, total, current]),
   }, overrides || {}));
 }
+
+test("PDF resources get inline text when extraction succeeds", async () => {
+  const h = harness();
+  await run(h, {
+    fetchDoc: async (url) => {
+      if (url.includes("resource/view.php")) {
+        return {
+          contentType: "application/pdf",
+          url: "https://elearning.htu.edu.jo/pluginfile.php/9/mod_resource/content/1/Brief.pdf",
+          bytes: new Uint8Array([1, 2, 3]).buffer,
+          status: 200,
+        };
+      }
+      return sampleFetcher(h.w)(url);
+    },
+    extractPdf: async () => ({ markdown: "Tasks: 1. Design  2. Implement", pages: 2, pageCount: 4, truncated: false }),
+  });
+  const pdf = h.pages.find((p) => p.type === "resource");
+  assert.match(pdf.markdown, /PDF text \(2\/4 pages\)/);
+  assert.match(pdf.markdown, /Tasks: 1\. Design/);
+  assert.match(pdf.attachments[0].url, /pluginfile\.php/);
+});
+
+test("PDF extraction failure falls back to a link note instead of aborting the crawl", async () => {
+  const h = harness();
+  await run(h, {
+    fetchDoc: async (url) => {
+      if (url.includes("resource/view.php")) {
+        return { contentType: "application/pdf", url: "https://elearning.htu.edu.jo/x.pdf", bytes: new Uint8Array([9]).buffer, status: 200 };
+      }
+      return sampleFetcher(h.w)(url);
+    },
+    extractPdf: async () => { throw new Error("bad xref"); },
+  });
+  const pdf = h.pages.find((p) => p.type === "resource");
+  assert.match(pdf.markdown, /extraction failed: bad xref/);
+  assert.equal(h.pages.length, 5);
+});
 
 test("crawl walks the course state, skipping modules not in config", async () => {
   const h = harness();
@@ -118,6 +156,34 @@ test("crawl fails clearly when the course page has no sesskey", async () => {
   );
 });
 
+test("startCrawl stops when the service worker cannot save a page", async () => {
+  const h = harness();
+  const messages = [];
+  h.w.HTUBridge.loadConfig = async () => CFG;
+  h.w.chrome.runtime.sendMessage = async (msg) => {
+    messages.push(msg);
+    if (msg.action === "crawlPage") return { error: "QUOTA_BYTES quota exceeded" };
+    return { ok: true };
+  };
+  h.w.fetch = async (url) => {
+    if (String(url).includes("/lib/ajax/")) {
+      return { ok: true, status: 200, json: async () => [{ data: { cm: [] } }] };
+    }
+    return {
+      ok: true,
+      status: 200,
+      redirected: false,
+      url: HOME,
+      headers: { get: () => "text/html" },
+      text: async () => read("samples/course_home.html"),
+    };
+  };
+
+  await assert.rejects(h.w.HTUBridge.startCrawl({ courseId: "8356" }), /QUOTA_BYTES/);
+  assert.ok(messages.some((m) => m.action === "crawlError" && /QUOTA_BYTES/.test(m.error)));
+  assert.ok(!messages.some((m) => m.action === "crawlDone"));
+});
+
 test("auto-start only crawls when configured, idle and not recently captured", () => {
   const h = harness();
   const auto = { crawl_on_course_open: true, skip_if_fresh_hours: 24 };
@@ -135,4 +201,77 @@ test("auto-start only crawls when configured, idle and not recently captured", (
     true
   );
   assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done" }, auto, now), true);
+  // A fresh capture made by an older (or unknown) version is captured again after an update.
+  const fresh = new Date(now - 3600e3).toISOString();
+  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: fresh, extVersion: "0.9.6" }, auto, now, "0.9.6"), false);
+  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: fresh, extVersion: "0.9.4" }, auto, now, "0.9.6"), true);
+  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: fresh }, auto, now, "0.9.6"), true);
+  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "cancelled", updatedAt: fresh }, auto, now, "0.9.6"), false);
+});
+
+test("URL activities are fetched with redirect=0 so Moodle shows the link instead of leaving the site", async () => {
+  const h = harness();
+  const asked = [];
+  const urlPage = BASE + "/mod/url/view.php?id=181608";
+  await run(h, {
+    postJson: async () => ({ cm: [{ name: "Tutorial: Adalo", url: urlPage, module: "url" }] }),
+    fetchDoc: async (url) => {
+      asked.push(url);
+      if (url.startsWith(BASE + "/mod/url/")) {
+        return { contentType: "text/html", url, html: "<html><body><div id='region-main'><h2>Tutorial: Adalo</h2><div class='urlworkaround'>Click <a href='https://www.youtube.com/watch?v=abc'>https://www.youtube.com/watch?v=abc</a> to open resource.</div></div></body></html>" };
+      }
+      return sampleFetcher(h.w)(url);
+    },
+  });
+  assert.ok(asked.includes(urlPage + "&redirect=0"), asked.join(", "));
+  const page = h.pages.find((p) => /Adalo/.test(p.title || ""));
+  assert.ok(page, "URL activity captured");
+  assert.match(page.markdown, /youtube\.com\/watch\?v=abc/);
+});
+
+test("files attached to a page are read; the student's own submissions are never opened", async () => {
+  const h = harness();
+  const asked = [];
+  const assign = BASE + "/mod/assign/view.php?id=9";
+  const brief = BASE + "/pluginfile.php/1/mod_assign/introattachment/0/Task.docx?forcedownload=1";
+  const mine = BASE + "/pluginfile.php/1/assignsubmission_file/submission_files/2/Mine.docx";
+  await run(h, {
+    postJson: async () => ({ cm: [{ name: "Task", url: assign, module: "assign" }] }),
+    extractFile: async (bytes, kind) => ({ markdown: "File text (" + kind + "):\n\nDo the task." }),
+    fetchDoc: async (url) => {
+      asked.push(url);
+      if (url === assign) return { contentType: "text/html", url, html: "<html><body><div id='region-main'><a href='" + brief + "'>Task.docx</a> <a href='" + mine + "'>Mine.docx</a></div></body></html>" };
+      if (url === brief) return { contentType: "application/octet-stream", url, bytes: new Uint8Array([1]).buffer };
+      return sampleFetcher(h.w)(url);
+    },
+  });
+  const page = h.pages.find((p) => p.source_url === assign);
+  assert.deepEqual(JSON.parse(JSON.stringify(page.files)), [{ name: "Task.docx", url: brief, text: "File text (docx):\n\nDo the task." }]);
+  assert.ok(!asked.includes(mine), "never fetch the student's submission");
+});
+
+test("a capture left 'running' by a closed tab is picked up again", () => {
+  const h = harness();
+  const auto = { crawl_on_course_open: true, skip_if_fresh_hours: 24 };
+  const now = Date.parse("2026-12-05T12:00:00.000Z");
+  const at = (ms) => ({ status: "running", updatedAt: new Date(now - ms).toISOString() });
+  assert.equal(h.w.HTUBridge.shouldAutoStart(at(30e3), auto, now), false);
+  assert.equal(h.w.HTUBridge.shouldAutoStart(at(10 * 60e3), auto, now), true);
+});
+
+test("the course page shows a progress card that ends with Course ready", async () => {
+  const h = harness();
+  h.w.HTUBridge.loadConfig = async () => CFG;
+  const seen = [];
+  const card = () => h.w.document.getElementById("htu-bridge-progress");
+  h.w.chrome.runtime.sendMessage = async (msg) => {
+    if (msg.action === "crawlProgress" && card()) seen.push(card().textContent);
+    return { ok: true };
+  };
+  h.w.fetch = async (url) => String(url).includes("/lib/ajax/")
+    ? { ok: true, status: 200, json: async () => [{ data: { cm: [] } }] }
+    : { ok: true, status: 200, redirected: false, url: HOME, headers: { get: () => "text/html" }, text: async () => read("samples/course_home.html") };
+  await h.w.HTUBridge.startCrawl({ courseId: "8356" });
+  assert.match(seen[0], /HTU Bridge is reading.*100%.*Page 1 of 1, almost done/);
+  assert.match(card().textContent, /Course ready.*Click the HTU Bridge icon/);
 });

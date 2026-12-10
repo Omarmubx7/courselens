@@ -38,21 +38,32 @@ function popup(opts) {
   w.chrome = {
     runtime: {
       getURL: (p) => p,
+      getManifest: o.version ? () => ({ version: o.version }) : undefined,
       sendMessage: async (msg) => {
         if (msg.action === "crawlGet") return o.crawl === undefined ? CRAWL : o.crawl;
         if (msg.action === "transcribeCancel") return o.cancelReply || { ...CRAWL, status: "done", transcriptCount: 1 };
         if (msg.action === "bundleGet") return o.bundle || null;
         return { ok: true };
       },
-      openOptionsPage: () => {},
+      openOptionsPage: () => channel.push(["options"]),
+    },
+    permissions: o.permissions && {
+      contains: async () => o.permissions.granted,
+      request: async (req) => { channel.push(["permissions.request", req.origins]); o.permissions.granted = o.permissions.allow; return o.permissions.allow; },
     },
     tabs: {
       query: async () => [{ id: 7, url: o.url || "https://elearning.htu.edu.jo/course/view.php?id=8356" }],
-      sendMessage: async (tabId, msg) => { channel.push(["tab", msg]); return o.tabReply || { ok: true }; },
+      reload: (id) => { channel.push(["tabs.reload", id]); return Promise.resolve(); },
+      sendMessage: (tabId, msg) => {
+        channel.push(["tab", msg]);
+        return o.tabSendMessage ? o.tabSendMessage(msg) : Promise.resolve(o.tabReply || { ok: true });
+      },
+      create: (opts) => { channel.push(["tabs.create", opts]); return Promise.resolve({ id: 9 }); },
     },
     storage: {
       local: {
         get: async (key) => {
+          if (key === null) return { ...(o.local || {}) };
           if (Array.isArray(key)) {
             const out = {};
             key.forEach((k) => { if (o.local && k in o.local) out[k] = o.local[k]; });
@@ -62,11 +73,11 @@ function popup(opts) {
           return {};
         },
       },
-      sync: { get: async () => ({ profile: { major: "CS", courses: "bps" } }) },
+      sync: { get: async () => ({ profile: Object.assign({ major: "CS", courses: "bps" }, o.profile || {}) }) },
       onChanged: { addListener: (fn) => storageListeners.push(fn) },
     },
   };
-  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/bundle.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };
@@ -99,7 +110,23 @@ test("live storage updates re-render progress", async () => {
     fn({ "crawl:8356": { newValue: { ...CRAWL, status: "running", done: 1, total: 2, current: "Key Concepts" } } }, "local")
   );
   assert.equal(p.text("crawl"), "Cancel crawl");
-  assert.match(p.text("crawlbar"), /Crawling 1\/2 — Key Concepts/);
+  assert.equal(p.text("crawlbar"), "Crawling course pages…");
+  assert.equal(p.text("pct"), "50%");
+  assert.equal(p.text("progtxt"), "1/2 — Key Concepts");
+  assert.equal(p.w.document.getElementById("progress").style.display, "");
+  assert.equal(p.w.document.getElementById("progfill").style.width, "50%");
+  assert.equal(p.w.document.getElementById("progressbar").getAttribute("aria-valuenow"), "50");
+  assert.equal(p.w.document.getElementById("crawl").getAttribute("aria-busy"), "true");
+  assert.equal(p.w.document.getElementById("crawl").disabled, false, "cancel stays available");
+  assert.equal(p.w.document.getElementById("bundle").disabled, true);
+  assert.equal(p.w.document.getElementById("vid").disabled, true);
+  assert.equal(p.w.document.getElementById("tx").disabled, true);
+
+  p.storageListeners.forEach((fn) => fn({ "crawl:8356": { newValue: CRAWL } }, "local"));
+  assert.equal(p.w.document.getElementById("progress").style.display, "none");
+  assert.equal(p.w.document.getElementById("crawl").getAttribute("aria-busy"), "false");
+  assert.equal(p.w.document.getElementById("bundle").disabled, false);
+  assert.equal(p.w.document.getElementById("vid").disabled, false);
 });
 
 test("crawl button starts a fresh crawl when the last one finished", async () => {
@@ -111,6 +138,35 @@ test("crawl button starts a fresh crawl when the last one finished", async () =>
   assert.equal(start[1].courseId, "8356");
   assert.equal(start[1].resume, false);
   assert.equal(start[1].skip.length, 0);
+});
+
+test("rapid crawl clicks send only one start", async () => {
+  const p = popup();
+  await tick(p.w);
+  const button = p.w.document.getElementById("crawl");
+  const first = button.onclick();
+  assert.equal(button.disabled, true);
+  assert.equal(p.text("crawl"), "Starting crawl…");
+  await button.onclick();
+  await first;
+  await tick(p.w);
+  const starts = p.channel.filter((c) => c[0] === "tab" && c[1].action === "crawlStart");
+  assert.equal(starts.length, 1);
+});
+
+test("a course page that never acknowledges the crawl times out and recovers", async () => {
+  const p = popup({ tabSendMessage: () => new Promise(() => {}) });
+  await tick(p.w);
+  const button = p.w.document.getElementById("crawl");
+  await button.onclick();
+  assert.equal(button.disabled, true);
+  assert.equal(p.text("progtxt"), "Starting — Contacting the course page…");
+  p.w.crawlStartTimedOut(1);
+  assert.equal(button.disabled, false);
+  assert.equal(p.text("crawl"), "Reload course page");
+  assert.match(p.text("s"), /Reload it, then click Crawl again/);
+  await button.onclick();
+  assert.deepEqual(p.channel.find((c) => c[0] === "tabs.reload"), ["tabs.reload", 7]);
 });
 
 test("cancelled crawl resumes without refetching stored pages", async () => {
@@ -155,8 +211,12 @@ test("transcribing state shows progress and cancels the transcript pass", async 
   const p = popup({ crawl });
   await tick(p.w);
   assert.equal(p.text("crawl"), "Cancel transcript");
-  assert.match(p.text("crawlbar"), /Transcribing 1\/3 — Switches/);
-  assert.equal(p.w.document.getElementById("bundle").disabled, false);
+  assert.equal(p.text("crawlbar"), "Transcribing videos locally… you can close this popup.");
+  assert.equal(p.text("pct"), "33%");
+  assert.equal(p.text("progtxt"), "1/3 — Switches");
+  assert.equal(p.w.document.getElementById("progressbar").getAttribute("aria-label"), "Transcript progress");
+  assert.equal(p.w.document.getElementById("crawl").disabled, false, "cancel stays available");
+  assert.equal(p.w.document.getElementById("bundle").disabled, true);
 
   const orig = p.w.chrome.runtime.sendMessage;
   p.w.chrome.runtime.sendMessage = async (msg) => { sent.push(msg); return orig(msg); };
@@ -172,6 +232,65 @@ test("bundle download reuses the stored bundle with transcripts", async () => {
   await tick(p.w);
   assert.deepEqual(p.download, ["networking-fall-27-all-sections-bundle.md"]);
   assert.match(p.text("s"), /1 transcripts/);
+});
+
+test("single-page copy embeds cached transcript under its video", async () => {
+  const p = popup({
+    tabReply: {
+      type: "lecture",
+      title: "Key Concepts",
+      source_url: "https://e/1",
+      markdown: "Body.",
+      videos: [{ tag: "iframe", url: "https://player.vimeo.com/video/1" }],
+      attachments: [],
+      deadlines: [],
+    },
+    local: { "tx:1": { id: "1", text: "hello class", source: "whisper:small" } },
+  });
+  await tick(p.w);
+  await p.w.document.getElementById("copy").onclick();
+  await tick(p.w);
+  const clipboard = p.channel.find((c) => c[0] === "clip");
+  assert.ok(clipboard, "copy to clipboard was called");
+  const md = clipboard[1];
+  assert.match(md, /#### Transcript — Key Concepts/);
+  assert.match(md, /_Source: whisper:small_/);
+  assert.match(md, /hello class/);
+});
+
+test("rapid copy clicks extract and copy only once", async () => {
+  const p = popup({
+    tabReply: {
+      type: "lecture",
+      title: "Key Concepts",
+      source_url: "https://e/1",
+      markdown: "Body.",
+      videos: [],
+      attachments: [],
+      deadlines: [],
+    },
+  });
+  await tick(p.w);
+  const button = p.w.document.getElementById("copy");
+  const first = button.onclick();
+  assert.equal(button.disabled, true);
+  const second = button.onclick();
+  await Promise.all([first, second]);
+  await tick(p.w);
+  assert.equal(p.channel.filter((c) => c[0] === "tab" && c[1].action === "extract").length, 1);
+  assert.equal(p.channel.filter((c) => c[0] === "clip").length, 1);
+});
+
+test("rapid bundle clicks produce only one download", async () => {
+  const p = popup();
+  await tick(p.w);
+  const button = p.w.document.getElementById("bundle");
+  const first = button.onclick();
+  assert.equal(button.disabled, true);
+  const second = button.onclick();
+  await Promise.all([first, second]);
+  await tick(p.w);
+  assert.equal(p.download.length, 1);
 });
 
 test("unchecking the context pack rebuilds instead of reusing the stored bundle", async () => {
@@ -219,5 +338,292 @@ test("unchecking every video blocks the transcripts export", async () => {
 test("transcriber problems are surfaced in the popup", async () => {
   const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
   await tick(p.w);
-  assert.match(p.text("crawlbar"), /Transcripts: Specified native messaging host not found\./);
+  assert.match(p.text("crawlbar"), /Transcripts: Transcript helper not installed/);
+  assert.match(p.text("crawlbar"), /Transcript helper setup/);
+  assert.match(p.w.document.getElementById("crawlbar").title, /native messaging host not found/i);
+  assert.ok(p.w.document.getElementById("setup").classList.contains("attn"));
+});
+
+test("hero: crawled course offers one big Copy course button that copies the bundle", async () => {
+  const p = popup();
+  await tick(p.w);
+  assert.equal(p.text("heroTitle"), "Course ready");
+  assert.equal(p.text("go"), "Copy course for AI");
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  const clip = p.channel.find((c) => c[0] === "clip");
+  assert.ok(clip);
+  assert.match(clip[1], /Key Concepts/);
+  assert.match(p.text("s"), /paste it into your AI chat/i);
+});
+
+test("hero: uncrawled course starts the capture from the big button", async () => {
+  const p = popup({ crawl: null });
+  await tick(p.w);
+  assert.equal(p.text("go"), "Capture course");
+  await p.w.document.getElementById("go").onclick();
+  assert.ok(p.channel.find((c) => c[0] === "tab" && c[1].action === "crawlStart"));
+});
+
+test("hero: running crawl shows percent and disables the big button", async () => {
+  const p = popup({ crawl: { ...CRAWL, status: "running", done: 1, total: 4 } });
+  await tick(p.w);
+  assert.equal(p.text("heroTitle"), "Capturing course… 25%");
+  assert.equal(p.w.document.getElementById("go").disabled, true);
+  assert.equal(p.w.document.getElementById("heroFill").style.width, "25%");
+});
+
+test("hero: transcribing course can already be copied", async () => {
+  const p = popup({ crawl: { ...CRAWL, status: "transcribing", updatedAt: new Date().toISOString(), tr: { done: 1, total: 2 } } });
+  await tick(p.w);
+  assert.equal(p.text("go"), "Copy course for AI");
+  assert.equal(p.w.document.getElementById("go").disabled, false);
+});
+
+test("hero: non-HTU tab sends the student to eLearning", async () => {
+  const p = popup({ url: "https://example.com/" });
+  await tick(p.w);
+  assert.equal(p.text("go"), "Open eLearning");
+  await p.w.document.getElementById("go").onclick();
+  assert.match(p.channel.find((c) => c[0] === "tabs.create")[1].url, /elearning\.htu\.edu\.jo/);
+});
+
+test("hero: activity page copies the page", async () => {
+  const p = popup({ url: "https://elearning.htu.edu.jo/mod/page/view.php?id=1", tabReply: { type: "lecture", title: "T", source_url: "u", markdown: "B", videos: [], attachments: [], deadlines: [] } });
+  await tick(p.w);
+  assert.equal(p.text("go"), "Copy page for AI");
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  assert.ok(p.channel.find((c) => c[0] === "clip"));
+});
+
+test("opening the popup retries transcripts for videos that have none", async () => {
+  const sent = [];
+  const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
+  const orig = p.w.chrome.runtime.sendMessage;
+  p.w.chrome.runtime.sendMessage = async (m) => { sent.push(m.action); return orig(m); };
+  await tick(p.w);
+  // The first send (crawlGet) happened before the spy; the retry follows it.
+  assert.ok(sent.includes("transcribeStart"));
+  assert.equal(p.w.document.getElementById("txgo").style.display, "");
+  assert.match(p.text("txgo"), /1 missing/);
+});
+
+test("a manual stop is not auto-retried", async () => {
+  const sent = [];
+  const p = popup({ crawl: { ...CRAWL, transcribeNote: "Stopped by you; re-crawl to finish the rest." } });
+  const orig = p.w.chrome.runtime.sendMessage;
+  p.w.chrome.runtime.sendMessage = async (m) => { sent.push(m.action); return orig(m); };
+  await tick(p.w);
+  assert.ok(!sent.includes("transcribeStart"));
+});
+
+test("setup button opens the install page in a tab", async () => {
+  const p = popup();
+  await tick(p.w);
+  await p.w.document.getElementById("setup").onclick();
+  const created = p.channel.find((c) => c[0] === "tabs.create");
+  assert.ok(created);
+  assert.match(created[1].url, /install\/index\.html$/);
+});
+
+test("semester planner button appears once a course is captured and copies all courses + SIS", async () => {
+  const sis = { path: "/Schedule.aspx", title: "My Schedule", savedAt: "2026-12-05T08:00:00Z", md: "# SIS: My Schedule\n\n| Day | Course |\n|---|---|\n| Sun | Networking |\n" };
+  const other = { courseId: "8348", courseTitle: "Business Process Support", status: "done",
+    pages: [{ type: "assignment", title: "Activity 1", markdown: "", deadlines: ["Due: Thursday, 10 December 2026, 11:59 PM"] }] };
+  const p = popup({ local: { "crawl:8356": CRAWL, "crawl:8348": other, "sis:/schedule.aspx": sis } });
+  await tick(p.w); await tick(p.w);
+  const btn = p.w.document.getElementById("plan");
+  assert.notEqual(btn.style.display, "none");
+  assert.match(btn.textContent, /2 courses/);
+  btn.click();
+  await tick(p.w); await tick(p.w);
+  const clip = p.channel.filter((c) => c[0] === "clip").pop();
+  assert.ok(clip, "plan copied");
+  assert.match(clip[1], /type: semester_plan/);
+  assert.match(clip[1], /PACK:packs\/semester-planner\.md/);
+  assert.match(clip[1], /### Business Process Support/);
+  assert.match(clip[1], /### Networking-Fall\/27/);
+  assert.match(clip[1], /Due: Activity 1/);
+  assert.match(clip[1], /### SIS: My Schedule/);
+  assert.match(p.text("s"), /Semester plan copied \(2 courses/);
+});
+
+test("semester planner stays hidden with no captured course", async () => {
+  const p = popup({ crawl: null, local: {} });
+  await tick(p.w); await tick(p.w);
+  assert.equal(p.w.document.getElementById("plan").style.display, "none");
+});
+
+// --- Every button: wired, and each one does its job -------------------------
+const PAGE = { type: "lecture", title: "T", source_url: "u", markdown: "B", videos: [], attachments: [], deadlines: [] };
+
+test("every button and link in the popup has a click handler", async () => {
+  const p = popup();
+  await tick(p.w);
+  const ids = Array.from(p.w.document.querySelectorAll("button[id], a[id]")).map((el) => el.id);
+  assert.ok(ids.length >= 15, "found " + ids.length + " controls");
+  ids.forEach((id) => assert.equal(typeof p.w.document.getElementById(id).onclick, "function", id + " has no click handler"));
+});
+
+test("'Save as file' on a single page downloads it", async () => {
+  const p = popup({ url: "https://elearning.htu.edu.jo/mod/page/view.php?id=1", tabReply: PAGE });
+  await tick(p.w);
+  p.w.document.getElementById("save").click();
+  await tick(p.w); await tick(p.w);
+  assert.deepEqual(p.download, ["htu-page.md"]);
+});
+
+test("'Save as file' on a captured course downloads the bundle", async () => {
+  const p = popup();
+  await tick(p.w); await tick(p.w);
+  p.w.document.getElementById("save").click();
+  await tick(p.w); await tick(p.w);
+  assert.deepEqual(p.download, ["networking-fall-27-all-sections-bundle.md"]);
+});
+
+test("'Download page (.md)' downloads the current page", async () => {
+  const p = popup({ url: "https://elearning.htu.edu.jo/mod/page/view.php?id=1", tabReply: PAGE });
+  await tick(p.w);
+  p.w.document.getElementById("dl").click();
+  await tick(p.w); await tick(p.w);
+  assert.deepEqual(p.download, ["htu-page.md"]);
+});
+
+test("'Download semester plan' downloads the plan; with no course it explains why", async () => {
+  const p = popup({ local: { "crawl:8356": CRAWL } });
+  await tick(p.w); await tick(p.w);
+  p.w.document.getElementById("plandl").click();
+  await tick(p.w); await tick(p.w);
+  assert.deepEqual(p.download, ["htu-semester-plan.md"]);
+
+  const empty = popup({ crawl: null, local: {} });
+  await tick(empty.w);
+  empty.w.document.getElementById("plandl").click();
+  await tick(empty.w); await tick(empty.w);
+  assert.deepEqual(empty.download, []);
+  assert.match(empty.text("s"), /No course captured yet/);
+});
+
+test("transcript hint, setup, feedback and profile open the right pages", async () => {
+  const p = popup();
+  await tick(p.w);
+  // Links get a real click event (the harness replaces <a>.click() to catch downloads).
+  const press = (id) => p.w.document.getElementById(id).dispatchEvent(new p.w.MouseEvent("click", { bubbles: true, cancelable: true }));
+  press("heroHint");
+  p.w.document.getElementById("setup").click();
+  press("fb");
+  press("opt");
+  const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
+  assert.deepEqual(opened, ["install/index.html", "install/index.html", "feedback/feedback.html"]);
+  assert.ok(p.channel.some((c) => c[0] === "options"), "profile opens the options page");
+});
+
+test("on an SIS page the big button copies that page", async () => {
+  const p = popup({ url: "https://sis.htu.edu.jo/schedule.aspx", crawl: null, tabReply: { md: "# SIS: Schedule\n", path: "/schedule.aspx", title: "Schedule" } });
+  await tick(p.w);
+  assert.equal(p.text("go"), "Copy SIS page for AI");
+  p.w.document.getElementById("go").click();
+  await tick(p.w); await tick(p.w);
+  assert.ok(p.channel.some((c) => c[0] === "tab" && c[1].action === "sisMarkdown"));
+  assert.ok(p.channel.some((c) => c[0] === "clip" && /# SIS: Schedule/.test(c[1])));
+});
+
+test("on the SIS course search the big button opens 'Search many courses'", async () => {
+  const p = popup({ url: "https://sis.htu.edu.jo/Classes.aspx", crawl: null, tabReply: { ok: true } });
+  p.w.close = () => p.channel.push(["closed"]);
+  await tick(p.w);
+  assert.equal(p.text("go"), "Search many courses");
+  p.w.document.getElementById("go").click();
+  await tick(p.w); await tick(p.w);
+  assert.ok(p.channel.some((c) => c[0] === "tab" && c[1].action === "sisBatchOpen"));
+});
+
+test("SIS page opened before the extension loaded: a clear 'refresh' message", async () => {
+  const p = popup({ url: "https://sis.htu.edu.jo/schedule.aspx", crawl: null, tabSendMessage: () => Promise.reject(new Error("Receiving end does not exist")) });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await tick(p.w); await tick(p.w);
+  assert.match(p.text("s"), /Reload the SIS page/);
+});
+
+test("not on HTU: the big button opens eLearning", async () => {
+  const p = popup({ url: "https://example.com/", crawl: null });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && /elearning\.htu\.edu\.jo\/my\//.test(c[1].url)));
+});
+
+test("Firefox: site access switched off shows Allow access, and granting it reloads the state", async () => {
+  const p = popup({ permissions: { granted: false, allow: true } });
+  await tick(p.w);
+  assert.equal(p.text("heroTitle"), "Allow access to HTU sites");
+  assert.equal(p.text("go"), "Allow access");
+  p.w.document.getElementById("go").click();
+  await tick(p.w, 50);
+  assert.ok(p.channel.some((c) => c[0] === "permissions.request" && c[1].includes("https://sis.htu.edu.jo/*")));
+  assert.notEqual(p.text("heroTitle"), "Allow access to HTU sites");
+});
+
+test("Firefox: refusing access explains why it is needed", async () => {
+  const p = popup({ permissions: { granted: false, allow: false } });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await tick(p.w, 50);
+  assert.match(p.text("s"), /Access was not allowed/);
+});
+
+test("after copying, one button opens the student's AI chat to paste", async () => {
+  const p = popup({ profile: { ai: "chatgpt" } });
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("next").style.display, "none");
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("next").style.display, "");
+  assert.match(p.text("openai"), /^Open ChatGPT and paste \(Ctrl\+V\)$/);
+  p.w.document.getElementById("openai").click();
+  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && c[1].url === "https://chatgpt.com/"));
+});
+
+test("after copying with no AI chosen, the button opens the guide's AI step", async () => {
+  const p = popup();
+  await tick(p.w);
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  assert.match(p.text("openai"), /Choose your AI chat/);
+  p.w.document.getElementById("openai").click();
+  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && /welcome\/welcome\.html#ai$/.test(c[1].url)));
+});
+
+test("New here? shows until the guide was seen; How to use always opens it", async () => {
+  const fresh = popup();
+  await tick(fresh.w);
+  assert.equal(fresh.w.document.getElementById("newhere").style.display, "block");
+  fresh.w.document.getElementById("help").dispatchEvent(new fresh.w.MouseEvent("click", { bubbles: true, cancelable: true }));
+  assert.ok(fresh.channel.some((c) => c[0] === "tabs.create" && /welcome\/welcome\.html$/.test(c[1].url)));
+  const seen = popup({ local: { onboarded: true } });
+  await tick(seen.w);
+  assert.notEqual(seen.w.document.getElementById("newhere").style.display, "block");
+});
+
+test("a course captured by an older version says so and points to Re-crawl", async () => {
+  const old = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.3" } });
+  await tick(old.w);
+  assert.equal(old.text("heroTitle"), "Course ready (older capture)");
+  assert.match(old.text("heroSub"), /Re-crawl course/);
+  const same = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.6" } });
+  await tick(same.w);
+  assert.equal(same.text("heroTitle"), "Course ready");
+});
+
+test("a course file carries only its own course notes and name, not every course opened", async () => {
+  const profile = { courses: "networking-fall-27, computing-research-project-4-0-fall-27", courseNames: { "networking-fall-27": "Networking-Fall/27", "computing-research-project-4-0-fall-27": "Computing Research Project-4-0-Fall/27" } };
+  const p = popup({ profile, crawl: { ...CRAWL, courseTitle: "Computing Research Project-4-0-Fall/27" } });
+  await tick(p.w);
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  const md = p.channel.find((c) => c[0] === "clip")[1];
+  assert.doesNotMatch(md, /courses\/networking/);
+  assert.match(md, /courses\/computing-research-project-4-0-fall-27\.md/); // the stub echoes the pack path asked for
+  assert.match(md, /- Courses: Computing Research Project-4-0-Fall\/27$/m);
 });

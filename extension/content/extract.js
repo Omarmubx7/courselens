@@ -12,6 +12,13 @@
 
   async function loadConfig() {
     if (CFG) return CFG;
+    try {
+      const stored = await chrome.storage.local.get("auto-update:config");
+      if (stored["auto-update:config"] && stored["auto-update:config"].config) {
+        CFG = stored["auto-update:config"].config;
+        return CFG;
+      }
+    } catch (e) { /* storage unavailable, fall through to bundled */ }
     try { CFG = await (await fetch(chrome.runtime.getURL("config.json"))).json(); }
     catch (e) { CFG = { pages: {}, strip: DEFAULTS.strip }; }
     return CFG;
@@ -55,12 +62,17 @@
     return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
 
+  // Section/cohort suffixes do not belong in the course-pack lookup key.
+  function courseCode(name) {
+    return slug(String(name || "").replace(/\s*\([^)]*\)\s*$/, ""));
+  }
+
   // Course metadata for the auto-filled student profile (pack lookup uses courseCode).
   function courseInfo(doc, cfg, type) {
     const name = metaFromBreadcrumb(doc, cfg, type).course || "";
     return {
       courseName: name,
-      courseCode: slug(name.split("(")[0]),
+      courseCode: courseCode(name),
       language: (doc.documentElement && doc.documentElement.lang) || "",
     };
   }
@@ -126,6 +138,10 @@
     return out;
   }
 
+  // Moodle escapes data-activityname twice ("Planning &amp; Analysis").
+  const decodeEntities = (s) => s.replace(/&(amp|lt|gt|quot|#39|#039);/g, (m, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#039": "'" })[e]);
+  const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i;
+
   // Course home: clean outline of sections -> activities (links), not the noisy course-content HTML.
   function courseOutline(cfg, root, base) {
     const page = (cfg.pages || {}).course_home || {};
@@ -139,9 +155,18 @@
       const title = titleEl ? titleEl.textContent.trim() : "";
       const lines = [];
       sec.querySelectorAll(actSel).forEach((act) => {
-        const name = (act.getAttribute("data-activityname") || "").trim();
+        let name = decodeEntities((act.getAttribute("data-activityname") || "").trim());
         const link = act.querySelector(linkSel);
         const href = link ? abs(link.getAttribute("href"), base) : "";
+        // A label that is just a picture ("Text and media area" -> AI Policy.png):
+        // name it after the file and say the AI can't read it.
+        if (name && href && IMAGE_RE.test(href)) {
+          let file = href.split(/[?#]/)[0].split("/").pop();
+          try { file = decodeURIComponent(file); } catch (e) { /* keep raw */ }
+          if (/^text and media area$/i.test(name)) name = file.replace(IMAGE_RE, "");
+          lines.push(`- [${name}](${href}) _(image: not readable here; ask the student what it says)_`);
+          return;
+        }
         if (name) lines.push(href ? `- [${name}](${href})` : `- ${name}`);
       });
       if (title || lines.length) out.push(`## ${title || "Section"}`, "", ...lines, "");
@@ -178,7 +203,7 @@
       type,
       course: crumb.course || "",
       course_id: opts.courseId || courseIdFromDoc(doc, cfg) || "",
-      course_code: slug(crumb.course || ""),
+      course_code: courseCode(crumb.course || ""),
       section: crumb.section || "",
       source_url: url,
       captured_at: new Date().toISOString(),
@@ -197,7 +222,7 @@
   globalThis.HTUBridge = {
     detectType, pickContent, readBreadcrumb, metaFromBreadcrumb,
     cleanTitle, findVideos, findAttachments, findDeadlines, courseOutline, extractFrom,
-    loadConfig, slug, courseInfo, courseIdFromDoc,
+    loadConfig, slug, courseCode, courseInfo, courseIdFromDoc,
   };
 
   if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {

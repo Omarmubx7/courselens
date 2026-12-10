@@ -41,6 +41,7 @@ test("lecture page: title, breadcrumb metadata, Vimeo video detected", () => {
   assert.equal(page.type, "lecture");
   assert.equal(page.title, "Key Concepts in Networking");
   assert.equal(page.course, "Networking-Fall/27 (All sections)");
+  assert.equal(page.course_code, "networking-fall-27");
   assert.equal(page.section, "Week (1) : Introduction to Networking");
   assert.equal(page.videos.length, 1);
   assert.match(page.videos[0].url, /player\.vimeo\.com\/video\/1098115072/);
@@ -65,7 +66,8 @@ test("grades page: grade table exported, user name not leaked", () => {
   assert.equal(page.type, "grades");
   assert.match(page.markdown, /Grade item/);
   assert.match(page.markdown, /Percentage/);
-  assert.doesNotMatch(page.markdown, /almubaidin|24110213/i);
+  assert.doesNotMatch(page.markdown, /\b2\d{7}\b/); // no HTU student number
+  (process.env.HTU_SCRUB_NAMES || "").split(";").filter(Boolean).forEach((n) => assert.ok(!page.markdown.toLowerCase().includes(n.trim().toLowerCase()), "name leaked"));
 });
 
 test("cleanTitle fallbacks", () => {
@@ -73,6 +75,12 @@ test("cleanTitle fallbacks", () => {
   assert.equal(w.HTUBridge.cleanTitle("Networking-Fall/27 (All sections): Key Concepts in Networking | HTU eLearning", "lecture"), "Key Concepts in Networking");
   assert.equal(w.HTUBridge.cleanTitle("User report | Grades | Networking-Fall/27 (All sections) | HTU eLearning", "grades"), "Grades");
   assert.equal(w.HTUBridge.cleanTitle("Course: Networking-Fall/27 (All sections) | HTU eLearning", "course_home"), "Networking-Fall/27 (All sections)");
+});
+
+test("course codes drop only the trailing section label", () => {
+  const { w } = load(BASE + "/my/", "course_home.html");
+  assert.equal(w.HTUBridge.courseCode("Networking-Fall/27 (All sections)"), "networking-fall-27");
+  assert.equal(w.HTUBridge.courseCode("Networking (Fall/27) (All sections)"), "networking-fall-27");
 });
 
 test("attachments and relative links are resolved against the page URL", () => {
@@ -109,4 +117,17 @@ test("strip removes Moodle chrome from content", () => {
   const page = extract();
   assert.match(page.markdown, /Real content\./);
   assert.doesNotMatch(page.markdown, /SITE NAV|PREV NEXT/);
+});
+
+test("course home: names are decoded and a picture label is named and flagged", () => {
+  const url = BASE + "/course/view.php?id=7440";
+  const html = `<div id="region-main"><div class="course-content"><div class="course-section">
+    <h4>General</h4>
+    <div class="activity-item" data-activityname="Text and media area"><div class="activityname"><a href="${BASE}/pluginfile.php/1/mod_label/intro/AI%20Policy.png">x</a></div></div>
+    <div class="activity-item" data-activityname="Lab 1: Planning &amp;amp; Analysis"><div class="activityname"><a href="${BASE}/mod/assign/view.php?id=1">Lab</a></div></div>
+  </div></div></div>`;
+  const page = fromHtml(url, html).extract();
+  assert.match(page.markdown, /- \[AI Policy\]\([^)]*AI%20Policy\.png\) _\(image: not readable here/);
+  assert.match(page.markdown, /- \[Lab 1: Planning & Analysis\]/);
+  assert.doesNotMatch(page.markdown, /&amp;/);
 });

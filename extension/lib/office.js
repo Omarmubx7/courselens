@@ -1,0 +1,209 @@
+// Reads text from Word, PowerPoint, Excel and plain-text course files, locally.
+// Office files are zip archives of XML; the browser's own DecompressionStream
+// unpacks them, so no library is needed. No DOMParser: this also runs in the
+// background page (Firefox hands files there).
+(function () {
+  const MAX_CHARS = 60000;
+  const MAX_ENTRY = 15 * 1024 * 1024; // guards against zip bombs
+  const TEXT_EXT = /^(txt|csv|md|py|java|js|ts|c|cpp|h|cs|sql|json|xml|php|ipynb|ps1|sh|ini|conf|log)$/;
+
+  function ext(name) {
+    let s = String(name || "").split(/[?#]/)[0];
+    try { s = decodeURIComponent(s); } catch (e) { /* keep raw */ }
+    const m = /\.([a-z0-9]{1,6})$/i.exec(s);
+    return m ? m[1].toLowerCase() : "";
+  }
+
+  // "docx" | "pptx" | "xlsx" | "text" | "pdf" | "" (not readable).
+  function kind(url, contentType) {
+    const e = ext(url);
+    const t = String(contentType || "").toLowerCase();
+    if (e === "pdf" || t.includes("application/pdf")) return "pdf";
+    if (e === "docx" || t.includes("wordprocessingml")) return "docx";
+    if (e === "pptx" || e === "ppsx" || t.includes("presentationml")) return "pptx";
+    if (e === "xlsx" || t.includes("spreadsheetml")) return "xlsx";
+    if (TEXT_EXT.test(e)) return "text";
+    return "";
+  }
+
+  async function inflate(data) {
+    const ds = new DecompressionStream("deflate-raw");
+    const writer = ds.writable.getWriter();
+    writer.write(data).catch(() => {});
+    writer.close().catch(() => {});
+    const reader = ds.readable.getReader();
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_ENTRY) throw new Error("file is too large once unpacked");
+      chunks.push(value);
+    }
+    const out = new Uint8Array(size);
+    let at = 0;
+    chunks.forEach((c) => { out.set(c, at); at += c.length; });
+    return out;
+  }
+
+  // Reads the zip's central directory; entries are unpacked only when asked for.
+  function openZip(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65536); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("not a valid Office file");
+    const count = view.getUint16(eocd + 10, true);
+    let p = view.getUint32(eocd + 16, true);
+    const entries = new Map();
+    const utf8 = new TextDecoder();
+    for (let i = 0; i < count && p + 46 <= bytes.length; i++) {
+      if (view.getUint32(p, true) !== 0x02014b50) break;
+      const method = view.getUint16(p + 10, true);
+      const size = view.getUint32(p + 20, true);
+      const nameLen = view.getUint16(p + 28, true);
+      const skip = view.getUint16(p + 30, true) + view.getUint16(p + 32, true);
+      const local = view.getUint32(p + 42, true);
+      entries.set(utf8.decode(bytes.subarray(p + 46, p + 46 + nameLen)), { method, size, local });
+      p += 46 + nameLen + skip;
+    }
+    return {
+      names: [...entries.keys()],
+      async text(name) {
+        const e = entries.get(name);
+        if (!e) return "";
+        const start = e.local + 30 + view.getUint16(e.local + 26, true) + view.getUint16(e.local + 28, true);
+        const data = bytes.subarray(start, start + e.size);
+        return utf8.decode(e.method === 0 ? data : await inflate(data));
+      },
+    };
+  }
+
+  const decode = (s) => s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, e) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "";
+    }
+    return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[e.toLowerCase()];
+  });
+
+  // Paragraphs and table rows from Word (w:) or PowerPoint (a:) XML.
+  function xmlLines(xml) {
+    const lines = [];
+    let para = "", heading = 0, inText = false;
+    let row = null, cell = [];
+    const re = /<(\/?)([\w:.-]+)([^>]*?)(\/?)>|([^<]+)/g;
+    let m;
+    while ((m = re.exec(xml)) !== null) {
+      if (m[5] !== undefined) { if (inText) para += decode(m[5]); continue; }
+      const close = m[1] === "/", tag = m[2], attrs = m[3], selfClose = m[4] === "/";
+      const local = tag.replace(/^[wa]:/, "");
+      if (tag === "w:t" || tag === "a:t") inText = !close && !selfClose;
+      else if (!close && (tag === "w:tab" || tag === "w:br" || tag === "a:br")) para += " ";
+      else if (tag === "w:pStyle") { const h = /w:val="(?:Heading|heading)\s?(\d)"/.exec(attrs); if (h) heading = Number(h[1]); }
+      else if (local === "tr") {
+        if (!close) row = [];
+        else if (row) { if (row.some(Boolean)) lines.push("| " + row.join(" | ") + " |"); row = null; }
+      } else if (local === "tc") {
+        if (!close) cell = [];
+        else if (row) row.push(cell.join(" ").replace(/\|/g, "/"));
+      } else if (local === "p" && (close || selfClose)) {
+        const t = para.replace(/\s+/g, " ").trim();
+        if (t) { if (row) cell.push(t); else lines.push((heading ? "#### " : "") + t); }
+        para = ""; heading = 0;
+      }
+    }
+    return lines;
+  }
+
+  const byNumber = (a, b) => Number((/(\d+)\.xml$/.exec(a) || [0, 0])[1]) - Number((/(\d+)\.xml$/.exec(b) || [0, 0])[1]);
+
+  // Relationship id -> target path inside the zip.
+  async function rels(zip, path) {
+    const dir = path.slice(0, path.lastIndexOf("/") + 1);
+    const xml = await zip.text(dir + "_rels/" + path.slice(dir.length) + ".rels");
+    const out = {};
+    (xml.match(/<Relationship\b[^>]*>/g) || []).forEach((r) => {
+      const id = /\bId="([^"]+)"/.exec(r), target = /\bTarget="([^"]+)"/.exec(r);
+      if (!id || !target) return;
+      const parts = (target[1][0] === "/" ? target[1].slice(1) : dir + target[1]).split("/");
+      const clean = [];
+      parts.forEach((p) => { if (p === "..") clean.pop(); else if (p !== ".") clean.push(p); });
+      out[id[1]] = clean.join("/");
+    });
+    return out;
+  }
+
+  async function pptx(zip) {
+    // Presentation order can differ from the slide file numbers.
+    const map = await rels(zip, "ppt/presentation.xml");
+    let slides = ((await zip.text("ppt/presentation.xml")).match(/<p:sldId\b[^>]*>/g) || [])
+      .map((s) => map[(/r:id="([^"]+)"/.exec(s) || [])[1]]).filter(Boolean);
+    if (!slides.length) slides = zip.names.filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(byNumber);
+    const out = [];
+    for (let i = 0; i < slides.length; i++) {
+      const lines = xmlLines(await zip.text(slides[i]));
+      const notesPath = Object.values(await rels(zip, slides[i])).find((t) => /notesSlides\//.test(t));
+      const notes = notesPath ? xmlLines(await zip.text(notesPath)).filter((l) => !/^\d+$/.test(l)) : [];
+      if (!lines.length && !notes.length) continue;
+      out.push("**Slide " + (i + 1) + "**\n" + lines.join("\n") + (notes.length ? "\n_Speaker notes:_ " + notes.join(" ") : ""));
+    }
+    return { text: out.join("\n\n"), detail: slides.length + " slides" };
+  }
+
+  async function xlsx(zip) {
+    const shared = ((await zip.text("xl/sharedStrings.xml")).match(/<si>[\s\S]*?<\/si>/g) || [])
+      .map((si) => decode((si.match(/<t[^>]*>[^<]*<\/t>/g) || []).map((t) => t.replace(/<[^>]+>/g, "")).join("")));
+    const names = ((await zip.text("xl/workbook.xml")).match(/<sheet\b[^>]*>/g) || [])
+      .map((s) => decode((/\bname="([^"]*)"/.exec(s) || [])[1] || ""));
+    const sheets = zip.names.filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort(byNumber);
+    const out = [];
+    for (let i = 0; i < sheets.length; i++) {
+      const rows = [];
+      const xml = await zip.text(sheets[i]);
+      (xml.match(/<row\b[^>]*>[\s\S]*?<\/row>/g) || []).slice(0, 300).forEach((row) => {
+        const cells = [];
+        const re = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+        let c;
+        while ((c = re.exec(row)) !== null) {
+          const body = c[2] || "";
+          const v = (/<v>([^<]*)<\/v>/.exec(body) || [])[1];
+          let value = "";
+          if (/\bt="s"/.test(c[1])) value = shared[Number(v)] || "";
+          else if (/\bt="inlineStr"/.test(c[1])) value = decode(body.replace(/<[^>]+>/g, ""));
+          else if (v !== undefined) value = decode(v);
+          if (value) cells.push(value.replace(/\s+/g, " ").replace(/\|/g, "/"));
+        }
+        if (cells.length) rows.push("| " + cells.join(" | ") + " |");
+      });
+      if (rows.length) out.push("**Sheet: " + (names[i] || i + 1) + "**\n" + rows.join("\n"));
+    }
+    return { text: out.join("\n\n"), detail: sheets.length + " sheets" };
+  }
+
+  // Returns { markdown, truncated }; markdown starts "File text (<kind>…):".
+  async function extractFile(bytes, fileKind) {
+    const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let result;
+    if (fileKind === "text") result = { text: new TextDecoder().decode(data.subarray(0, MAX_CHARS * 4)), detail: "" };
+    else {
+      const zip = openZip(data);
+      if (fileKind === "docx") result = { text: xmlLines(await zip.text("word/document.xml")).join("\n"), detail: "" };
+      else if (fileKind === "pptx") result = await pptx(zip);
+      else if (fileKind === "xlsx") result = await xlsx(zip);
+      else throw new Error("unsupported file type");
+    }
+    let text = result.text.trim();
+    if (!text) return { markdown: "", truncated: false };
+    const truncated = text.length > MAX_CHARS;
+    if (truncated) text = text.slice(0, MAX_CHARS);
+    const head = "File text (" + fileKind + (result.detail ? ", " + result.detail : "") + (truncated ? ", truncated" : "") + "):";
+    return { markdown: head + "\n\n" + (fileKind === "text" ? "```\n" + text + "\n```" : text), truncated };
+  }
+
+  const api = { kind, extractFile, xmlLines };
+  globalThis.HTFiles = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})();

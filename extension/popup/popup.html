@@ -1,25 +1,139 @@
-<!doctype html><html><head><meta charset="utf-8"><style>
-body{font:14px system-ui;width:290px;padding:12px;margin:0}
-button{width:100%;padding:9px;margin:4px 0;border:0;border-radius:8px;background:#1a56db;color:#fff;font-size:14px;cursor:pointer}
-button.alt{background:#e5e7eb;color:#111}
-button:disabled{opacity:.5;cursor:default}
-#s{font-size:12px;color:#555;min-height:16px;margin-top:6px}
-#crawlbar{font-size:12px;color:#333;margin:2px 0 4px;min-height:15px}
-a{font-size:12px}
-</style></head><body>
-<b>HTU Bridge</b>
-<label style="display:block;margin:8px 0;font-size:12px"><input type="checkbox" id="pack" checked> Include HTU/Pearson context</label>
-<button id="copy">Copy for AI</button>
-<button id="dl" class="alt">Download .md</button>
-<button id="vid" class="alt">Video list (.txt)</button>
-<div id="crawlbar"></div>
-<button id="crawl" class="alt">Crawl course</button>
-<button id="bundle" class="alt">Course bundle (.md)</button>
-<div id="videopick" style="display:none;max-height:150px;overflow:auto;border:1px solid #e5e7eb;border-radius:8px;padding:6px;margin:4px 0;font-size:12px"></div>
-<button id="tx" class="alt" style="display:none">Transcripts (.md)</button>
-<div id="s"></div>
-<a href="#" id="opt">Student profile</a>
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+:root{color-scheme:light;--blue:#b92433;--blue-dark:#991d29;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--surface:#fcf8f8}
+*{box-sizing:border-box}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;width:340px;padding:14px;margin:0;color:var(--ink);background:#f8f2f2}
+.brand{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
+.logo{display:block;width:40px;height:40px;border-radius:11px;box-shadow:0 4px 12px rgba(213,56,85,.3)}
+h1{font-size:18px;line-height:1.2;margin:0}
+.brand p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(36,15,17,.04)}
+h2{font-size:11px;line-height:1.2;text-transform:uppercase;letter-spacing:.07em;color:#475569;margin:0 0 10px}
+button{width:100%;min-height:38px;padding:9px 12px;margin:4px 0;border:1px solid transparent;border-radius:9px;background:var(--blue);color:#fff;font:600 13px system-ui;cursor:pointer;transition:background .15s,border-color .15s,opacity .15s}
+button.alt{background:var(--surface);border-color:#cbd5e1;color:#1e293b}
+button:hover:not(:disabled){background:var(--blue-dark)}
+button.alt:hover:not(:disabled){background:#f5e9ea;border-color:#94a3b8}
+button:disabled{opacity:.48;cursor:not-allowed}
+button.busy{box-shadow:0 0 0 2px rgba(185,36,51,.22)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.check{display:flex;align-items:center;gap:7px;padding:8px 9px;margin:0 0 8px;border-radius:8px;background:var(--surface);font-size:12px;color:#334155;cursor:pointer}
+.check input{margin:0;accent-color:var(--blue)}
+#crawlbar{font-size:12px;color:#334155;line-height:1.45;margin:0 0 8px;padding:9px;border:1px solid #e2e8f0;border-radius:8px;background:var(--surface);min-height:38px;overflow-wrap:anywhere}
+#progress{display:none;margin:8px 0 10px;font-size:11px}
+#progline{display:flex;gap:7px;align-items:baseline;margin-bottom:5px}
+#pct{font-weight:750;color:var(--blue);flex:none;font-variant-numeric:tabular-nums}
+#progtxt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#progressbar{width:100%;height:9px;background:#e2e8f0;border-radius:6px;overflow:hidden}
+#progfill{display:block;height:100%;background:var(--blue);width:0%;transition:width .25s ease}
+#videopick{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0 4px;font-size:12px;background:var(--surface)}
+#setup{font-size:12px;min-height:34px;padding:7px;background:transparent;color:var(--blue);border:1px solid #f7cbd0}
+#setup.attn{border-color:#b91c1c !important;color:#b91c1c !important;font-weight:700}
+#s{font-size:12px;line-height:1.45;color:#334155;margin:2px 2px 10px;padding:9px 10px;border-left:3px solid var(--blue);border-radius:5px;background:#fdeaec;overflow-wrap:anywhere}
+#s:empty{display:none}
+.footer{display:flex;justify-content:space-between;align-items:center;padding:0 3px;font-size:11px;color:var(--muted)}
+.footer a{color:var(--blue);font-size:12px;text-decoration:none}
+.footer a:hover{text-decoration:underline}
+.hero{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;box-shadow:0 2px 6px rgba(36,15,17,.06);text-align:center}
+#heroTitle{font-size:17px;font-weight:750;margin:0 0 4px}
+#heroSub{font-size:12px;color:var(--muted);margin:0 0 12px;min-height:16px;overflow-wrap:anywhere}
+#heroBar{height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:0 0 12px;display:none}
+#heroFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#d22334,#b92e52,#d22334);background-size:200% 100%;animation:flow 1.6s linear infinite;transition:width .6s ease}
+@keyframes flow{to{background-position:-200% 0}}
+button.big{min-height:54px;font-size:16px;border-radius:12px;box-shadow:0 3px 10px rgba(185,36,51,.25)}
+#save{min-height:34px;font-size:12px}
+#heroHint{display:none;margin-top:8px;font-size:12px;color:#b91c1c;text-decoration:none}
+#heroHint:hover{text-decoration:underline}
+#newhere{display:none;margin-top:10px;font-size:13px;font-weight:600;color:var(--blue);text-decoration:none}
+#newhere:hover{text-decoration:underline}
+#next{margin:-4px 0 10px}
+#next button{min-height:44px;font-size:14px}
+details#more{margin-bottom:10px}
+details#more>summary{cursor:pointer;font-size:12px;color:var(--muted);padding:4px 3px 8px;list-style:none}
+details#more>summary::before{content:"▸ "}
+details#more[open]>summary::before{content:"▾ "}
+/* Glass: soft colour behind, frosted translucent surfaces and buttons on top. */
+body{background:radial-gradient(circle at 12% 8%,#facbd0 0,transparent 42%),radial-gradient(circle at 92% 30%,#fbd9e0 0,transparent 40%),radial-gradient(circle at 30% 100%,#f8bfc0 0,transparent 45%),#feeff1}
+.hero,.card{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:0 8px 28px rgba(117,34,43,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+button{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(210,35,52,.92),rgba(213,56,85,.88));border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(210,35,52,.28),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .12s,box-shadow .15s,filter .15s}
+button::before{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));pointer-events:none}
+button:hover:not(:disabled){background:linear-gradient(135deg,rgba(183,38,54,.95),rgba(174,58,80,.92));box-shadow:0 8px 22px rgba(210,35,52,.36),inset 0 1px 0 rgba(255,255,255,.5)}
+button:active:not(:disabled){transform:translateY(1px) scale(.99)}
+button.alt,#setup{background:rgba(255,255,255,.5);color:#1e293b;border:1px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(117,34,43,.10),inset 0 1px 0 rgba(255,255,255,.95)}
+button.alt:hover:not(:disabled),#setup:hover:not(:disabled){background:rgba(255,255,255,.72);border-color:rgba(255,255,255,1)}
+#setup{color:var(--blue)}
+button.big{box-shadow:0 10px 26px rgba(210,35,52,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.check,#crawlbar,#videopick{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.8)}
+#s{background:rgba(253,234,236,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media(prefers-reduced-transparency:reduce){.hero,.card{background:#fff}button.alt,#setup{background:#fcf8f8;border-color:#cbd5e1}}
+@media(prefers-reduced-motion:reduce){button,#progfill,#heroFill{transition:none;animation:none}button:active:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<header class="brand">
+  <img class="logo" src="../icons/icon128.png" alt="" aria-hidden="true">
+  <div><h1>HTU Bridge</h1><p>Your course content, ready for your AI</p></div>
+</header>
+<main>
+  <section class="hero" aria-live="polite">
+    <div id="heroTitle"></div>
+    <div id="heroSub"></div>
+    <div id="heroBar"><span id="heroFill"></span></div>
+    <button id="go" class="big"></button>
+    <button id="save" class="alt" style="display:none">Save as file</button>
+    <button id="txgo" class="alt" style="display:none">Get video transcripts</button>
+    <button id="plan" class="alt" style="display:none">Copy semester plan for AI</button>
+    <a href="#" id="newhere">New here? See how it works (1 min) →</a>
+    <a href="#" id="heroHint">Video transcripts need a one-time helper install → Set up</a>
+  </section>
+  <div id="s" role="status" aria-live="polite"></div>
+  <div id="next" style="display:none"><button id="openai" class="big"></button></div>
+
+  <details id="more">
+  <summary>More options</summary>
+  <section class="card" aria-labelledby="page-title">
+    <h2 id="page-title">This page</h2>
+    <label class="check"><input type="checkbox" id="pack" checked> Include HTU/Pearson context</label>
+    <button id="copy">Copy page for AI</button>
+    <button id="dl" class="alt">Download page (.md)</button>
+    <button id="vid" class="alt">Export video links (.txt)</button>
+  </section>
+
+  <section class="card" id="coursecard" aria-labelledby="course-title">
+    <h2 id="course-title">Course capture</h2>
+    <div id="crawlbar" aria-live="polite"></div>
+    <div id="progress">
+      <div id="progline"><span id="pct">0%</span><span id="progtxt"></span></div>
+      <div id="progressbar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progfill"></span></div>
+    </div>
+    <button id="crawl">Crawl course</button>
+    <button id="bundle" class="alt">Download course bundle (.md)</button>
+    <div id="videopick" style="display:none"></div>
+    <button id="tx" class="alt" style="display:none">Download transcripts (.md)</button>
+  </section>
+
+  <section class="card" aria-labelledby="plan-title">
+    <h2 id="plan-title">Semester planner</h2>
+    <div id="planinfo" style="font-size:12px;color:#475569;margin:0 0 6px">All captured courses, every deadline in date order, and your saved SIS timetable.</div>
+    <button id="plandl" class="alt">Download semester plan (.md)</button>
+  </section>
+
+  <section class="card" aria-labelledby="tools-title">
+    <h2 id="tools-title">Transcript tools</h2>
+    <button id="setup">Transcript helper setup…</button>
+  </section>
+  </details>
+</main>
+<footer class="footer"><span>Local only · no account · no uploads</span><a href="#" id="help">How to use</a>&ensp;<a href="#" id="fb">Feedback</a>&ensp;<a href="#" id="opt">Profile</a></footer>
 <script src="../lib/video-list.js"></script>
 <script src="../lib/transcripts.js"></script>
+<script src="../lib/errors.js"></script>
 <script src="../lib/bundle.js"></script>
-<script src="popup.js"></script></body></html>
+<script src="../lib/planner.js"></script>
+<script src="../lib/ai-sites.js"></script>
+<script src="../lib/progress.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

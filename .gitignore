@@ -18,3 +18,13 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Store upload builds
+dist/
+
+# Python bytecode
+__pycache__/
+.claude/settings.local.json
+
+# Landing page build
+site/dist/

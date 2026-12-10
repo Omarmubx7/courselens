@@ -96,6 +96,9 @@ Crawl (in-session)  ->  video links  ->  native host (Chrome stdio)
                                         -> no  -> download audio -> Whisper -> text
                                         -> cache (tools/transcriber/cache/)
 Bundle = pages + transcripts (one .md for the AI)
-found_videos.txt stays valid input for tools/transcripts/transcribe.py
 ```
+**SIS (`sis.htu.edu.jo/Classes.aspx`):** read-only content script. Injects one floating
+"Copy course list for AI" button; parses the ASP.NET results table (`#t1`, `data-label`
+cells) plus the filter dropdowns, and copies Markdown to the clipboard. Never fills,
+clicks or submits forms; no data leaves the page except via the user's own clipboard.
 `extract.py` is the reference implementation for the phase 3 crawler (port to in-browser fetch, no cookie handling).

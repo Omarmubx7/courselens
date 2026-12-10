@@ -41,9 +41,24 @@ SENSITIVE = [
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "student@example.edu"),
     (re.compile(r"/user/(?:view|profile)\.php\?id=\d+"), "/user/view.php?id=0"),
     (re.compile(r'data-userid="\d+"'), 'data-userid="0"'),
-    (re.compile(r"\b24110213\b"), "STUDENTID"),
+    (re.compile(r"\b2\d{7}\b"), "STUDENTID"),  # HTU student numbers
 ]
-NAME_RE = re.compile(r"(?i)omar\s+almubaidin|almubaidin")
+
+
+def private_names():
+    """Names to scrub, kept out of the repo: HTU_SCRUB_NAMES="Full Name;Surname"
+    or one per line in private/scrub_names.txt (git-ignored)."""
+    raw = os.environ.get("HTU_SCRUB_NAMES", "")
+    f = ROOT / "private" / "scrub_names.txt"
+    if not raw and f.exists():
+        raw = f.read_text(encoding="utf-8")
+    names = [n.strip() for n in re.split(r"[;\n]", raw) if n.strip()]
+    if not names:
+        return None
+    return re.compile("(?i)" + "|".join(r"\s+".join(map(re.escape, n.split())) for n in names))
+
+
+NAME_RE = private_names()
 
 
 def read_cookie():
@@ -88,7 +103,7 @@ def sanitize(html):
     out = html
     for rx, rep in SENSITIVE:
         out = rx.sub(rep, out)
-    return NAME_RE.sub("Student", out)
+    return NAME_RE.sub("Student", out) if NAME_RE else out
 
 
 def main():
