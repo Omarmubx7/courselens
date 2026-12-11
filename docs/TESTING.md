@@ -48,7 +48,7 @@ It stays until Firefox is closed; load it again next time.
 
 If the popup says **"Allow access to HTU sites"**, press it and accept: Firefox lets people switch site access off, and HTU Bridge can't read HTU pages without it.
 
-Transcript helper on Firefox: install it from the setup page inside Firefox (More options → Transcript helper setup…). It registers for Firefox under the add-on id `htu-bridge@htu-bridge`.
+Transcript helper on Firefox: install it from the setup page inside Firefox (More options → Install the video reader…). It registers for Firefox under the add-on id `htu-bridge@htu-bridge`.
 
 ## What to test (about 15 minutes)
 - [ ] Popup opens anywhere and shows "Open your HTU eLearning".
@@ -58,7 +58,7 @@ Transcript helper on Firefox: install it from the setup page inside Firefox (Mor
 - [ ] SIS → course list (`Classes.aspx`), pick 2025 / First, open "Search many courses", paste 2–3 course numbers, Start: a `.txt` downloads with the sections.
 - [ ] SIS → any other page (e.g. schedule): "Copy page for AI" works.
 - [ ] Popup → "Copy semester plan for AI" lists deadlines from the captured courses.
-- [ ] Optional: More options → "Transcript helper setup…" → install → "Check my installation".
+- [ ] Optional: More options → "Install the video reader…" → install → "Check my installation".
 
 ## Updating the test copy
 On this computer: run `npm run package`, then in Chrome press ↻ reload on HTU Bridge (if you loaded `dist/latest/chrome-unpacked`), or in Firefox install `dist/latest/htu-bridge-firefox.xpi` again.

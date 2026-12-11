@@ -15,10 +15,12 @@ foreach ($file in @("$name.json", "$name.firefox.json")) {
   $manifest = Join-Path $here $file
   if (Test-Path $manifest) { Remove-Item $manifest -Force; Write-Host "  removed $manifest" }
 }
+$bin = Join-Path $here "bin"
+if (Test-Path $bin) { Remove-Item $bin -Recurse -Force; Write-Host "  removed $bin" }
 if (Test-Path (Join-Path $here "cache")) { Write-Host "  transcript cache kept at $here\cache (delete it yourself if unwanted)" }
 
 if ($Purge) {
-  & python -m pip uninstall -y openai-whisper yt-dlp
+  & python -m pip uninstall -y openai-whisper yt-dlp imageio-ffmpeg
   $model = Join-Path $env:USERPROFILE ".cache\whisper"
   if (Test-Path $model) { Remove-Item $model -Recurse -Force; Write-Host "  removed Whisper models ($model)" }
 } else {

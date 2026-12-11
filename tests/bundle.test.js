@@ -276,3 +276,13 @@ test("a course file has no links below the front-matter", () => {
   const body = md.slice(md.indexOf("\n---\n", 4) + 5);
   assert.doesNotMatch(body, /\]\(https?:|https:\/\/elearning|player\.vimeo/);
 });
+
+test("Where you stand: keeps long tutor feedback and shows Turnitin similarity", () => {
+  const { bundleMarkdown: build } = require("../extension/lib/bundle");
+  const feedback = "Add requirements for cancellation and rescheduling. ".repeat(8).trim();
+  const md = "| Submission status | Submitted for grading |\n| File submissions | a.docx Turnitin ID: 123 59% |\n| Feedback comments | " + feedback + " |";
+  const out = build({ courseId: "1", courseTitle: "C", pages: [{ type: "assignment", title: "Lab", source_url: "u", markdown: md }] }, {});
+  const row = out.split("\n").find((l) => l.startsWith("| §1 Lab"));
+  assert.ok(row.includes(feedback), row);
+  assert.match(row, /Submitted for grading \(Turnitin similarity 59%\)/);
+});

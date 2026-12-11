@@ -40,7 +40,7 @@ WHAT YOU GET
 • A "where you stand" table: what you handed in, grades and tutor feedback.
 • Every Pass / Merit / Distinction criterion from your assignment briefs, in one table at the top.
 • A built-in study prompt: your AI acts as a coach that plans every criterion with you, and as a strict examiner that checks your draft against the brief, criterion by criterion.
-• Lecture video transcripts (optional free helper that runs on your own computer).
+• Lecture video transcripts (uses a free one-time helper that runs on your own computer).
 • Semester planner: every deadline from all your courses in date order, with days left.
 • SIS helper: copy any SIS page (schedule, study plan, marks) for your AI, and look up the offered sections for a list of course numbers in one go, so your AI can help you build a timetable.
 
@@ -79,9 +79,9 @@ Help HTU students study by exporting the course content they can already see on 
 ### Permission justifications
 | Permission | Justification |
 |---|---|
-| `storage` | Saves captured course pages, the assembled study file, transcripts, saved SIS pages and the student's profile (major, courses, language) on the device, so the popup opens instantly. Nothing is sent anywhere. |
+| `storage` | Saves captured course pages, the assembled study file, transcripts, saved SIS pages and the student's profile (name, major, courses, language) on the device, so the popup opens instantly. Nothing is sent anywhere. |
 | `scripting` | If a course tab was open before the extension was installed or updated, the popup injects the extension's own bundled content scripts into that HTU eLearning tab so the capture can start without a reload. Only files packaged in the extension; only on elearning.htu.edu.jo. |
-| `nativeMessaging` | Optional transcript helper the student installs from the extension's setup page. It turns lecture audio into text on the student's own computer. Talks only to the host `com.htu.bridge.transcriber` (and, if the student enables it, the local read-only MCP bridge). The extension works without it. |
+| `nativeMessaging` | Transcript helper the student installs from the extension's setup page. It turns lecture audio into text on the student's own computer. Talks only to the host `com.htu.bridge.transcriber` (and, if the student enables it, the local read-only MCP bridge). Everything except lecture-video text works without it. |
 | Host `https://elearning.htu.edu.jo/*` | Reads the student's own course pages (in their signed-in browser) to build the study file. One page at a time, at least 1.5 s apart, started by the student. |
 | Host `https://sis.htu.edu.jo/*` | Read-only: copies the SIS page the student is on when they click, and, when they ask, runs the course-list page's own Search for each course number they paste (one every 2 s, at most 40). Never registers, drops or changes anything; never reads the login page. |
 
@@ -98,10 +98,10 @@ Tick **none** of the data types. The extension does not collect or transmit user
 
 ## Reviewer notes (Test instructions field)
 The extension only works on HTU's private sites (elearning.htu.edu.jo, sis.htu.edu.jo), which need an HTU student account, so a test account cannot be provided.
-- Without an account: open the popup anywhere: it shows "Open your HTU eLearning". The Profile page (right-click icon → Options) and the transcript-helper setup page open without signing in.
+- Without an account: open the popup anywhere: it shows "Open your HTU eLearning". The setup page (right-click icon → Options) opens without signing in.
 - What it does on HTU pages: reads the page the student already sees and copies it as Markdown when they click. The course capture is started by the student, goes one page at a time (≥ 1.5 s apart) and can be cancelled.
 - SIS: read-only. The only form it sends is the course search, when the student pastes course numbers and presses "Search all"; it never registers anything.
-- The transcript helper is optional and off until the student installs it; without it, the extension shows a short message.
+- The transcript helper is a separate program the student downloads (one click on the setup page) and runs themselves; nothing is downloaded or run without that click. Without it, everything except lecture-video text works and the extension shows a short message.
 - No account, no server, no analytics; no cookies or passwords are read.
 
 ## Host the privacy policy (needed before submitting)

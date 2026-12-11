@@ -135,26 +135,43 @@ async function evalIn(context, expr) {
     return r && r.error ? "ERROR: " + r.error : r.markdown;
   })()`);
 
-  // Options (Profile) page
-  await open("options/options.html");
-  report.options = await evalIn(ctx, `({ title: document.title, fields: [...document.querySelectorAll("input,select,button")].map(e => e.id).filter(Boolean).join(",") })`);
-  await shot("fx-options.png");
-
-  // Welcome guide (opens by itself after install)
-  await open("welcome/welcome.html");
-  report.welcome = await evalIn(ctx, `(async () => {
-    document.querySelector('#aiChoices [data-ai="claude"]').click();
-    await new Promise((r) => setTimeout(r, 300));
+  // Setup page: answer every question, as a new student would
+  await open("setup/index.html");
+  await shot("fx-setup-1-name.png");
+  report.setup = await evalIn(ctx, `(async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 1200));
+    const title = () => document.querySelector("h1").textContent;
+    const seen = [title()];
+    for (const text of ["Lina", "Cyber Security"]) {
+      document.getElementById("answer").value = text;
+      document.getElementById("answer").form.requestSubmit();
+      await wait(); seen.push(title());
+    }
+    for (const value of ["claude", "English"]) {
+      document.querySelector('[data-value="' + value + '"]').click();
+      await wait(); seen.push(title());
+    }
     const { profile } = await chrome.storage.sync.get("profile");
-    const { onboarded } = await chrome.storage.local.get("onboarded");
-    return { aiButtons: document.querySelectorAll("#aiChoices button").length, savedAi: profile && profile.ai, onboarded };
+    const install = document.getElementById("install");
+    return { seen, profile, id: chrome.runtime.id, install: !!install && !install.disabled };
   })()`);
-  await shot("fx-welcome.png");
-
-  // Transcript helper setup page
-  await open("install/index.html");
-  report.install = await evalIn(ctx, `({ id: chrome.runtime.id, win: document.getElementById("win") && document.getElementById("win").disabled, hint: (document.getElementById("choiceHint")||{}).textContent })`);
-  await shot("fx-install.png");
+  await new Promise((r) => setTimeout(r, 800));
+  await shot("fx-setup-2-install.png");
+  report.done = await evalIn(ctx, `(async () => {
+    document.getElementById("next").click();
+    await new Promise((r) => setTimeout(r, 1200));
+    return (await chrome.storage.local.get("onboarded")).onboarded;
+  })()`);
+  await shot("fx-setup-3-done.png");
+  await evalIn(ctx, `document.getElementById("settings").click()`);
+  await new Promise((r) => setTimeout(r, 800));
+  report.home = await evalIn(ctx, `document.querySelector("h1").textContent`);
+  await shot("fx-setup-4-settings.png");
+  await evalIn(ctx, `document.getElementById("uiLang").click()`);
+  await shot("fx-setup-5-settings-ar.png");
+  await evalIn(ctx, `document.getElementById("edit-ai").click()`);
+  await new Promise((r) => setTimeout(r, 1200));
+  await shot("fx-setup-6-ai-ar.png");
 
   console.log(JSON.stringify(report, null, 2));
   try { await send("session.end", {}); } catch (e) {}
@@ -167,9 +184,10 @@ async function evalIn(context, expr) {
   if (p.hasAccess !== true) problems.push("HTU site access not granted");
   if (/EXCEPTION/.test(String(p.swAnswers))) problems.push("background did not answer: " + p.swAnswers);
   if (!/^<!-- pack: htu-core/.test(String(p.pack))) problems.push("context pack not readable");
-  if ((report.install || {}).id !== "htu-bridge@htu-bridge") problems.push("wrong add-on id");
-  const wl = report.welcome || {};
-  if (wl.savedAi !== "claude" || wl.onboarded !== true) problems.push("welcome guide did not save the AI choice: " + JSON.stringify(wl));
+  const st = report.setup || {};
+  if (st.id !== "htu-bridge@htu-bridge") problems.push("wrong add-on id");
+  if (!st.profile || st.profile.name !== "Lina" || st.profile.ai !== "claude" || report.done !== true) problems.push("setup did not save the answers: " + JSON.stringify(st));
+  if (!/Lina/.test(String(report.home))) problems.push("settings list did not open: " + report.home);
   if (!report.pdf || /ERROR|EXCEPTION/.test(String(report.pdf))) problems.push("background PDF reading failed: " + report.pdf);
   if (!/Hello HTU Word test/.test(String(report.docx))) problems.push("background Word reading failed: " + report.docx);
   if (errs.length) problems.push("extension errors in Firefox log:\n" + errs.join("\n"));

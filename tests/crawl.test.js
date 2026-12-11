@@ -209,7 +209,7 @@ test("auto-start only crawls when configured, idle and not recently captured", (
   assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "cancelled", updatedAt: fresh }, auto, now, "0.9.6"), false);
 });
 
-test("URL activities are fetched with redirect=0 so Moodle shows the link instead of leaving the site", async () => {
+test("URL activities are fetched with forceview=1 so Moodle shows the link instead of leaving the site", async () => {
   const h = harness();
   const asked = [];
   const urlPage = BASE + "/mod/url/view.php?id=181608";
@@ -223,7 +223,7 @@ test("URL activities are fetched with redirect=0 so Moodle shows the link instea
       return sampleFetcher(h.w)(url);
     },
   });
-  assert.ok(asked.includes(urlPage + "&redirect=0"), asked.join(", "));
+  assert.ok(asked.includes(urlPage + "&redirect=0&forceview=1"), asked.join(", "));
   const page = h.pages.find((p) => /Adalo/.test(p.title || ""));
   assert.ok(page, "URL activity captured");
   assert.match(page.markdown, /youtube\.com\/watch\?v=abc/);

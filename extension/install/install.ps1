@@ -1,12 +1,12 @@
 # One-click installer for the HTU Bridge transcript helper.
 # What this does, top to bottom:
-#   1. Checks Python 3 and pip are present.
-#   2. pip installs yt-dlp and openai-whisper (plus PyTorch, a large download ~2 GB).
-#   3. Checks for ffmpeg (needed by both tools); offers to install it via winget.
+#   1. Finds Python 3; installs it with winget (current user) if it is missing.
+#   2. pip installs yt-dlp and openai-whisper (plus PyTorch, ~200 MB).
+#   3. Checks for ffmpeg (needed by both tools); gets a small one if missing.
 #   4. Registers the native messaging host for Chrome and Edge (current user, no admin).
 #   5. Runs a self-test (imports + Whisper model check) so you know it works.
 #
-# Nothing here runs silently except steps you saw above; nothing touches your
+# Every step is printed as it runs; nothing touches your
 # eLearning account, cookies or passwords. Uninstall: uninstall.ps1 in this folder.
 #
 #   .\install.ps1 -ExtensionId <32-char-id-from-chrome://extensions>
@@ -27,20 +27,27 @@ function Die($m) { Write-Host "`nFAILED: $m" -ForegroundColor Red; Read-Host "Pr
 
 Write-Host ""
 Write-Host "HTU Bridge - transcript helper setup" -ForegroundColor White
-Write-Host "This will install: yt-dlp, openai-whisper (+ PyTorch, ~2 GB), and register the native messaging host."
+Write-Host "This will install: yt-dlp, openai-whisper (+ PyTorch, ~200 MB), and register the native messaging host."
 Write-Host "Nothing is sent anywhere. All tools run locally on your machine."
 
 # --- 1. Python --------------------------------------------------------------
 Step 1 "Looking for Python 3"
-$python = $null
-foreach ($cmd in @("python", "python3", "py")) {
-  $c = Get-Command $cmd -ErrorAction SilentlyContinue
-  if ($c) {
+# The Microsoft Store "python" stub prints to stderr, which "Stop" would turn
+# into a crash, so errors are ignored while probing.
+function Find-Python {
+  $ErrorActionPreference = "SilentlyContinue"
+  $local = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs\Python\Python3*\python.exe") | ForEach-Object { $_.FullName }
+  foreach ($cmd in (@("python", "python3", "py") + @($local))) {
+    if (-not $cmd -or -not (Get-Command $cmd)) { continue }
     $v = & $cmd -c "import sys;print('%d.%d' % sys.version_info[:2])" 2>$null
-    if ($LASTEXITCODE -eq 0 -and [int]($v.Split('.')[0]) -ge 3 -and [int]($v.Split('.')[1]) -ge 9) {
-      $python = $cmd; break
-    }
+    if ($LASTEXITCODE -eq 0 -and $v -match '^3\.(\d+)' -and [int]$Matches[1] -ge 9) { return $cmd }
   }
+}
+$python = Find-Python
+if (-not $python -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+  Write-Host "    Python not found; installing it via winget (current user)..."
+  & winget install -e --id Python.Python.3.12 --scope user --silent --accept-source-agreements --accept-package-agreements
+  $python = Find-Python
 }
 if (-not $python) { Die "Python 3.9+ not found. Install it from https://www.python.org/downloads/ (check 'Add python.exe to PATH'), then re-run this script." }
 # Pin the absolute interpreter: the browser starts the helper with its own PATH,
@@ -50,27 +57,27 @@ if (-not (Test-Path $pythonExe)) { $pythonExe = (Get-Command $python).Source }
 Ok "found: $pythonExe ($(& $python --version))"
 
 # --- 2. pip packages ---------------------------------------------------------
-Step 2 "Installing yt-dlp and openai-whisper (this downloads ~2 GB of packages the first time)"
+Step 2 "Installing yt-dlp and openai-whisper (~200 MB the first time)"
 & $python -m pip install --user --upgrade pip | Out-Null
 & $python -m pip install --user yt-dlp openai-whisper
 if ($LASTEXITCODE -ne 0) { Die "pip install failed. Check your network, then re-run." }
 Ok "yt-dlp and openai-whisper installed"
 
 # --- 3. ffmpeg ---------------------------------------------------------------
+# A small ffmpeg (~40 MB) comes as a Python package; copy it under the plain
+# name Whisper and yt-dlp look for. host.py adds this folder to its PATH.
 Step 3 "Checking ffmpeg"
 $ff = Get-Command ffmpeg -ErrorAction SilentlyContinue
 if ($ff) {
   Ok "ffmpeg found at $($ff.Source)"
 } else {
-  $winget = Get-Command winget -ErrorAction SilentlyContinue
-  if ($winget) {
-    Write-Host "    ffmpeg not found; installing via winget (Gyan.FFmpeg)..."
-    & winget install --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements
-    $ff = Get-Command ffmpeg -ErrorAction SilentlyContinue
-    if ($ff) { Ok "ffmpeg installed" } else { Warn "ffmpeg still not on PATH. Whisper needs it; install from https://www.gyan.dev/ffmpeg/builds/ and re-run this script." }
-  } else {
-    Warn "ffmpeg not found and winget is unavailable. Install ffmpeg (https://www.gyan.dev/ffmpeg/builds/) and add it to PATH, or transcription will fail."
-  }
+  & $python -m pip install --user imageio-ffmpeg
+  if ($LASTEXITCODE -ne 0) { Die "ffmpeg could not be downloaded. Check your network, then re-run." }
+  $bin = Join-Path $here "bin"
+  New-Item -ItemType Directory -Force -Path $bin | Out-Null
+  & $python -c "import imageio_ffmpeg,shutil,sys; shutil.copyfile(imageio_ffmpeg.get_ffmpeg_exe(), sys.argv[1])" (Join-Path $bin "ffmpeg.exe")
+  if ($LASTEXITCODE -ne 0) { Die "ffmpeg could not be set up. Re-run this installer." }
+  Ok "ffmpeg ready"
 }
 
 # --- 4. Native messaging host -------------------------------------------------
@@ -107,8 +114,7 @@ foreach ($base in $bases) {
 # --- 5. Native host launcher --------------------------------------------------
 Step 5 "Configuring the native host launcher"
 # The helper runs as Chrome, not as this shell, so we pin the Python we just verified.
-# ffmpeg installed moments ago (winget) is not on the browser's PATH until it
-# restarts, so carry its folder into the launcher too.
+# The browser may not see the same PATH as this window, so carry ffmpeg's folder too.
 $ffDir = ""
 $ffNow = Get-Command ffmpeg -ErrorAction SilentlyContinue
 if ($ffNow) { $ffDir = Split-Path $ffNow.Source }
@@ -124,6 +130,6 @@ $selftest = Join-Path $here "selftest.py"
 if ($LASTEXITCODE -ne 0) { Warn "Self-test failed - see output above. The extension will still tell you what is missing." } else { Ok "native host is responding" }
 
 Write-Host ""
-Write-Host "Done. Go back to the HTU Bridge setup tab and click 'Check my installation' - transcripts start automatically." -ForegroundColor Green
+Write-Host "Done. The HTU Bridge setup tab will say Ready, and transcripts start by themselves." -ForegroundColor Green
 Write-Host "First transcription downloads the Whisper 'small' model (~460 MB, one time)."
 Write-Host "To remove everything later: powershell -ExecutionPolicy Bypass -File \"$here\uninstall.ps1\""

@@ -7,8 +7,10 @@
   // Firefox runs content-script fetch() as the extension; content.fetch() runs
   // it as the page, so the student's own session applies exactly as in Chrome.
   // Moodle "URL" activities redirect to outside sites; fetching that redirect
-  // fails (cross-origin). redirect=0 makes Moodle show its page with the link.
-  const noRedirect = (url) => /\/mod\/url\/view\.php\?/.test(url) && !/[?&]redirect=/.test(url) ? url + "&redirect=0" : url;
+  // fails (cross-origin). forceview=1 makes Moodle show its page with the link;
+  // redirect=0 alone is ignored when the activity is set to "Open".
+  const isLink = (url) => /\/mod\/url\/view\.php\?/.test(url);
+  const noRedirect = (url) => (isLink(url) && !/[?&]forceview=/.test(url) ? url + "&redirect=0&forceview=1" : url);
   const IS_FIREFOX = typeof content !== "undefined" && !!content && typeof content.fetch === "function";
   // pdf.js can't run inside a Firefox content script (its streams cross
   // Firefox's security wrappers and fail with "Permission denied"), so there
@@ -31,6 +33,10 @@
   const fileKind = (url, type) => (globalThis.HTFiles ? HTFiles.kind(url, type) : (/\.pdf(\?|#|$)/i.test(url) || /application\/pdf/i.test(type || "") ? "pdf" : ""));
   const MAX_ATTACHMENTS = 10; // per page
 
+  // Pages with hardly any words are usually diagrams: say which, so the AI asks.
+  const pictureNote = (pages) => (pages && pages.length
+    ? "; almost no text on page" + (pages.length > 1 ? "s " : " ") + pages.join(", ") + ", probably pictures you cannot see" : "");
+
   // File bytes -> bundle text ("PDF text (…)" or "File text (…)").
   async function readBody(opts, res, kind) {
     const label = kind === "pdf" ? "PDF" : "File";
@@ -41,7 +47,7 @@
       if (kind === "pdf") {
         const extract = opts.extractPdf || (IS_FIREFOX ? (b) => backgroundRead(b, "pdf") : (globalThis.HTPdf && HTPdf.extractPdf));
         const ex = extract ? await extract(res.bytes) : null;
-        return ex && ex.markdown ? "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + "):\n\n" + ex.markdown : failed;
+        return ex && ex.markdown ? "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + pictureNote(ex.thinPages) + "):\n\n" + ex.markdown : failed;
       }
       const extract = opts.extractFile || (IS_FIREFOX ? backgroundRead : (globalThis.HTFiles && HTFiles.extractFile));
       const ex = extract ? await extract(res.bytes, kind) : null;
@@ -164,7 +170,9 @@
           section: "",
           source_url: url,
           captured_at: new Date().toISOString(),
-          markdown: "> Could not fetch this page: " + (e && e.message ? e.message : e) + "\n> Open it on eLearning to check access or availability.",
+          markdown: isLink(url)
+            ? "> This is a link to another website (often a video or tutorial). HTU Bridge could not read it, so its content is not in this file."
+            : "> Could not fetch this page: " + (e && e.message ? e.message : e) + "\n> Its content is not in this file.",
           videos: [], attachments: [], deadlines: [],
         };
       }

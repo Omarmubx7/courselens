@@ -158,6 +158,10 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] 0.9.13: landing page hover pictures follow the row under the mouse while scrolling, so they no longer get stuck on screen
 - [x] 0.9.14: Firefox review warnings fixed: minimum Firefox 140 (Android 142), feedback page script moved to a file, no innerHTML with built strings in popup, welcome and SIS panel; welcome says "red button"
 - [x] Site SEO/GEO for bridge.mubx.dev: canonical, Open Graph + link preview picture, SoftwareApplication and FAQPage structured data, robots.txt, sitemap.xml, llms.txt; store pictures restyled to match the site
+- [x] 0.9.15: link activities set to "Open" captured (`forceview=1`), PDFs read up to 150 pages with picture-only pages named, full tutor feedback and Turnitin % in "Where you stand", Firefox shows the real helper error
+- [x] 0.9.16: lecture-video setup is a main step of the welcome guide (no longer "optional"); one click downloads the installer, which also installs Python on Windows; the setup page detects when it is done and starts transcripts itself
+- [x] 0.9.17: one setup page (`extension/setup/`) replaces the welcome guide, Profile page and installer page: one question per screen (Enter moves on), a big Install button, then a settings list; correct download size
+- [x] 0.9.18: setup questions slide and move on by themselves; smaller helper download with the same engine and model (~950 MB to ~750 MB on Windows, ~3 GB to ~850 MB on Linux)
 - [ ] Live test in Firefox while signed in: capture a course, SIS search, transcript helper (owner)
 - [ ] Submit: Firefox (free), Edge (free), Opera (free), Chrome ($5)
 - [ ] Safari: only if students ask (Mac + Xcode + US$99/year)

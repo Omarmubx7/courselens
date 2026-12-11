@@ -356,7 +356,7 @@ $("save").onclick = () => {
   if (st.act === "course") return $("bundle").onclick();
 };
 
-$("heroHint").onclick = (e) => { e.preventDefault(); $("setup").onclick(); };
+$("heroHint").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); };
 
 // --- Semester planner: every captured course + saved SIS pages, all local ----
 async function plannerInputs() {
@@ -757,15 +757,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[bkey]) { current.bundle = changes[bkey].newValue; renderCrawl(); }
 });
 
-$("setup").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("install/index.html") });
+$("setup").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") });
 
 $("openai").onclick = () => {
   const site = window.HTAiSites && HTAiSites.byId(current.ai);
-  chrome.tabs.create({ url: site ? site.url : chrome.runtime.getURL("welcome/welcome.html#ai") });
+  chrome.tabs.create({ url: site ? site.url : chrome.runtime.getURL("setup/index.html#ai") });
 };
-$("help").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") }); };
-$("newhere").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") }); };
-// First weeks: point new students to the 1-minute guide until they've seen it.
+$("help").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#done") }); };
+$("newhere").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html") }); };
+// First weeks: point new students to the 1-minute setup until it's done.
 Promise.resolve(chrome.storage.local.get("onboarded")).then((d) => { if (!(d && d.onboarded)) $("newhere").style.display = "block"; }).catch(() => {});
 Promise.resolve(chrome.storage.sync.get("profile")).then((d) => { current.ai = (d && d.profile && d.profile.ai) || ""; }).catch(() => {});
 $("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("feedback/feedback.html") }); };

@@ -8,6 +8,12 @@
     try { return new URL(url, base || undefined).href; } catch (e) { return url; }
   }
   function inlineText(node) { return Array.from(node.childNodes).map(walk).join("").replace(/\s+/g, " ").trim(); }
+  // Keep the spaces around bold/italic text so words do not run together.
+  function marked(text, mark) {
+    const t = text.trim();
+    if (!t) return text ? " " : "";
+    return (/^\s/.test(text) ? " " : "") + mark + t + mark + (/\s$/.test(text) ? " " : "");
+  }
   function walk(node) {
     if (node.nodeType === 3) return node.nodeValue.replace(/\s+/g, " ");
     if (node.nodeType !== 1 || SKIP.has(node.tagName.toUpperCase())) return "";
@@ -18,8 +24,8 @@
       case "p": return "\n\n" + kids().trim() + "\n\n";
       case "br": return "\n";
       case "hr": return "\n\n---\n\n";
-      case "strong": case "b": { const t = kids().trim(); return t ? "**" + t + "**" : ""; }
-      case "em": case "i": { const t = kids().trim(); return t ? "*" + t + "*" : ""; }
+      case "strong": case "b": return marked(kids(), "**");
+      case "em": case "i": return marked(kids(), "*");
       case "code": return node.parentElement && node.parentElement.tagName === "PRE" ? kids() : "`" + kids() + "`";
       case "pre": return "\n\n```\n" + node.textContent.replace(/\n+$/, "") + "\n```\n\n";
       case "a": {

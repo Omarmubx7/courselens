@@ -339,7 +339,7 @@ test("transcriber problems are surfaced in the popup", async () => {
   const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
   await tick(p.w);
   assert.match(p.text("crawlbar"), /Transcripts: Transcript helper not installed/);
-  assert.match(p.text("crawlbar"), /Transcript helper setup/);
+  assert.match(p.text("crawlbar"), /Install the video reader/);
   assert.match(p.w.document.getElementById("crawlbar").title, /native messaging host not found/i);
   assert.ok(p.w.document.getElementById("setup").classList.contains("attn"));
 });
@@ -418,13 +418,13 @@ test("a manual stop is not auto-retried", async () => {
   assert.ok(!sent.includes("transcribeStart"));
 });
 
-test("setup button opens the install page in a tab", async () => {
+test("setup button opens the install step in a tab", async () => {
   const p = popup();
   await tick(p.w);
   await p.w.document.getElementById("setup").onclick();
   const created = p.channel.find((c) => c[0] === "tabs.create");
   assert.ok(created);
-  assert.match(created[1].url, /install\/index\.html$/);
+  assert.match(created[1].url, /setup\/index\.html#install$/);
 });
 
 test("semester planner button appears once a course is captured and copies all courses + SIS", async () => {
@@ -515,7 +515,7 @@ test("transcript hint, setup, feedback and profile open the right pages", async 
   press("fb");
   press("opt");
   const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
-  assert.deepEqual(opened, ["install/index.html", "install/index.html", "feedback/feedback.html"]);
+  assert.deepEqual(opened, ["setup/index.html#install", "setup/index.html#install", "feedback/feedback.html"]);
   assert.ok(p.channel.some((c) => c[0] === "options"), "profile opens the options page");
 });
 
@@ -592,7 +592,7 @@ test("after copying with no AI chosen, the button opens the guide's AI step", as
   await tick(p.w);
   assert.match(p.text("openai"), /Choose your AI chat/);
   p.w.document.getElementById("openai").click();
-  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && /welcome\/welcome\.html#ai$/.test(c[1].url)));
+  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && /setup\/index\.html#ai$/.test(c[1].url)));
 });
 
 test("New here? shows until the guide was seen; How to use always opens it", async () => {
@@ -600,7 +600,7 @@ test("New here? shows until the guide was seen; How to use always opens it", asy
   await tick(fresh.w);
   assert.equal(fresh.w.document.getElementById("newhere").style.display, "block");
   fresh.w.document.getElementById("help").dispatchEvent(new fresh.w.MouseEvent("click", { bubbles: true, cancelable: true }));
-  assert.ok(fresh.channel.some((c) => c[0] === "tabs.create" && /welcome\/welcome\.html$/.test(c[1].url)));
+  assert.ok(fresh.channel.some((c) => c[0] === "tabs.create" && /setup\/index\.html#done$/.test(c[1].url)));
   const seen = popup({ local: { onboarded: true } });
   await tick(seen.w);
   assert.notEqual(seen.w.document.getElementById("newhere").style.display, "block");

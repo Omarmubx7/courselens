@@ -48,3 +48,8 @@ test("PDF pieces that touch join into one word; real gaps and new lines keep a s
   ];
   assert.equal(joinItems(items), "data science is useful Next");
 });
+
+test("pages with almost no text are reported as likely pictures", () => {
+  const { thin } = require("../extension/lib/pdf");
+  assert.deepEqual(thin(["Title", "x".repeat(80), "Class Diagram", ""]), [3, 4]);
+});

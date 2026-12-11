@@ -193,8 +193,8 @@ function openSession() {
       if (msg.ok) waiter.resolve(msg);
       else waiter.reject(new Error(msg.error || "transcription failed"));
     });
-    port.onDisconnect.addListener(() => {
-      const err = chrome.runtime.lastError;
+    port.onDisconnect.addListener((p) => {
+      const err = (p && p.error) || chrome.runtime.lastError; // Firefox: port.error
       port = null;
       failAll((err && err.message) || "Native host disconnected");
     });
@@ -562,8 +562,8 @@ async function openMcpPort() {
         try { if (mcpPort) mcpPort.postMessage({ id: msg && msg.id, ok: false, error: (e && e.message) || String(e) }); } catch (err) { /* host gone */ }
       });
   });
-  mcpPort.onDisconnect.addListener(() => {
-    const err = chrome.runtime.lastError;
+  mcpPort.onDisconnect.addListener((p) => {
+    const err = (p && p.error) || chrome.runtime.lastError; // Firefox: port.error
     if (err && err.message) console.warn("MCP host disconnected:", err.message);
     mcpPort = null;
   });
@@ -688,7 +688,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     const isPdf = msg.kind === "pdf";
     if (isPdf && !globalThis.HTPdf) { sendResponse({ error: "PDF reader not available here" }); return; }
     (isPdf ? HTPdf.extractPdf(msg.bytes) : HTFiles.extractFile(msg.bytes, msg.kind))
-      .then((r) => sendResponse({ markdown: r.markdown, pages: r.pages, pageCount: r.pageCount, truncated: r.truncated }))
+      .then((r) => sendResponse({ markdown: r.markdown, pages: r.pages, pageCount: r.pageCount, truncated: r.truncated, thinPages: r.thinPages }))
       .catch((e) => sendResponse({ error: e && e.message ? e.message : String(e) }));
     return true;
   }
@@ -703,9 +703,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 });
 
 chrome.runtime.onInstalled.addListener((details) => {
-  // First install only (not updates): show the 1-minute welcome guide.
+  // First install only (not updates): ask the setup questions.
   if (details && details.reason === "install") {
-    try { chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") }); } catch (e) { /* no tabs API in tests */ }
+    try { chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html") }); } catch (e) { /* no tabs API in tests */ }
   }
   chrome.storage.sync.get("profile", (d) => {
     if (!d.profile) chrome.storage.sync.set({ profile: { major: "", courses: "", language: "English" } });
