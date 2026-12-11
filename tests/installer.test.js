@@ -26,10 +26,10 @@ for (const [src, copy] of pairs) {
 }
 
 test("install page covers the disclosed surface and live check", () => {
-  const html = readText("extension/install/index.html");
-  const js = readText("extension/install/install.js") + readText("extension/install/oneclick.js");
+  const html = readText("extension/setup/index.html");
+  const js = readText("extension/setup/helper.js") + readText("extension/install/oneclick.js");
   assert.match(html, /names|never/i);
-  for (const token of ["install.ps1", "install.sh", "uninstall", "chrome://extensions", "PyTorch", "460 MB", "connectNative"]) {
+  for (const token of ["install.ps1", "install.sh", "uninstall", "PyTorch", "460 MB", "connectNative"]) {
     assert.ok((html + js).includes(token) || html.includes(token), "missing: " + token);
   }
   assert.match(js, /com\.htu\.bridge\.transcriber/);
@@ -75,7 +75,7 @@ test("Firefox package: event-page background loads the same libs, fixed add-on i
   assert.match(src, /data_collection_permissions: \{ required: \["none"\] \}/);
   const sw = fs.readFileSync(path.join(__dirname, "..", "extension", "background", "sw.js"), "utf8");
   assert.match(sw, /if \(typeof importScripts === "function"\) importScripts\(/);
-  for (const f of ["extension/install/install.js", "extension/install/oneclick.js"]) {
+  for (const f of ["extension/setup/helper.js", "extension/install/oneclick.js"]) {
     assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /htu-bridge@htu-bridge/, f);
   }
 });

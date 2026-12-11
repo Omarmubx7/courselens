@@ -20,6 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.path.join(HERE, "cache")
 REFERER = "https://elearning.htu.edu.jo/"
 MODEL = os.environ.get("HTU_WHISPER_MODEL", "small")
+# The ffmpeg the installer put next to us, used when the computer has none.
+os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + os.path.join(HERE, "bin")
 MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
 
 PROTO = sys.stdout.buffer

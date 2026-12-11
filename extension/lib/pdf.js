@@ -3,7 +3,7 @@
 // The worker may be blocked in the isolated world; pdf.js falls back to its
 // built-in fake worker, so extraction still works (just on this thread).
 (function () {
-  const DEFAULTS = { maxPages: 40, maxChars: 60000, maxFileBytes: 20 * 1024 * 1024 };
+  const DEFAULTS = { maxPages: 150, maxChars: 150000, maxFileBytes: 20 * 1024 * 1024 };
 
   // Pure: shape extracted page texts into a markdown body with caps. Exported for tests.
   function pdfMarkdown(pageTexts, opts) {
@@ -53,6 +53,16 @@
     return out;
   }
 
+  // Page numbers with almost no words (diagram, screenshot). Page 1 is a title.
+  function thin(pageTexts) {
+    const out = [];
+    (pageTexts || []).forEach((t, i) => {
+      const n = String(t || "").replace(/\s+/g, " ").trim().length;
+      if (n === 0 || (i > 0 && n < 60)) out.push(i + 1);
+    });
+    return out;
+  }
+
   async function extractPdf(bytes, opts) {
     const o = Object.assign({}, DEFAULTS, opts || {});
     const lib = globalThis.pdfjsLib;
@@ -77,9 +87,10 @@
       pageTexts.push(joinItems(content.items));
     }
     const base = pdfMarkdown(pageTexts, o);
-    return { markdown: base.markdown, pages: base.pages, pageCount: doc.numPages, truncated: base.truncated || doc.numPages > o.maxPages };
+    const thinPages = thin(pageTexts);
+    return { markdown: base.markdown, pages: base.pages, pageCount: doc.numPages, truncated: base.truncated || doc.numPages > o.maxPages, thinPages };
   }
 
-  globalThis.HTPdf = { extractPdf, pdfMarkdown, joinItems };
-  if (typeof module !== "undefined" && module.exports) module.exports = { pdfMarkdown, joinItems };
+  globalThis.HTPdf = { extractPdf, pdfMarkdown, joinItems, thin };
+  if (typeof module !== "undefined" && module.exports) module.exports = { pdfMarkdown, joinItems, thin };
 })();

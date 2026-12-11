@@ -58,7 +58,7 @@
       'del "%SETUP%" >NUL 2>&1',
       "echo.",
       "if %RC%==0 (",
-      "  echo Setup complete. Reload HTU Bridge at chrome://extensions if Chrome asks.",
+      "  echo Setup complete. You can close this window and go back to HTU Bridge.",
       ") else (",
       "  echo Setup failed. Read the messages above, then run this file again.",
       ")",

@@ -48,7 +48,7 @@ function handler(req, res) {
       '<!doctype html><meta charset="utf-8"><title>HTU Bridge preview</title>' +
       '<body style="font:15px system-ui;max-width:640px;margin:40px auto"><h2>HTU Bridge — dev preview</h2>' +
       '<p>These pages run with a stubbed <code>chrome.*</code> API and sample data.</p>' +
-      '<ul><li><a href="/popup/popup.html">Popup</a></li><li><a href="/options/options.html">Options page</a></li></ul>' +
+      '<ul><li><a href="/popup/popup.html">Popup</a></li><li><a href="/setup/index.html">Setup page</a></li></ul>' +
       '<p style="color:#666">Edit any file in <code>extension/</code> — the tab reloads by itself.</p></body>'
     );
   }

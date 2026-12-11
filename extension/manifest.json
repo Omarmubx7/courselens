@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HTU Bridge",
-  "version": "0.9.14",
+  "version": "0.9.18",
   "description": "Give your own AI access to your HTU eLearning content with HTU and Pearson context attached.",
   "permissions": [
     "storage",
@@ -58,7 +58,7 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "options_page": "options/options.html",
+  "options_page": "setup/index.html",
   "web_accessible_resources": [
     {
       "resources": [

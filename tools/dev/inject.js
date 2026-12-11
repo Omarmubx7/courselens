@@ -120,7 +120,7 @@
           default: return Promise.resolve({ ok: true });
         }
       },
-      openOptionsPage: () => { location.href = "/options/options.html"; },
+      openOptionsPage: () => { location.href = "/setup/index.html"; },
       onMessage: { addListener: noop, removeListener: noop },
       lastError: null,
     },

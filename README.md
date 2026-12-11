@@ -62,7 +62,7 @@ Every error says what broke and how to fix it; hovering the status line or progr
 | No speech was detected | Nothing to transcribe for that video; its link stays in the bundle |
 
 ## Live preview while you edit
-`npm run dev` → http://localhost:8321/ serves the popup and options pages with a stubbed
+`npm run dev` → http://localhost:8321/ serves the popup and setup pages with a stubbed
 `chrome.*` API (fake crawl with transcripts, fake stored bundle). Saving any file in `extension/`
 reloads the tab automatically. The real extension still needs `chrome://extensions` reload for
 content-script/manifest changes.

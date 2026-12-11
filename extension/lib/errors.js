@@ -5,7 +5,7 @@
     {
       match: /native messaging|native application|native host|host has exited/i,
       title: "Transcript helper not installed for this extension ID",
-      fix: "Click 'Transcript helper setup…' in the HTU Bridge popup, run the installer, then click 'Check my installation'; transcripts start by themselves.",
+      fix: "Click 'Install the video reader…' in the HTU Bridge popup, and open the installer it downloads; transcripts start by themselves.",
     },
     {
       match: /whisper|yt[_-]?dlp|torch|model/i,

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "config_version": "0.2.0",
+  "config_version": "0.2.1",
   "platform": "Moodle",
   "host": "https://elearning.htu.edu.jo/*",
   "breadcrumb": ".breadcrumb li",
@@ -17,8 +17,12 @@
       "url_patterns": ["/mod/page/view\\.php", "/mod/book/view\\.php"],
       "content": ["#region-main .generalbox", "#region-main .no-overflow", "#region-main"]
     },
+    "link": {
+      "url_patterns": ["/mod/url/view\\.php"],
+      "content": ["#region-main", "main"]
+    },
     "video": {
-      "url_patterns": ["/mod/url/view\\.php", "/mod/hvp/view\\.php", "/mod/h5pactivity/view\\.php", "/mod/lesson/view\\.php"],
+      "url_patterns": ["/mod/hvp/view\\.php", "/mod/h5pactivity/view\\.php", "/mod/lesson/view\\.php"],
       "content": ["#region-main .generalbox", "#region-main .no-overflow", "#region-main"],
       "transcript": []
     },

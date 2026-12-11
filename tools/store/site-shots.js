@@ -26,17 +26,17 @@ for (const [state, height] of [["course", 360], ["running", 290]]) {
     { stdio: "ignore", timeout: 60000 });
   console.log("wrote", path.relative(ROOT, file));
 }
-// The welcome guide in Arabic, with a tiny chrome.* stub so it runs outside the extension.
-fs.cpSync(path.join(ROOT, "extension", "welcome"), path.join(WORK, "welcome"), { recursive: true });
-const welcome = path.join(WORK, "welcome", "welcome.html");
-const stubWelcome = "<script>window.chrome={runtime:{getURL:(p)=>p,openOptionsPage(){}},tabs:{create(){}}," +
-  "storage:{local:{get:(k,cb)=>cb&&cb({}),set(){}},sync:{get:(k,cb)=>cb({profile:{}}),set:(v,cb)=>cb&&cb()}}};" +
-  "addEventListener('load',()=>setTimeout(()=>document.getElementById('langAr').click(),200));</script>";
-fs.writeFileSync(welcome, fs.readFileSync(welcome, "utf8").replace("<head>", "<head>" + stubWelcome));
+// The setup page in Arabic, with a tiny chrome.* stub so it runs outside the extension.
+for (const dir of ["setup", "install"]) fs.cpSync(path.join(ROOT, "extension", dir), path.join(WORK, dir), { recursive: true });
+const welcome = path.join(WORK, "setup", "index.html");
+const stubSetup = "<script>window.chrome={runtime:{id:'" + "a".repeat(32) + "',sendMessage:async()=>({}),getURL:(p)=>p," +
+  "connectNative:()=>({onMessage:{addListener(){}},onDisconnect:{addListener(){}},postMessage(){},disconnect(){}})},tabs:{create(){}}," +
+  "storage:{local:{get:(k,cb)=>cb({welcomeLang:'ar'}),set(){}},sync:{get:(k,cb)=>cb({profile:{}}),set:(v,cb)=>cb&&cb()}}};</script>";
+fs.writeFileSync(welcome, fs.readFileSync(welcome, "utf8").replace("<head>", "<head>" + stubSetup));
 const arFile = path.join(out, "welcome-ar.png");
 execFileSync(browser, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
   "--force-device-scale-factor=1", "--user-data-dir=" + path.join(WORK, "profile"), "--window-size=1100,760",
-  "--virtual-time-budget=3000", "--screenshot=" + arFile, "file:///" + welcome.replace(/\\/g, "/")],
+  "--virtual-time-budget=3000", "--screenshot=" + arFile, "file:///" + welcome.replace(/\\/g, "/") + "#ai"],
   { stdio: "ignore", timeout: 60000 });
 console.log("wrote", path.relative(ROOT, arFile));
 

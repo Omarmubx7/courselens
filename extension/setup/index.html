@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTU Bridge: setup</title>
+<link rel="icon" href="../icons/icon48.png">
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<header>
+  <img src="../icons/icon128.png" alt="" width="40" height="40"><strong>HTU Bridge</strong>
+  <button type="button" id="uiLang" class="link"></button>
+</header>
+
+<main>
+  <!-- One question at a time, or the settings list: built by setup.js -->
+  <section id="screen" tabindex="-1"></section>
+
+  <details id="advanced" dir="ltr" lang="en" hidden>
+    <summary>Advanced</summary>
+
+    <h3>Lecture video reader</h3>
+    <p>
+      <button type="button" id="check" class="alt">Check it now</button>
+      <button type="button" id="win" class="alt">Windows installer</button>
+      <button type="button" id="mac" class="alt">macOS installer</button>
+      <button type="button" id="linux" class="alt">Linux installer</button>
+    </p>
+    <pre id="out" hidden></pre>
+    <table>
+      <tr><th>What it installs</th><th>Download</th><th>Why</th></tr>
+      <tr><td>Python 3</td><td>~30 MB</td><td>runs the tools below (Windows: installed if missing; Mac and Linux: install it first)</td></tr>
+      <tr><td>yt-dlp</td><td>~3 MB</td><td>downloads the lecture audio from Vimeo</td></tr>
+      <tr><td>openai-whisper + PyTorch</td><td>~200 MB</td><td>turns speech into text, on your computer</td></tr>
+      <tr><td>ffmpeg</td><td>~40 MB</td><td>converts audio</td></tr>
+      <tr><td>HTU Bridge helper</td><td>~10 KB</td><td>lets the extension talk to these tools (no network)</td></tr>
+      <tr><td>Whisper "small" model</td><td>~460 MB</td><td>downloaded with the first transcript</td></tr>
+    </table>
+    <p class="note">It never reads your HTU password, cookies or session, never uploads audio or transcripts, and does not run at startup.</p>
+    <p>
+      <button type="button" id="manualWin" class="alt">install.ps1</button>
+      <button type="button" id="manualSh" class="alt">install.sh</button>
+      <button type="button" id="unwin" class="alt">uninstall.ps1</button>
+      <button type="button" id="unsh" class="alt">uninstall.sh</button>
+    </p>
+    <p class="note">Extension ID: <code id="extid"></code> <button type="button" id="copyid" class="link">Copy</button></p>
+
+    <h3><label for="courses">Course codes</label></h3>
+    <p class="note">Filled in by itself from the courses you open.</p>
+    <p class="row"><input id="courses"> <button type="button" id="saveCourses" class="alt">Save</button> <span id="ok" role="status"></span></p>
+    <p class="note" id="auto"></p>
+
+    <h3>Local MCP bridge</h3>
+    <p class="note">Lets Claude Desktop, Claude Code or OpenCode on this computer read courses you already captured. Read-only. Needs the MCP helper (see <code>mcp-server/README.md</code>).</p>
+    <p><button type="button" id="mcpEnable" class="alt">Enable MCP bridge</button> <button type="button" id="mcpDisable" class="alt">Disable MCP bridge</button></p>
+    <p id="status" class="note" aria-live="polite"></p>
+  </details>
+</main>
+
+<svg id="bridge" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<script src="../lib/errors.js"></script>
+<script src="../lib/ai-sites.js"></script>
+<script src="../install/oneclick.js"></script>
+<script src="strings.js"></script>
+<script src="helper.js"></script>
+<script src="setup.js"></script>
+<script src="advanced.js"></script>
+</body>
+</html>

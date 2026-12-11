@@ -321,16 +321,20 @@
   // What the student has handed in, from the assignment and quiz pages, so the
   // AI sees missing work and feedback before anything else.
   function progressTable(pages) {
-    const cell = (s) => oneLine(s).replace(/\*\*/g, "").replace(/\|/g, "/").slice(0, 160);
+    const cell = (s, max = 160) => {
+      const t = oneLine(s).replace(/\*\*/g, "").replace(/\|/g, "/");
+      return t.length > max ? t.slice(0, max).replace(/\s+\S*$/, "") + " …" : t;
+    };
     const rows = [];
     (pages || []).forEach((p, i) => {
       if (!p || (p.type !== "assignment" && p.type !== "quiz")) return;
       const md = cleanMoodleNoise(p.markdown);
-      const pick = (re) => cell((re.exec(md) || [])[1] || "");
+      const pick = (re, max) => cell((re.exec(md) || [])[1] || "", max);
       const due = pick(/\b(?:Due|Closed|Closes):\*{0,2}[ \t]*([^\n]+)/);
-      const state = pick(/^\|\s*Submission status\s*\|\s*([^|\n]+)\|/m);
+      const similarity = pick(/Turnitin similarity: (\d{1,3}%)/);
+      const state = pick(/^\|\s*Submission status\s*\|\s*([^|\n]+)\|/m) + (similarity ? " (Turnitin similarity " + similarity + ")" : "");
       const grade = pick(/^\|\s*Grade\s*\|\s*([^|\n]+)\|/m) || pick(/final grade for this quiz is ([\d.]+\/[\d.]+)/i);
-      const feedback = pick(/^\|\s*Feedback comments\s*\|\s*([^|\n]+)\|/m);
+      const feedback = pick(/^\|\s*Feedback comments\s*\|\s*([^|\n]+)\|/m, 800);
       if (due || state || grade) rows.push("| §" + (i + 1) + " " + cell(p.title) + " | " + (due || "-") + " | " + (state || "-") + " | " + (grade || "-") + " | " + (feedback || "-") + " |");
     });
     const dates = new Set();
