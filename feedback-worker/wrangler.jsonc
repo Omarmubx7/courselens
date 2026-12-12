@@ -1,0 +1,14 @@
+// The feedback form's mailer. One-time setup (Cloudflare account that holds mubx.dev):
+//   npx wrangler email routing enable mubx.dev
+//   npx wrangler email routing addresses create <your email>   (then click the link in your inbox)
+//   npx wrangler secret put FEEDBACK_TO -c feedback-worker/wrangler.jsonc   (the same email)
+//   npx wrangler deploy -c feedback-worker/wrangler.jsonc
+{
+  "name": "htu-bridge-feedback",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "bridge.mubx.dev/api/feedback", "zone_name": "mubx.dev" }],
+  "send_email": [{ "name": "MAIL" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+}

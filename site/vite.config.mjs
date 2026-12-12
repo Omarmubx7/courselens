@@ -12,6 +12,6 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 600,
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: { input: { main: resolve(here, "index.html"), privacy: resolve(here, "privacy.html") } },
+    rollupOptions: { input: { main: resolve(here, "index.html"), privacy: resolve(here, "privacy.html"), feedback: resolve(here, "feedback.html") } },
   },
 });
