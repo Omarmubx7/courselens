@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HTU Bridge",
-  "version": "0.9.18",
+  "version": "0.9.33",
   "description": "Give your own AI access to your HTU eLearning content with HTU and Pearson context attached.",
   "permissions": [
     "storage",
@@ -10,7 +10,11 @@
   ],
   "host_permissions": [
     "https://elearning.htu.edu.jo/*",
-    "https://sis.htu.edu.jo/*"
+    "https://sis.htu.edu.jo/*",
+    "https://teams.microsoft.com/*",
+    "https://teams.cloud.microsoft/*",
+    "https://hatuniversity.sharepoint.com/*",
+    "https://hatuniversity-my.sharepoint.com/*"
   ],
   "background": {
     "service_worker": "background/sw.js"
@@ -25,6 +29,8 @@
         "lib/pdf.js",
         "lib/office.js",
         "lib/progress.js",
+        "lib/pagebar.js",
+        "lib/auto-rule.js",
         "lib/html2md.js",
         "content/extract.js",
         "content/crawl.js"
@@ -68,7 +74,8 @@
         "vendor/pdfjs/standard_fonts/*"
       ],
       "matches": [
-        "https://elearning.htu.edu.jo/*"
+        "https://elearning.htu.edu.jo/*",
+        "https://hatuniversity.sharepoint.com/*"
       ]
     }
   ]

@@ -38,7 +38,7 @@ function popup(opts) {
   w.chrome = {
     runtime: {
       getURL: (p) => p,
-      getManifest: o.version ? () => ({ version: o.version }) : undefined,
+      getManifest: (o.version || o.manifest) ? () => Object.assign({ version: o.version }, o.manifest) : undefined,
       sendMessage: async (msg) => {
         if (msg.action === "crawlGet") return o.crawl === undefined ? CRAWL : o.crawl;
         if (msg.action === "transcribeCancel") return o.cancelReply || { ...CRAWL, status: "done", transcriptCount: 1 };
@@ -50,6 +50,7 @@ function popup(opts) {
     permissions: o.permissions && {
       contains: async () => o.permissions.granted,
       request: async (req) => { channel.push(["permissions.request", req.origins]); o.permissions.granted = o.permissions.allow; return o.permissions.allow; },
+      remove: async (req) => { channel.push(["permissions.remove", req.origins]); o.permissions.granted = false; return true; },
     },
     tabs: {
       query: async () => [{ id: 7, url: o.url || "https://elearning.htu.edu.jo/course/view.php?id=8356" }],
@@ -60,6 +61,7 @@ function popup(opts) {
       },
       create: (opts) => { channel.push(["tabs.create", opts]); return Promise.resolve({ id: 9 }); },
     },
+    scripting: { executeScript: async (inj) => { channel.push(["executeScript", inj]); return []; } },
     storage: {
       local: {
         get: async (key) => {
@@ -88,8 +90,8 @@ const tick = (w) => new Promise((r) => w.setTimeout(r, 25));
 test("popup shows crawl controls and stored stats on a course page", async () => {
   const p = popup();
   await tick(p.w);
-  assert.equal(p.text("crawl"), "Re-crawl course");
-  assert.equal(p.text("crawlbar"), "Crawled: 2 pages, 1 video, 0 deadlines, 0 files.");
+  assert.equal(p.text("crawl"), "Read course again");
+  assert.equal(p.text("crawlbar"), "Read: 2 pages, 1 video, 0 deadlines, 0 files.");
   assert.equal(p.w.document.getElementById("bundle").disabled, false);
 });
 
@@ -103,14 +105,14 @@ test("non-course pages hide crawl and bundle buttons", async () => {
 test("live storage updates re-render progress", async () => {
   const p = popup({ crawl: null });
   await tick(p.w);
-  assert.equal(p.text("crawl"), "Crawl course");
+  assert.equal(p.text("crawl"), "Read course");
   assert.equal(p.w.document.getElementById("bundle").disabled, true);
 
   p.storageListeners.forEach((fn) =>
     fn({ "crawl:8356": { newValue: { ...CRAWL, status: "running", done: 1, total: 2, current: "Key Concepts" } } }, "local")
   );
-  assert.equal(p.text("crawl"), "Cancel crawl");
-  assert.equal(p.text("crawlbar"), "Crawling course pages…");
+  assert.equal(p.text("crawl"), "Stop reading");
+  assert.equal(p.text("crawlbar"), "Reading course pages…");
   assert.equal(p.text("pct"), "50%");
   assert.equal(p.text("progtxt"), "1/2 — Key Concepts");
   assert.equal(p.w.document.getElementById("progress").style.display, "");
@@ -146,7 +148,7 @@ test("rapid crawl clicks send only one start", async () => {
   const button = p.w.document.getElementById("crawl");
   const first = button.onclick();
   assert.equal(button.disabled, true);
-  assert.equal(p.text("crawl"), "Starting crawl…");
+  assert.equal(p.text("crawl"), "Starting…");
   await button.onclick();
   await first;
   await tick(p.w);
@@ -164,7 +166,7 @@ test("a course page that never acknowledges the crawl times out and recovers", a
   p.w.crawlStartTimedOut(1);
   assert.equal(button.disabled, false);
   assert.equal(p.text("crawl"), "Reload course page");
-  assert.match(p.text("s"), /Reload it, then click Crawl again/);
+  assert.match(p.text("s"), /Reload it, then press Read course again/);
   await button.onclick();
   assert.deepEqual(p.channel.find((c) => c[0] === "tabs.reload"), ["tabs.reload", 7]);
 });
@@ -172,7 +174,7 @@ test("a course page that never acknowledges the crawl times out and recovers", a
 test("cancelled crawl resumes without refetching stored pages", async () => {
   const p = popup({ crawl: { ...CRAWL, status: "cancelled" } });
   await tick(p.w);
-  assert.equal(p.text("crawl"), "Resume crawl");
+  assert.equal(p.text("crawl"), "Continue reading");
   await p.w.document.getElementById("crawl").onclick();
   const start = p.channel.find((c) => c[0] === "tab" && c[1].action === "crawlStart");
   assert.equal(start[1].resume, true);
@@ -192,7 +194,7 @@ test("bundle button refuses before a crawl exists", async () => {
   const p = popup({ crawl: null });
   await tick(p.w);
   await p.w.document.getElementById("bundle").onclick();
-  assert.equal(p.text("s"), "Crawl the course first.");
+  assert.equal(p.text("s"), "Read the course first.");
   assert.deepEqual(p.download, []);
 });
 
@@ -210,7 +212,7 @@ test("transcribing state shows progress and cancels the transcript pass", async 
   const sent = [];
   const p = popup({ crawl });
   await tick(p.w);
-  assert.equal(p.text("crawl"), "Cancel transcript");
+  assert.equal(p.text("crawl"), "Stop transcripts");
   assert.equal(p.text("crawlbar"), "Transcribing videos locally… you can close this popup.");
   assert.equal(p.text("pct"), "33%");
   assert.equal(p.text("progtxt"), "1/3 — Switches");
@@ -515,14 +517,14 @@ test("transcript hint, setup, feedback and profile open the right pages", async 
   press("fb");
   press("opt");
   const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
-  assert.deepEqual(opened, ["setup/index.html#install", "setup/index.html#install", "feedback/feedback.html"]);
+  assert.deepEqual(opened, ["setup/index.html#install", "setup/index.html#install", "https://bridge.mubx.dev/feedback.html"]);
   assert.ok(p.channel.some((c) => c[0] === "options"), "profile opens the options page");
 });
 
 test("on an SIS page the big button copies that page", async () => {
   const p = popup({ url: "https://sis.htu.edu.jo/schedule.aspx", crawl: null, tabReply: { md: "# SIS: Schedule\n", path: "/schedule.aspx", title: "Schedule" } });
   await tick(p.w);
-  assert.equal(p.text("go"), "Copy SIS page for AI");
+  assert.equal(p.text("go"), "Copy this page for AI");
   p.w.document.getElementById("go").click();
   await tick(p.w); await tick(p.w);
   assert.ok(p.channel.some((c) => c[0] === "tab" && c[1].action === "sisMarkdown"));
@@ -610,7 +612,7 @@ test("a course captured by an older version says so and points to Re-crawl", asy
   const old = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.3" } });
   await tick(old.w);
   assert.equal(old.text("heroTitle"), "Course ready (older capture)");
-  assert.match(old.text("heroSub"), /Re-crawl course/);
+  assert.match(old.text("heroSub"), /Read course again/);
   const same = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.6" } });
   await tick(same.w);
   assert.equal(same.text("heroTitle"), "Course ready");
@@ -626,4 +628,200 @@ test("a course file carries only its own course notes and name, not every course
   assert.doesNotMatch(md, /courses\/networking/);
   assert.match(md, /courses\/computing-research-project-4-0-fall-27\.md/); // the stub echoes the pack path asked for
   assert.match(md, /- Courses: Computing Research Project-4-0-Fall\/27$/m);
+});
+
+// --- Microsoft Teams ----------------------------------------------------------
+const TEAMS_MANIFEST = { host_permissions: ["https://elearning.htu.edu.jo/*", "https://sis.htu.edu.jo/*", "https://teams.microsoft.com/*", "https://teams.cloud.microsoft/*", "https://hatuniversity.sharepoint.com/*"] };
+const TEAMS_REPLY = { md: "# Teams: BPS · General\n", team: "BPS", channel: "General", posts: 3, files: 5 };
+
+const TEAMS_SITES = ["https://teams.microsoft.com/*", "https://teams.cloud.microsoft/*", "https://hatuniversity.sharepoint.com/*"];
+
+test("Teams card: with the sites granted (the normal case) Teams is on by itself and there is no button", async () => {
+  const p = popup({ url: "about:blank", manifest: TEAMS_MANIFEST, permissions: { granted: true } });
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("teamsallow").style.display, "none");
+  assert.match(p.text("teamsinfo"), /Teams is on automatically/);
+  assert.ok(!p.channel.some((c) => c[0] === "permissions.request" || c[0] === "permissions.remove"));
+});
+
+test("Teams card: if the browser has not granted the sites, one button asks for exactly the Teams sites", async () => {
+  const p = popup({ url: "about:blank", manifest: TEAMS_MANIFEST, permissions: { granted: false, allow: true } });
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("teamsallow").style.display, "");
+  assert.equal(p.text("teamsallow"), "Allow Teams access");
+  p.w.document.getElementById("teamsallow").click();
+  await tick(p.w);
+  const asked = p.channel.find((c) => c[0] === "permissions.request");
+  assert.deepEqual(JSON.parse(JSON.stringify(asked[1])), TEAMS_SITES, "never the HTU sites, never anything else");
+  assert.match(p.text("s"), /Teams is on/);
+  assert.equal(p.w.document.getElementById("teamsallow").style.display, "none");
+});
+
+test("Teams card: refusing changes nothing", async () => {
+  const p = popup({ url: "about:blank", manifest: TEAMS_MANIFEST, permissions: { granted: false, allow: false } });
+  await tick(p.w);
+  p.w.document.getElementById("teamsallow").click();
+  await tick(p.w);
+  assert.match(p.text("s"), /Teams was not allowed/);
+  assert.equal(p.text("teamsallow"), "Allow Teams access");
+});
+
+test("on a Teams channel the big button copies the channel; Save downloads it", async () => {
+  const p = popup({ url: "https://teams.microsoft.com/v2/", manifest: TEAMS_MANIFEST, permissions: { granted: true }, tabReply: TEAMS_REPLY });
+  await tick(p.w);
+  assert.equal(p.text("go"), "Copy Teams channel for AI");
+  p.w.document.getElementById("go").click();
+  await tick(p.w);
+  assert.ok(p.channel.some((c) => c[0] === "tab" && c[1].action === "teamsMarkdown"));
+  assert.ok(p.channel.some((c) => c[0] === "clip" && /# Teams: BPS/.test(c[1])));
+  assert.match(p.text("s"), /3 posts and 5 files/);
+  p.w.document.getElementById("save").click();
+  await tick(p.w);
+  assert.deepEqual(p.download, ["bps-general-teams.md"]);
+});
+
+test("Teams copy starts with the HTU/Pearson context and the student profile, like every other copy", async () => {
+  const md = "---\ntype: teams-channel\nteam: \"BPS\"\n---\n\n# Teams: BPS · General\n";
+  const p = popup({ url: "https://teams.microsoft.com/v2/", manifest: TEAMS_MANIFEST, permissions: { granted: true }, tabReply: Object.assign({}, TEAMS_REPLY, { md }), profile: { major: "CS", courses: "bps" } });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await tick(p.w);
+  const out = p.channel.find((c) => c[0] === "clip")[1];
+  assert.match(out, /^---\ntype: teams-channel/);
+  assert.ok(out.indexOf("<!-- CONTEXT PACK -->") > out.indexOf("---\n\n"), "pack comes after the front-matter");
+  assert.match(out, /PACK:packs\/htu-core\.md/);
+  assert.match(out, /PACK:packs\/pearson-criteria\.md/);
+  assert.match(out, /## Student profile\n- Major: CS/);
+  assert.ok(out.indexOf("## Student profile") < out.indexOf("# Teams: BPS"), "context first, then the Teams content");
+
+  const q = popup({ url: "https://teams.microsoft.com/v2/", manifest: TEAMS_MANIFEST, permissions: { granted: true }, tabReply: Object.assign({}, TEAMS_REPLY, { md }) });
+  await tick(q.w);
+  q.w.document.getElementById("pack").checked = false;
+  q.w.document.getElementById("go").click();
+  await tick(q.w);
+  assert.equal(q.channel.find((c) => c[0] === "clip")[1], md, "unticked: exactly the capture");
+});
+
+test("Teams tab opened before Teams was on: the reader is added once, then it copies", async () => {
+  let calls = 0;
+  const p = popup({
+    url: "https://teams.microsoft.com/v2/", manifest: TEAMS_MANIFEST, permissions: { granted: true },
+    tabSendMessage: (msg) => (msg.action === "teamsStatus" ? Promise.reject(new Error("no receiver")) : ++calls === 1 ? Promise.reject(new Error("no receiver")) : Promise.resolve(TEAMS_REPLY)),
+  });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await new Promise((r) => p.w.setTimeout(r, 700));
+  const inj = p.channel.find((c) => c[0] === "executeScript");
+  assert.ok(inj, "reader injected");
+  assert.equal(inj[1].target.allFrames, true);
+  assert.ok(p.channel.some((c) => c[0] === "clip" && /# Teams: BPS/.test(c[1])));
+});
+
+// --- Teams capture progress (same behaviour as the course card) ----------------
+const TEAMS_STATE = (extra) => Object.assign({ team: "BPS", channel: "General", status: "running", percent: 42, detail: "Channel history: 31 posts so far", posts: 31, files: 0, updatedAt: new Date().toISOString() }, extra);
+function teamsPopup(state, extra) {
+  const sent = [];
+  const p = popup(Object.assign({
+    url: "https://teams.cloud.microsoft/v2/", manifest: TEAMS_MANIFEST, permissions: { granted: true },
+    tabSendMessage: (msg) => { sent.push(msg.action); return Promise.resolve(msg.action === "teamsStatus" ? { ok: true, key: "teamcrawl:bps|general", team: "BPS", channel: "General", state } : msg.action === "teamsMarkdown" ? TEAMS_REPLY : { ok: true }); },
+  }, extra || {}));
+  p.sent = sent;
+  return p;
+}
+const hero = (p) => ({ title: p.text("heroTitle"), sub: p.text("heroSub"), go: p.text("go"), disabled: p.w.document.getElementById("go").disabled, fill: p.w.document.getElementById("heroFill").style.width });
+
+test("Teams capture running: percent, detail, bar and a Stop button, like a course", async () => {
+  const p = teamsPopup(TEAMS_STATE());
+  await tick(p.w);
+  const h = hero(p);
+  assert.equal(h.title, "Capturing team… 42%");
+  assert.match(h.sub, /^Channel history: 31 posts so far\. You can close this popup/);
+  assert.equal(h.go, "Capturing… 42%");
+  assert.equal(h.disabled, true);
+  assert.equal(h.fill, "42%");
+  assert.equal(p.w.document.getElementById("teamsstop").style.display, "");
+  assert.equal(p.w.document.getElementById("teamsrun").style.display, "none");
+  assert.match(p.text("teamsbar"), /^42% · Channel history/);
+  p.w.document.getElementById("teamsstop").click();
+  await tick(p.w);
+  assert.ok(p.sent.includes("teamsCancel"));
+});
+
+test("Teams capture: live updates move the bar; finishing offers copy and a re-capture", async () => {
+  const p = teamsPopup(TEAMS_STATE());
+  await tick(p.w);
+  p.storageListeners.forEach((fn) => fn({ "teamcrawl:bps|general": { newValue: TEAMS_STATE({ percent: 73, detail: "File 4 of 6, about 10 sec left" }) } }, "local"));
+  assert.equal(p.text("heroTitle"), "Capturing team… 73%");
+  assert.equal(p.w.document.getElementById("heroFill").style.width, "73%");
+  p.storageListeners.forEach((fn) => fn({ "teamcrawl:bps|general": { newValue: TEAMS_STATE({ status: "done", percent: 100, posts: 31, files: 6, filesNote: "" }) } }, "local"));
+  const h = hero(p);
+  assert.equal(h.title, "Team ready");
+  assert.equal(h.sub, "31 posts · 6 files");
+  assert.equal(h.go, "Copy Teams channel for AI");
+  assert.equal(h.disabled, false);
+  assert.equal(p.text("teamsrun"), "Capture again");
+  assert.equal(p.w.document.getElementById("teamsstop").style.display, "none");
+});
+
+test("Teams capture interrupted (tab closed): Continue capture restarts it", async () => {
+  const p = teamsPopup(TEAMS_STATE({ updatedAt: new Date(Date.now() - 10 * 60000).toISOString() }));
+  await tick(p.w);
+  const h = hero(p);
+  assert.equal(h.title, "Capture was interrupted");
+  assert.equal(h.go, "Continue capture");
+  assert.equal(p.text("teamsrun"), "Continue capture");
+  p.w.document.getElementById("go").click();
+  await tick(p.w);
+  assert.ok(p.sent.includes("teamsStart"));
+});
+
+test("Teams capture stopped or failed: says so, keeps what was read, offers Try again", async () => {
+  const stopped = teamsPopup(TEAMS_STATE({ status: "cancelled", percent: 55, posts: 20, files: 3 }));
+  await tick(stopped.w);
+  assert.equal(stopped.text("heroTitle"), "Team partly captured");
+  assert.equal(stopped.text("heroSub"), "20 posts · 3 files");
+  assert.equal(stopped.text("teamsrun"), "Continue capture");
+  assert.match(stopped.text("teamsbar"), /^Stopped\. 20 posts, 3 files so far/);
+
+  const failed = teamsPopup(TEAMS_STATE({ status: "error", error: "Failed to fetch" }));
+  await tick(failed.w);
+  assert.equal(failed.text("heroTitle"), "Capture stopped");
+  assert.equal(failed.text("go"), "Try again");
+});
+
+test("Teams: no capture yet explains it starts by itself, and the old copy button still works", async () => {
+  const p = teamsPopup(null);
+  await tick(p.w);
+  assert.match(p.text("heroSub"), /starts the capture by itself/);
+  assert.equal(p.text("go"), "Copy Teams channel for AI");
+  assert.equal(p.text("teamsrun"), "Capture this team");
+  p.w.document.getElementById("go").click();
+  await tick(p.w);
+  assert.ok(p.sent.includes("teamsMarkdown"));
+});
+
+test("several chosen AIs each get their own button after copying", async () => {
+  const p = popup({ profile: { ais: ["chatgpt", "claude", "gemini"] } });
+  await tick(p.w);
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  const buttons = [...p.w.document.querySelectorAll("#next button")];
+  assert.deepEqual(buttons.map((b) => b.textContent), ["Open ChatGPT", "Open Claude", "Open Gemini"]);
+  buttons[2].click();
+  assert.ok(p.channel.some((c) => c[0] === "tabs.create" && /gemini/.test(c[1].url)));
+  p.w.document.getElementById("msgclose").click();
+  assert.equal(p.text("s"), "");
+  assert.equal(p.w.document.getElementById("next").style.display, "none");
+});
+
+test("the banner and colour follow the site you are on", async () => {
+  const sites = [["https://elearning.htu.edu.jo/my/", "elearning", "You are on eLearning"], ["https://sis.htu.edu.jo/schedule.aspx", "portal", "You are on Portal"],
+    ["https://teams.microsoft.com/v2/", "teams", "You are on Teams"], ["https://example.com/", "other", "Open one of your HTU sites"]];
+  for (const [url, cls, title] of sites) {
+    const p = popup({ url, crawl: null });
+    await tick(p.w);
+    assert.equal(p.w.document.body.className, cls);
+    assert.equal(p.text("whereTitle"), title);
+    assert.equal(p.w.document.getElementById("doors").style.display, cls === "other" ? "" : "none");
+  }
 });

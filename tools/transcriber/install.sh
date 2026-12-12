@@ -44,6 +44,21 @@ if [ "$(uname)" = "Linux" ] && ! python3 -c "import torch" >/dev/null 2>&1; then
 fi
 python3 -m pip install --user yt-dlp openai-whisper
 
+# Picture reader (optional): EasyOCR (Arabic + English) + PyMuPDF. Pin the torch
+# Whisper uses so torchvision cannot pull a new (and on Linux ~2 GB) one.
+echo "    Installing the picture reader (EasyOCR + PyMuPDF, optional, ~150 MB)"
+TORCH_VER="$(python3 -c "import torch; print(torch.__version__.split('+')[0])" 2>/dev/null || true)"
+CONS="$(mktemp)"
+[ -n "$TORCH_VER" ] && echo "torch==$TORCH_VER" > "$CONS"
+EXTRA=""
+if [ "$(uname)" = "Linux" ]; then EXTRA="--extra-index-url https://download.pytorch.org/whl/cpu"; fi
+if python3 -m pip install --user easyocr pymupdf -c "$CONS" $EXTRA; then
+  echo "    OK  picture reader installed (models download on first use, ~100 MB)"
+else
+  echo "    !!  picture reader not installed (videos still work); re-run this script later to add it"
+fi
+rm -f "$CONS"
+
 echo ""
 echo "[3/5] Checking ffmpeg"
 if command -v ffmpeg >/dev/null 2>&1; then

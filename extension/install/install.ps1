@@ -63,6 +63,17 @@ Step 2 "Installing yt-dlp and openai-whisper (~200 MB the first time)"
 if ($LASTEXITCODE -ne 0) { Die "pip install failed. Check your network, then re-run." }
 Ok "yt-dlp and openai-whisper installed"
 
+# --- 2b. picture reader (optional) -------------------------------------------
+# EasyOCR (Arabic + English) and PyMuPDF read pictures and scanned PDF pages.
+# Keep the PyTorch Whisper already uses: a newer torchvision would pull a new torch.
+Step "2b" "Installing the picture reader (EasyOCR + PyMuPDF, optional, ~150 MB)"
+$torchVer = (& $python -c "import torch; print(torch.__version__.split('+')[0])" 2>$null)
+$cons = Join-Path $env:TEMP "htu-bridge-torch.txt"
+if ($torchVer) { "torch==$torchVer" | Set-Content -Encoding ascii $cons } else { "" | Set-Content -Encoding ascii $cons }
+& $python -m pip install --user easyocr pymupdf -c $cons
+if ($LASTEXITCODE -ne 0) { Warn "Picture reader not installed (videos still work). Re-run this setup later to add it." }
+else { Ok "picture reader installed (its Arabic/English models download on first use, ~100 MB)" }
+
 # --- 3. ffmpeg ---------------------------------------------------------------
 # A small ffmpeg (~40 MB) comes as a Python package; copy it under the plain
 # name Whisper and yt-dlp look for. host.py adds this folder to its PATH.

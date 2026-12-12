@@ -12,7 +12,7 @@
   let single = false; // opened from the settings list: go back there afterwards
 
   const name = () => String(profile.name || "").trim();
-  const aiName = () => { const s = HTAiSites.byId(profile.ai); return s ? s.name : ""; };
+  const aiName = () => HTAiSites.chosen(profile).map((id) => (HTAiSites.byId(id) || {}).name).filter(Boolean).join(", ");
   function t(key) {
     let s = HTSetupStrings[ui][key] || key;
     // No name given: drop the greeting around it ("study, {name}?" → "study?").
@@ -123,6 +123,28 @@
     return { nodes: [h("h1", {}, t(q)), p && h("p", { class: "lead" }, t(p)), h("div", { class: "choices" }, ...buttons), nav()], focus };
   }
 
+  // Several AIs can be on at once; each gets its own button after copying.
+  function aiScreen() {
+    const picked = new Set(HTAiSites.chosen(profile));
+    const submit = h("button", { type: "button", id: "next", onclick: async () => {
+      const ais = [...HTAiSites.SITES.map((s) => s.id), "other"].filter((id) => picked.has(id));
+      await save({ ais, ai: ais[0] || "" });
+      next();
+    } });
+    const label = () => { submit.textContent = t(single ? "save" : picked.size ? "next" : "skip"); };
+    const options = HTAiSites.SITES.map((s) => ({ value: s.id, label: s.name })).concat([{ value: "other", label: t("aiOther") }]);
+    const buttons = options.map((o) => h("button", {
+      type: "button", class: "alt", "data-value": o.value, "aria-pressed": String(picked.has(o.value)),
+      onclick: (e) => {
+        if (!picked.delete(o.value)) picked.add(o.value);
+        e.currentTarget.setAttribute("aria-pressed", String(picked.has(o.value)));
+        label();
+      },
+    }, o.label));
+    label();
+    return { nodes: [h("h1", {}, t("aiQ")), h("p", { class: "lead" }, t("aiP")), h("div", { class: "choices" }, ...buttons), nav(submit)], focus: buttons[0] };
+  }
+
   let problem = "";
   async function install(e) {
     const b = e.currentTarget;
@@ -192,7 +214,7 @@
         st === "missing" && h("button", { type: "button", id: "goInstall", class: "huge", onclick: () => open("install") }, t("vidQ")),
         h("ul", { class: "rows" },
           row("kVid", vid, "install"), row("kName", name(), "name"), row("kMajor", profile.major, "major"),
-          row("kAi", aiName() || (profile.ai === "other" ? t("aiOther") : ""), "ai"), row("kLang", lang, "lang")),
+          row("kAi", aiName() || (HTAiSites.chosen(profile).includes("other") ? t("aiOther") : ""), "ai"), row("kLang", lang, "lang")),
         h("div", { class: "nav" }, btn("openEl", openElearning, "alt", "openElearning"), btn("how", () => go("done"), "link", "how"))],
     };
   }
@@ -200,7 +222,7 @@
   const SCREENS = {
     name: () => textScreen("name", "nameQ", "nameP"),
     major: () => textScreen("major", "majorQ", "majorP", t("majorHint")),
-    ai: () => choiceScreen("ai", "aiQ", "aiP", HTAiSites.SITES.map((s) => ({ value: s.id, label: s.name })).concat([{ value: "other", label: t("aiOther") }])),
+    ai: aiScreen,
     lang: () => choiceScreen("language", "langQ", "", [{ value: "English", label: t("langEn") }, { value: "Arabic", label: t("langAr") }, { value: "Arabic + English", label: t("langBoth") }]),
     install: installScreen,
     done: doneScreen,

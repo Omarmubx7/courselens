@@ -67,6 +67,32 @@
 - [x] Prompt v0.5.0: mission = every criterion; Coach (battle plan per criterion) + strict Examiner ("Face the Examiner": criterion-by-criterion verdicts, grade earned today, top 3 fixes); still never writes graded work
 - [x] PDF text: pieces joined by position, so words are no longer split ("scien ce"); needs a re-capture for already captured PDFs
 
+## Phase 3f: Microsoft Teams (optional, read-only)
+- [x] Recon from the owner's saved pages: channel posts (`data-tid=channel-pane-message`, `author-/content-/timestamp-/attachments-<id>`), Shared tab = SharePoint document library in an iframe (`hatuniversity.sharepoint.com`, `data-automationid=field-*` rows)
+- [x] Optional hosts (Teams + HTU SharePoint) asked for only from the popup's "Use with Microsoft Teams"; "Turn off Teams" removes them; reader registered for exactly the allowed sites (`registerContentScripts`)
+- [x] `content/teams.js`: reads the open channel's posts, replies, assignment cards and attachment names; merges as the student scrolls; Shared tab file list (folders, type, modified, by); selectors in `config.json` → `teams`
+- [x] Popup: "Copy Teams channel for AI" / Save as file on a Teams tab; `teams-channel` front-matter
+- [x] Samples `samples/teams_files.html` (scrubbed save) and `samples/teams_channel.html` (rebuilt from the recon, the raw save was overwritten) + tests
+- [ ] Owner: re-save a real channel (Posts tab) and run `node tools/recon/teams_samples.js <file>` to replace the rebuilt channel sample
+- [ ] Live test while signed in: turn Teams on, open a class channel, scroll, open Shared, copy (Chrome and Firefox)
+- [ ] File contents: open folders and read PDF/Word/PowerPoint/Excel from the Shared tab (SharePoint downloads in the student's session, same caps as Moodle) — needs a live check of the download URLs
+- [x] Teams videos: found in posts (0.9.27); their transcript is now read from the recording page (0.9.28). Not done: a recording that has no transcript (Whisper needs the video file, which needs a cookie-free way to hand it to the local helper)
+- [x] 0.9.20: a team's channel is captured by itself when opened (shared rule `lib/auto-rule.js`, same as the course crawl; `teams.auto` in config); the walk scrolls up in paced steps (`teams.scroll`) to load the whole history, merging as it goes; cancel via `teamsCancel`; posts keep names and times, empty bullets and the reply's channel label are dropped
+- [x] 0.9.21: fixes from the second real export: posts saved by older versions are tidied when the file is built; a thread header that only shows the channel name is no longer a reply; attachments keep real file names only (no "More actions" / "Share")
+- [x] 0.9.22: files are read from SharePoint through its REST address in the student's session (checked read-only on the real site: library list, folder listing, a PDF downloaded intact): the channel's folder, `Class Files` (assignment files in `Assignments/<task name>`, matched to the assignment cards), `Class Materials`; PDF/Word/PowerPoint/Excel/text read with the course readers, CSV = header + first rows; `Student Work` is never opened; the Shared tab is opened by itself once so its frame loads, then the Posts tab is restored
+- [x] 0.9.23: Teams shows the same progress as a course: one capture state per team; the card on the page ("HTU Bridge is reading", percent, bar, "File 4 of 6, about 10 sec left", then "Team ready" / "Capture stopped"); the percent on the toolbar icon (`!` on error); the popup hero ("Capturing team… 42%", bar, detail), a Stop button, "Continue capture" after a closed tab or Stop, and "Capture again". History is 0-40 % (an estimate: its length is unknown), file listing 40-45 %, file reading 45-100 % (exact). The progress card is now one shared file (`lib/pagebar.js`) used by courses and Teams
+- [x] 0.9.24: Teams is automatic like HTU: the Teams/SharePoint sites are normal `host_permissions` (no "turn on Teams" step; the popup shows a button only if a browser such as Firefox has not granted them). Fixes from the owner's first live run (53 files read): less lag (the page watcher looks at most every 2.5 s and checks a team once per visit, not on every redraw) and the history walk no longer ends early when the Teams tab is in the background
+- [x] 0.9.25: the Teams copy (and Save) starts with the same HTU/Pearson context pack and student profile as the course and page copies, after the front-matter, controlled by the same "Include HTU/Pearson context" tick
+- [x] 0.9.26: fix for the Shared-files stage hanging: PDF/Office parsing runs on the SharePoint page's own thread (pdf.js falls back to its fake worker there), so big files froze it. Now: files over 8 MB are listed but not parsed, each file has a 45 s time limit, the card names the file being opened ("File 12 of 53: name (13 MB)"), partial results are saved every 8 files, and the Teams tab gives up on a frame silent for 90 s, keeps what was read, and returns to Posts
+- [x] 0.9.27: a meeting recording shared in a post is now seen: attachments are read from Teams' own `file-chiclet-<name>` markup (name, video type, where it lives, link kept only in local storage), the study file lists `Video: <name> (<place>) — not transcribed yet` and a `videos:` count, and the doubled "name + link" attachment junk is gone. Recordings live in the lecturer's OneDrive (`hatuniversity-my.sharepoint.com`), a host the reader does not have yet, so the transcript step is still open. The recon scrubber now strips hidden forms, sign-in tokens, share links and account names
+- [x] 0.9.28: Teams recordings get a transcript. Probed on the real recording: the lecturer's page (`hatuniversity-my.sharepoint.com`, Stream) already shows the meeting's own transcript; its data call comes back as packed bytes, so the page script reads the panel the student would see (scrolling it like a person, all 128 of 128 rows of a 42-minute recording in 6 steps). New `content/stream.js` (answers only when asked), a service-worker step that opens the recording in a background tab, asks once and closes it (allowed host only, a sign-in page is reported), and one more host in `host_permissions`. The study file prints the transcript under the video with minute:second times and a `transcripts:` count. The transcript is Teams' own and rough for Arabic speech (written in English letters).
+- [x] 0.9.29: the Shared walk no longer gives up after one look at the frame title (it keeps checking for up to 20 s), so the "blue folder" missing case and the 60 s wait are gone; the frame is polled every 1 s instead of 3 s. Pacing is unchanged (1.5 s between requests, the crawl rule).
+- [ ] Live check in Chrome and Firefox of 0.9.28: a team with a recording; the permission prompt for the new host on update.
+- [ ] Live test in Chrome and Firefox (the probe was a plain page fetch, not the extension itself)
+- [ ] Assignments: open each assignment card and read its folders and files (never the student's own submission): needs an Assignments page sample
+- [ ] Other channels of the team, and matching teams to Moodle courses in the semester planner
+- [ ] Popup cancel button while a team walk runs (message exists: `teamsCancel`)
+
 ## Phase 4: MCP bridge
 - [x] Native messaging host (install script for Win/Mac/Linux) — `mcp-server/install.ps1` (Windows) + `mcp-server/install.sh` (macOS/Linux); `host.py` + `host.cmd`/`host.sh` wrappers
 - [x] MCP server with tools: list_courses, get_page, get_assignment_criteria, search_course — `mcp-server/server.js` (MCP stdio protocol, forwards to extension via TCP 127.0.0.1:18765)
@@ -118,7 +144,9 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 **8a. Pilot on real devices (free, unpacked)**
 - [ ] Owner runs the `docs/TESTING.md` checklist on a second device (Chrome or Brave), including SIS batch search and the Examiner prompt on a real course
 - [ ] 3–5 pilot students from different majors install the zip; each does one full course + one SIS search
-- [ ] Feedback channel that does not expose the owner's personal email: replace the `mailto:` in `extension/feedback/feedback.html` with a Google Form (or a dedicated project email)
+- [x] Feedback sends itself: popup opens bridge.mubx.dev/feedback.html, `feedback-worker/` emails each submission (live)
+- [x] 0.9.31: popup redesign (site banner and colour, labelled action list), several AI chats in setup, "Rate HTU Bridge" link
+- [ ] 0.9.31: try it in Brave on eLearning, Portal and Teams, then package and upload to the stores
 - [ ] Collect: which step confused them, what the AI got wrong, briefs where the Criteria target missed or cut a criterion (send the brief PDF name, not the student's work)
 
 **8b. Fix round (from the pilot)**
@@ -162,6 +190,8 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] 0.9.16: lecture-video setup is a main step of the welcome guide (no longer "optional"); one click downloads the installer, which also installs Python on Windows; the setup page detects when it is done and starts transcripts itself
 - [x] 0.9.17: one setup page (`extension/setup/`) replaces the welcome guide, Profile page and installer page: one question per screen (Enter moves on), a big Install button, then a settings list; correct download size
 - [x] 0.9.18: setup questions slide and move on by themselves; smaller helper download with the same engine and model (~950 MB to ~750 MB on Windows, ~3 GB to ~850 MB on Linux)
+- [x] 0.9.32: Firefox detected from the extension address (not `content.fetch`), refused file reads retry in the background page; videos uploaded to eLearning (`.mp4` etc.) are transcribed (background download, streamed to the helper); OpenDocument, RTF, HTML, EPUB and ZIP files read; course file updates after each transcript. Plan for the rest: `docs/READ-EVERYTHING.md`
+- [x] 0.9.33: local picture reader: pictures, picture-only PDF pages and unreadable PDFs are read by EasyOCR (Arabic + English) in the helper after the capture; "Text read from pictures" in the course file; installers add it as an optional step (needs the helper setup run again)
 - [ ] Live test in Firefox while signed in: capture a course, SIS search, transcript helper (owner)
 - [ ] Submit: Firefox (free), Edge (free), Opera (free), Chrome ($5)
 - [ ] Safari: only if students ask (Mac + Xcode + US$99/year)

@@ -18,11 +18,17 @@ const problems = [];
 if (!/^\d+(\.\d+){0,3}$/.test(manifest.version)) problems.push("version must be 1-4 dot-separated numbers");
 if ((manifest.description || "").length > 132) problems.push("description is over 132 characters");
 ["16", "32", "48", "128"].forEach((s) => { if (!fs.existsSync(path.join(EXT, manifest.icons[s]))) problems.push("missing icon " + s); });
-const extra = (manifest.host_permissions || []).filter((h) => !/^https:\/\/(elearning|sis)\.htu\.edu\.jo\/\*$/.test(h));
+// HTU sites, plus the Teams/SharePoint sites the Teams reader works on (checked against its config below).
+const extra = (manifest.host_permissions || []).filter((h) => !/^https:\/\/(elearning|sis)\.htu\.edu\.jo\/\*$/.test(h) && !/^https:\/\/(teams\.microsoft\.com|teams\.cloud\.microsoft|hatuniversity(?:-my)?\.sharepoint\.com)\/\*$/.test(h));
 if (extra.length) problems.push("unexpected host permissions: " + extra.join(", "));
 const bundled = JSON.parse(fs.readFileSync(path.join(EXT, "config.json"), "utf8"));
 const updates = JSON.parse(fs.readFileSync(path.join(EXT, "updates", "config.json"), "utf8"));
 if (JSON.stringify(bundled.packs) !== JSON.stringify(updates.packs)) problems.push("pack versions differ between config.json and updates/config.json");
+// Teams sites are optional (asked for in the popup); the reader may only target sites the manifest lists.
+const optional = new Set((manifest.host_permissions || []).filter((h) => !/\.htu\.edu\.jo\/\*$/.test(h)));
+const teamsSites = bundled.teams ? [...(bundled.teams.hosts || []), ...(bundled.teams.file_hosts || []), ...(bundled.teams.video_hosts || [])] : [];
+teamsSites.filter((h) => !optional.has(h)).forEach((h) => problems.push("Teams site not in host_permissions: " + h));
+[...optional].filter((h) => !teamsSites.includes(h)).forEach((h) => problems.push("host permission not used by the Teams reader: " + h));
 const swSource = fs.readFileSync(path.join(EXT, "background", "sw.js"), "utf8");
 const swImports = (/importScripts\(([^)]*)\)/.exec(swSource) || [])[1] || "";
 const swLibs = (swImports.match(/"([^"]+)"/g) || []).map((s) => path.posix.normalize("background/" + s.slice(1, -1)));

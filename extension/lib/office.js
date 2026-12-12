@@ -14,7 +14,7 @@
     return m ? m[1].toLowerCase() : "";
   }
 
-  // "docx" | "pptx" | "xlsx" | "text" | "pdf" | "" (not readable).
+  // "docx" | "pptx" | "xlsx" | "odf" | "rtf" | "html" | "epub" | "zip" | "text" | "pdf" | "" (not readable).
   function kind(url, contentType) {
     const e = ext(url);
     const t = String(contentType || "").toLowerCase();
@@ -22,6 +22,11 @@
     if (e === "docx" || t.includes("wordprocessingml")) return "docx";
     if (e === "pptx" || e === "ppsx" || t.includes("presentationml")) return "pptx";
     if (e === "xlsx" || t.includes("spreadsheetml")) return "xlsx";
+    if (/^(odt|odp|ods)$/.test(e) || t.includes("opendocument")) return "odf";
+    if (e === "rtf" || t.includes("rtf")) return "rtf";
+    if (e === "epub" || t.includes("epub")) return "epub";
+    if (e === "zip" || t.includes("application/zip") || t.includes("x-zip")) return "zip";
+    if (e === "html" || e === "htm" || e === "xhtml") return "html";
     if (TEXT_EXT.test(e)) return "text";
     return "";
   }
@@ -69,15 +74,17 @@
       entries.set(utf8.decode(bytes.subarray(p + 46, p + 46 + nameLen)), { method, size, local });
       p += 46 + nameLen + skip;
     }
+    async function raw(name) {
+      const e = entries.get(name);
+      if (!e) return new Uint8Array(0);
+      const start = e.local + 30 + view.getUint16(e.local + 26, true) + view.getUint16(e.local + 28, true);
+      const data = bytes.subarray(start, start + e.size);
+      return e.method === 0 ? data : inflate(data);
+    }
     return {
       names: [...entries.keys()],
-      async text(name) {
-        const e = entries.get(name);
-        if (!e) return "";
-        const start = e.local + 30 + view.getUint16(e.local + 26, true) + view.getUint16(e.local + 28, true);
-        const data = bytes.subarray(start, start + e.size);
-        return utf8.decode(e.method === 0 ? data : await inflate(data));
-      },
+      bytes: raw,
+      async text(name) { return utf8.decode(await raw(name)); },
     };
   }
 
@@ -183,16 +190,108 @@
     return { text: out.join("\n\n"), detail: sheets.length + " sheets" };
   }
 
+  // OpenDocument (LibreOffice) content.xml: paragraphs, headings, table rows.
+  function odfLines(xml) {
+    const lines = [];
+    let para = "", depth = 0, row = null, cell = [];
+    const re = /<(\/?)([\w:.-]+)([^>]*?)(\/?)>|([^<]+)/g;
+    let m;
+    while ((m = re.exec(xml)) !== null) {
+      if (m[5] !== undefined) { if (depth) para += decode(m[5]); continue; }
+      const close = m[1] === "/", tag = m[2], selfClose = m[4] === "/";
+      if (tag === "text:p" || tag === "text:h") {
+        if (!close && !selfClose) { depth++; continue; }
+        if (close) depth = Math.max(0, depth - 1);
+        const t = para.replace(/\s+/g, " ").trim();
+        if (t && !depth) { if (row) cell.push(t); else lines.push((tag === "text:h" ? "#### " : "") + t); para = ""; }
+      } else if (tag === "text:s" || tag === "text:tab" || tag === "text:line-break") para += " ";
+      else if (tag === "table:table-row") {
+        if (!close) row = [];
+        else if (row) { if (row.some(Boolean)) lines.push("| " + row.join(" | ") + " |"); row = null; }
+      } else if (tag === "table:table-cell") {
+        if (!close && !selfClose) cell = [];
+        else if (close && row) row.push(cell.join(" ").replace(/\|/g, "/"));
+      } else if (tag === "draw:page" && !close) lines.push("**Slide " + (lines.filter((l) => /^\*\*Slide /.test(l)).length + 1) + "**");
+    }
+    return lines;
+  }
+
+  // RTF: drop control words and hidden groups, keep the text.
+  function rtfText(src) {
+    let s = String(src);
+    s = s.replace(/\{\\\*[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g, "");
+    s = s.replace(/\{\\(?:fonttbl|colortbl|stylesheet|info|pict)[\s\S]*?\}\}?/g, "");
+    s = s.replace(/\\par[d]?\b ?|\\line\b ?|\\row\b ?/g, "\n").replace(/\\tab\b ?|\\cell\b ?/g, " ");
+    s = s.replace(/\\u(-?\d+)\??/g, (x, n) => String.fromCharCode(Number(n) < 0 ? Number(n) + 65536 : Number(n)));
+    s = s.replace(/\\'([0-9a-f]{2})/gi, (x, h) => String.fromCharCode(parseInt(h, 16)));
+    s = s.replace(/\\[a-z]+-?\d* ?/gi, "").replace(/\\([{}\\])/g, "$1").replace(/[{}]/g, "");
+    return s.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  }
+
+  // HTML without a DOM (this also runs in the background page).
+  function htmlText(src) {
+    let s = String(src).replace(/<(script|style|head|noscript|svg)\b[\s\S]*?<\/\1>/gi, " ");
+    s = s.replace(/<h([1-6])\b[^>]*>/gi, "\n#### ").replace(/<\/(p|div|li|tr|h[1-6]|section|article|blockquote|pre)>/gi, "\n")
+      .replace(/<br\s*\/?>/gi, "\n").replace(/<li\b[^>]*>/gi, "\n- ").replace(/<\/t[dh]>/gi, " | ").replace(/<[^>]+>/g, "");
+    s = s.replace(/&nbsp;/gi, " ");
+    return decode(s).split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).filter((l) => l && l !== "- " && l !== "####").join("\n");
+  }
+
+  // EPUB: chapters in reading order (container -> package -> spine).
+  async function epub(zip) {
+    const container = await zip.text("META-INF/container.xml");
+    const opfPath = (/full-path="([^"]+)"/.exec(container) || [])[1] || zip.names.find((n) => /\.opf$/i.test(n)) || "";
+    const opf = opfPath ? await zip.text(opfPath) : "";
+    const dir = opfPath.slice(0, opfPath.lastIndexOf("/") + 1);
+    const items = {};
+    (opf.match(/<item\b[^>]*>/g) || []).forEach((i) => {
+      const id = /\bid="([^"]+)"/.exec(i), href = /\bhref="([^"]+)"/.exec(i);
+      if (id && href) items[id[1]] = dir + decodeURIComponent(href[1]);
+    });
+    let order = (opf.match(/<itemref\b[^>]*>/g) || []).map((r) => items[(/idref="([^"]+)"/.exec(r) || [])[1]]).filter(Boolean);
+    if (!order.length) order = zip.names.filter((n) => /\.x?html?$/i.test(n)).sort();
+    const parts = [];
+    let size = 0;
+    for (const p of order) {
+      if (size > MAX_CHARS) break;
+      const t = htmlText(await zip.text(p));
+      if (t) { parts.push(t); size += t.length; }
+    }
+    return { text: parts.join("\n\n"), detail: order.length + " chapters" };
+  }
+
+  // ZIP: list everything, read what this file can read (one level deep).
+  async function zipFiles(zip) {
+    const files = zip.names.filter((n) => !/\/$/.test(n) && !/(^|\/)(__MACOSX|\.DS_Store)/.test(n));
+    const out = ["Contents: " + files.length + " files", files.slice(0, 60).map((n) => "- " + n).join("\n") + (files.length > 60 ? "\n- …" : "")];
+    let size = 0, read = 0;
+    for (const n of files) {
+      const k = kind(n, "");
+      if (!k || k === "zip" || k === "pdf" || size > MAX_CHARS || read >= 20) continue;
+      try {
+        const inner = await extractFile(await zip.bytes(n), k);
+        if (inner.markdown) { out.push("**" + n + "**\n" + inner.markdown); size += inner.markdown.length; read++; }
+      } catch (e) { /* skip one bad entry */ }
+    }
+    return { text: out.join("\n\n"), detail: files.length + " files, " + read + " read" };
+  }
+
   // Returns { markdown, truncated }; markdown starts "File text (<kind>…):".
   async function extractFile(bytes, fileKind) {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     let result;
-    if (fileKind === "text") result = { text: new TextDecoder().decode(data.subarray(0, MAX_CHARS * 4)), detail: "" };
+    const plain = () => new TextDecoder().decode(data.subarray(0, MAX_CHARS * 4));
+    if (fileKind === "text") result = { text: plain(), detail: "" };
+    else if (fileKind === "html") result = { text: htmlText(new TextDecoder().decode(data)), detail: "" };
+    else if (fileKind === "rtf") result = { text: rtfText(new TextDecoder("latin1").decode(data)), detail: "" };
     else {
       const zip = openZip(data);
       if (fileKind === "docx") result = { text: xmlLines(await zip.text("word/document.xml")).join("\n"), detail: "" };
       else if (fileKind === "pptx") result = await pptx(zip);
       else if (fileKind === "xlsx") result = await xlsx(zip);
+      else if (fileKind === "odf") result = { text: odfLines(await zip.text("content.xml")).join("\n"), detail: "" };
+      else if (fileKind === "epub") result = await epub(zip);
+      else if (fileKind === "zip") result = await zipFiles(zip);
       else throw new Error("unsupported file type");
     }
     let text = result.text.trim();

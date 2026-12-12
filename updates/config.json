@@ -1,59 +1,129 @@
 {
   "schema_version": 1,
-  "config_version": "0.2.1",
+  "config_version": "0.5.4",
   "platform": "Moodle",
   "host": "https://elearning.htu.edu.jo/*",
   "breadcrumb": ".breadcrumb li",
   "pages": {
     "course_home": {
-      "url_patterns": ["/course/view\\.php"],
-      "content": [".course-content", "#region-main"],
+      "url_patterns": [
+        "/course/view\\.php"
+      ],
+      "content": [
+        ".course-content",
+        "#region-main"
+      ],
       "sections": ".course-section",
       "section_title": ".course-section-header h4, .sectionname, h4",
       "activities": ".activity-item",
       "activity_link": ".activityname a, a.aalink, a"
     },
     "lecture": {
-      "url_patterns": ["/mod/page/view\\.php", "/mod/book/view\\.php"],
-      "content": ["#region-main .generalbox", "#region-main .no-overflow", "#region-main"]
+      "url_patterns": [
+        "/mod/page/view\\.php",
+        "/mod/book/view\\.php"
+      ],
+      "content": [
+        "#region-main .generalbox",
+        "#region-main .no-overflow",
+        "#region-main"
+      ]
     },
     "link": {
-      "url_patterns": ["/mod/url/view\\.php"],
-      "content": ["#region-main", "main"]
+      "url_patterns": [
+        "/mod/url/view\\.php"
+      ],
+      "content": [
+        "#region-main",
+        "main"
+      ]
     },
     "video": {
-      "url_patterns": ["/mod/hvp/view\\.php", "/mod/h5pactivity/view\\.php", "/mod/lesson/view\\.php"],
-      "content": ["#region-main .generalbox", "#region-main .no-overflow", "#region-main"],
+      "url_patterns": [
+        "/mod/hvp/view\\.php",
+        "/mod/h5pactivity/view\\.php",
+        "/mod/lesson/view\\.php"
+      ],
+      "content": [
+        "#region-main .generalbox",
+        "#region-main .no-overflow",
+        "#region-main"
+      ],
       "transcript": []
     },
     "assignment": {
-      "url_patterns": ["/mod/assign/view\\.php"],
-      "content": ["#region-main", "main"],
-      "deadline": ["[data-region=\"activity-dates\"]", ".activity-dates", "[data-region=\"activity-information\"]"]
+      "url_patterns": [
+        "/mod/assign/view\\.php"
+      ],
+      "content": [
+        "#region-main",
+        "main"
+      ],
+      "deadline": [
+        "[data-region=\"activity-dates\"]",
+        ".activity-dates",
+        "[data-region=\"activity-information\"]"
+      ]
     },
     "quiz": {
-      "url_patterns": ["/mod/quiz/view\\.php"],
-      "content": ["#region-main", "main"]
+      "url_patterns": [
+        "/mod/quiz/view\\.php"
+      ],
+      "content": [
+        "#region-main",
+        "main"
+      ]
     },
     "forum": {
-      "url_patterns": ["/mod/forum/view\\.php"],
-      "content": ["#region-main .forumnodiscuss", "#region-main [data-region=posts]", "#region-main .forumpost", "#region-main"]
+      "url_patterns": [
+        "/mod/forum/view\\.php"
+      ],
+      "content": [
+        "#region-main .forumnodiscuss",
+        "#region-main [data-region=posts]",
+        "#region-main .forumpost",
+        "#region-main"
+      ]
     },
     "resource": {
-      "url_patterns": ["/mod/resource/view\\.php", "/pluginfile\\.php"],
-      "content": ["#region-main", "main"]
+      "url_patterns": [
+        "/mod/resource/view\\.php",
+        "/pluginfile\\.php"
+      ],
+      "content": [
+        "#region-main",
+        "main"
+      ]
     },
     "grades": {
-      "url_patterns": ["/grade/report/"],
-      "content": [".user-report-container", "#region-main"]
+      "url_patterns": [
+        "/grade/report/"
+      ],
+      "content": [
+        ".user-report-container",
+        "#region-main"
+      ]
     }
   },
   "strip": [
-    "script", "style", "noscript", "nav", "header", "footer",
-    ".navbar", ".drawer", "[aria-hidden=true]",
-    ".activity-navigation", ".completion-info", ".tertiary-navigation",
-    ".breadcrumb", ".courseindex", ".secondary-navigation",
-    ".page-context-header", ".dropdown-menu", ".search-input"
+    "script",
+    "style",
+    "noscript",
+    "nav",
+    "header",
+    "footer",
+    ".navbar",
+    ".drawer",
+    "[aria-hidden=true]",
+    ".activity-navigation",
+    ".completion-info",
+    ".tertiary-navigation",
+    ".breadcrumb",
+    ".courseindex",
+    ".secondary-navigation",
+    ".page-context-header",
+    ".dropdown-menu",
+    ".search-input"
   ],
   "video_pattern": "youtube|youtu\\.be|vimeo|\\.mp4|\\.m3u8|\\.webm|kaltura|panopto|zoom|hvp|h5p|stream|video",
   "attachment_pattern": "pluginfile\\.php|\\.(pdf|docx?|pptx?|xlsx?|zip|txt|rtf|csv)($|\\?)",
@@ -61,11 +131,23 @@
     "sesskey_regex": "\"sesskey\":\"([^\"]+)\"",
     "course_state_method": "core_courseformat_get_state",
     "ajax_path": "/lib/ajax/service.php",
-    "activity_modules": ["page", "url"],
+    "activity_modules": [
+      "page",
+      "url"
+    ],
     "video_referer": "https://elearning.htu.edu.jo/"
   },
   "crawl": {
-    "modules": ["page", "url", "resource", "folder", "assign", "quiz", "book", "forum"],
+    "modules": [
+      "page",
+      "url",
+      "resource",
+      "folder",
+      "assign",
+      "quiz",
+      "book",
+      "forum"
+    ],
     "delay_ms": 1500
   },
   "auto": {
@@ -73,5 +155,95 @@
     "skip_if_fresh_hours": 24,
     "transcribe": true
   },
-  "packs": { "htu-core": "0.7.0", "pearson-criteria": "0.4.0", "networking-fall-27": "0.2.0", "semester-planner": "0.1.0" }
+  "teams": {
+    "hosts": [
+      "https://teams.microsoft.com/*",
+      "https://teams.cloud.microsoft/*"
+    ],
+    "file_hosts": [
+      "https://hatuniversity.sharepoint.com/*"
+    ],
+    "video_hosts": [
+      "https://hatuniversity-my.sharepoint.com/*"
+    ],
+    "video": {
+      "max_videos": 6,
+      "open_wait_ms": 45000,
+      "read_wait_ms": 90000,
+      "panel_wait_ms": 20000,
+      "scroll_delay_ms": 300,
+      "max_steps": 400,
+      "text_chars": 60000,
+      "panel_label": "Transcript",
+      "open_button": "read transcript"
+    },
+    "title_separator": " | ",
+    "title_app": "^Microsoft Teams$",
+    "post": "[data-tid=channel-pane-message]",
+    "post_id_attr": "data-mid",
+    "body_prefix": "content-",
+    "author_prefix": "author-",
+    "time_prefix": "timestamp-",
+    "attachments_prefix": "attachments-",
+    "card": "[data-tid=adaptive-card]",
+    "strip": [
+      "[data-tid=channel-message-reaction-summary]",
+      "[data-tid=post-message-quick-reply]",
+      "[data-tid=app-profile-card-trigger]"
+    ],
+    "max_posts": 500,
+    "save_delay_ms": 1500,
+    "files": {
+      "title_separator": " - ",
+      "breadcrumb": "[data-automationid=breadcrumb-crumb]",
+      "row": "[role=row]",
+      "name": "[data-automationid=field-LinkFilename]",
+      "modified": "[data-automationid=field-Modified]",
+      "editor": "[data-automationid=field-Editor]",
+      "icon": "[data-automationid=field-DocIcon] [role=img]",
+      "folder_icon": "folder"
+    },
+    "auto": {
+      "crawl_on_team_open": true,
+      "skip_if_fresh_hours": 24
+    },
+    "scroll": {
+      "delay_ms": 1500,
+      "max_steps": 200
+    },
+    "sharepoint": {
+      "delay_ms": 1500,
+      "channel_library": "Documents",
+      "read_libraries": [
+        "Class Files",
+        "Class Materials"
+      ],
+      "skip_libraries": [
+        "Student Work"
+      ],
+      "skip_folders": [
+        "Forms"
+      ],
+      "max_depth": 4,
+      "max_files": 80,
+      "max_bytes": 8388608,
+      "csv_bytes": 131072,
+      "csv_rows": 25,
+      "text_chars": 60000,
+      "poll_ms": 1000,
+      "tab_selector": "[data-tid^=tab-item-]",
+      "shared_tab_text": "^shared",
+      "posts_tab_tid": "tab-item-com.microsoft.channeltabs.posts",
+      "wait_ms": 600000,
+      "frame_wait_ms": 60000,
+      "file_timeout_ms": 45000,
+      "stall_ms": 90000
+    }
+  },
+  "packs": {
+    "htu-core": "0.7.0",
+    "pearson-criteria": "0.4.0",
+    "networking-fall-27": "0.2.0",
+    "semester-planner": "0.1.0"
+  }
 }

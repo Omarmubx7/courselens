@@ -3,10 +3,32 @@
 // reuses the transcript instead of running Whisper again.
 (function () {
   const ID_RE = /(?:player\.)?vimeo\.com\/(?:video\/)?(\d+)/i;
+  // Video/audio files uploaded to Moodle itself (e.g. a label's "Onion Model.mp4").
+  // The background downloads them with the student's session and hands the
+  // bytes to the local helper; the helper never fetches them itself.
+  const MEDIA_RE = /^https:\/\/elearning\.htu\.edu\.jo\/(?:pluginfile|draftfile|webservice\/pluginfile)\.php\/[^?#]*\.(mp4|m4v|webm|mov|mkv|avi|mp3|m4a|wav|ogg|oga|aac|flac)(?:[?#]|$)/i;
+
+  function mediaPath(url) {
+    const s = String(url || "");
+    return MEDIA_RE.test(s) ? s.split(/[?#]/)[0] : "";
+  }
+
+  // Stable id from the file address (FNV-1a), so a re-crawl reuses the transcript.
+  function fileId(path) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < path.length; i++) { h ^= path.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return "file_" + h.toString(16).padStart(8, "0");
+  }
 
   function idFromUrl(url) {
     const m = ID_RE.exec(String(url || ""));
-    return m ? m[1] : "";
+    if (m) return m[1];
+    const p = mediaPath(url);
+    return p ? fileId(p) : "";
+  }
+
+  function isFile(url) {
+    return !!mediaPath(url) && !ID_RE.test(String(url || ""));
   }
 
   function hashFromUrl(url) {
@@ -15,7 +37,7 @@
   }
 
   function isVimeo(url) {
-    return !!idFromUrl(url);
+    return ID_RE.test(String(url || ""));
   }
 
   // Unique Vimeo videos in crawl order, with the page title for progress text.
@@ -27,7 +49,14 @@
         const id = idFromUrl(v && v.url);
         if (!id || seen.has(id)) return;
         seen.add(id);
-        out.push({ id, hash: hashFromUrl(v.url), url: v.url, title: String((p && p.title) || "video") });
+        const file = isFile(v.url);
+        let title = String((p && p.title) || "video");
+        if (file) {
+          let name = mediaPath(v.url).split("/").pop();
+          try { name = decodeURIComponent(name); } catch (e) { /* keep raw */ }
+          title = name || title;
+        }
+        out.push({ id, hash: file ? "" : hashFromUrl(v.url), url: v.url, title, file });
       });
     });
     return out;
@@ -77,7 +106,7 @@
     return { markdown: out.join("\n").replace(/\n---\n$/, "\n"), transcribed, total: list.length };
   }
 
-  const api = { idFromUrl, hashFromUrl, isVimeo, collect, transcriptFor, cleanText, transcriptPack };
+  const api = { idFromUrl, hashFromUrl, isVimeo, isFile, mediaPath, collect, transcriptFor, cleanText, transcriptPack };
   globalThis.HTTranscripts = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

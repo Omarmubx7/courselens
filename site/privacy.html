@@ -23,13 +23,16 @@
 <ul>
 <li><b>Your eLearning course pages</b> (<code>https://elearning.htu.edu.jo/*</code>): only when you open or crawl them, in your own logged-in browser, including the course files on them (PDF, Word, PowerPoint, Excel, text). Files you submitted yourself are never opened. Read locally; nothing is sent anywhere.</li>
 <li><b>SIS pages you open</b> (<code>https://sis.htu.edu.jo/</code>, e.g. course list, schedule, study plan): read-only, copied to your clipboard only when you click; the last copy of each page is kept in the extension's local storage so the semester planner can include it (your timetable, for example). The only form it sends is the SIS course search, when you ask it to look up several course numbers; it never registers, drops or changes anything, and the login page is never read.</li>
+<li><b>Microsoft Teams</b> (<code>teams.microsoft.com</code>, <code>teams.cloud.microsoft</code>, HTU's SharePoint <code>hatuniversity.sharepoint.com</code> for the Shared tab, and the lecturer's recording page <code>hatuniversity-my.sharepoint.com</code>): read-only, like the HTU sites. On the class team channel you open (and only there), the extension reads the posts and replies on your screen (which include your lecturers' and classmates' names) and the files of the team's SharePoint site that belong to the class (the channel's own folder, "Class Files" with the assignment files, and "Class Materials"), including the text inside PDF, Word, PowerPoint, Excel and text files. It never opens "Student Work" (students' own submissions) or any other library, and it does not play or transcribe videos yet. It keeps them in local storage and copies them only when you click. It never posts, replies, reacts, uploads or opens chats. "Turn off Teams" in the popup removes the access again.</li>
 <li><b>Your browser storage</b>: crawled pages, transcripts (Whisper), the bundle cache, saved SIS pages and the SIS section search results, and your profile (name/major/courses/language) are stored locally in the extension's local storage on your device. Only the small profile (name/major/courses/language/AI choice) uses the browser's own sync storage, so it follows you only if you turned on Chrome or Firefox sync yourself. Nothing is sent to any developer server, because there is none.</li>
 <li><b>Video audio</b> (only if you install the transcript helper): the extension asks the local helper to transcribe a lecture you opened; the helper downloads that video's audio from Vimeo and runs Whisper <b>on your machine</b>. Audio never leaves your computer and is deleted after transcription; the transcript text is stored locally.</li>
 </ul>
+<h2>The feedback form</h2>
+<p>The popup's <b>Feedback</b> link opens a form on this website. When you press Send, what you typed and your HTU Bridge version are sent through Cloudflare to the developer's email. Nothing from your courses or your browser is added. It is optional, and the form does not keep a copy.</p>
 <h2>What the extension never does</h2>
 <ul>
 <li>No analytics, no telemetry, no crash reporting, no ads, no tracking.</li>
-<li>No accounts, no sign-in, no server of its own.</li>
+<li>No accounts, no sign-in, no server of its own (the optional feedback form above is a web page you send yourself).</li>
 <li>No cookies or credentials are read, stored or transmitted at any time. The extension never touches your session; the browser attaches it automatically because you are already signed in.</li>
 <li>No data is shared with the developer or any third party. The bundled "context pack" is static text shipped inside the extension.</li>
 <li>No remote code and no remote configuration: the settings the extension reads are bundled inside it. Updates ship through the browser's add-on store like any other extension.</li>
@@ -40,7 +43,7 @@
 <li><code>storage</code>: keep your captured courses on your computer.</li>
 <li><code>scripting</code>: start a capture in an HTU eLearning tab that was already open, using only the extension's own files.</li>
 <li><code>nativeMessaging</code>: talk to the transcript helper on your own computer.</li>
-<li>Access to <code>elearning.htu.edu.jo</code> and <code>sis.htu.edu.jo</code> only. No other website.</li>
+<li>Access to <code>elearning.htu.edu.jo</code> and <code>sis.htu.edu.jo</code>. No other website except Microsoft Teams (<code>teams.microsoft.com</code>, <code>teams.cloud.microsoft</code>) HTU's SharePoint (<code>hatuniversity.sharepoint.com</code>) and the page of a meeting recording a lecturer shared in that team (<code>hatuniversity-my.sharepoint.com</code>), read-only, on the class team you open. For a recording, the extension opens that page in a background tab of your own browser, reads the transcript Microsoft already made (the text panel you would see), and closes the tab. It does not download the video or read any token or cookie.</li>
 </ul>
 <h2>Your controls</h2>
 <ul>

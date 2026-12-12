@@ -11,7 +11,18 @@
   // redirect=0 alone is ignored when the activity is set to "Open".
   const isLink = (url) => /\/mod\/url\/view\.php\?/.test(url);
   const noRedirect = (url) => (isLink(url) && !/[?&]forceview=/.test(url) ? url + "&redirect=0&forceview=1" : url);
-  const IS_FIREFOX = typeof content !== "undefined" && !!content && typeof content.fetch === "function";
+  // Detected from the extension's own address, not from content.fetch: some
+  // Firefox builds lack content.fetch, and then files were read in the
+  // content script, where Firefox refuses ("Permission denied to access ...").
+  const IS_FIREFOX = (() => { try { return /^moz-extension:/.test(chrome.runtime.getURL("")); } catch (e) { return false; } })() ||
+    (typeof content !== "undefined" && !!content && typeof content.fetch === "function");
+  // Any browser: if reading here is refused by a security wrapper, read in the background.
+  const orBackground = (here, kind) => async (b) => {
+    try { return await here(b, kind); } catch (e) {
+      if (/permission denied|xray|dead object/i.test((e && e.message) || "")) return backgroundRead(b, kind);
+      throw e;
+    }
+  };
   // pdf.js can't run inside a Firefox content script (its streams cross
   // Firefox's security wrappers and fail with "Permission denied"), so there
   // the background page reads the PDF. Firefox passes the bytes as-is.
@@ -45,11 +56,11 @@
     if (!res.bytes) return failed;
     try {
       if (kind === "pdf") {
-        const extract = opts.extractPdf || (IS_FIREFOX ? (b) => backgroundRead(b, "pdf") : (globalThis.HTPdf && HTPdf.extractPdf));
+        const extract = opts.extractPdf || (IS_FIREFOX ? (b) => backgroundRead(b, "pdf") : (globalThis.HTPdf && orBackground((b) => HTPdf.extractPdf(b), "pdf")));
         const ex = extract ? await extract(res.bytes) : null;
         return ex && ex.markdown ? "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + pictureNote(ex.thinPages) + "):\n\n" + ex.markdown : failed;
       }
-      const extract = opts.extractFile || (IS_FIREFOX ? backgroundRead : (globalThis.HTFiles && HTFiles.extractFile));
+      const extract = opts.extractFile || (IS_FIREFOX ? backgroundRead : (globalThis.HTFiles && orBackground((b, k) => HTFiles.extractFile(b, k), kind)));
       const ex = extract ? await extract(res.bytes, kind) : null;
       return ex && ex.markdown ? ex.markdown : failed;
     } catch (e) {
@@ -238,33 +249,9 @@
     return courseIdFrom(location.href) || HTUBridge.courseIdFromDoc(document, cfg) || "";
   }
 
-  // A small card on the course page: percent, bar and time left.
-  let barBox = null;
-  function showBar(percent, title, detail) {
-    if (!document.body) return;
-    if (!barBox || !barBox.isConnected) {
-      barBox = document.createElement("div");
-      barBox.id = "htu-bridge-progress";
-      barBox.setAttribute("role", "status");
-      barBox.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99999;width:280px;padding:14px 16px;border-radius:14px;background:#fff;color:#240f11;box-shadow:0 12px 32px rgba(36,15,17,.22);font:13px/1.45 system-ui,sans-serif;direction:ltr;text-align:left";
-      barBox.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px"><b></b><b></b></div>' +
-        '<div style="height:8px;margin:8px 0 6px;border-radius:5px;background:#e2e8f0;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#d22334,#b92e52);transition:width .6s ease"></i></div>' +
-        "<span></span>";
-      document.body.appendChild(barBox);
-    }
-    const heads = barBox.querySelectorAll("b");
-    heads[0].textContent = title;
-    heads[1].textContent = percent + "%";
-    barBox.querySelector("i").style.width = percent + "%";
-    barBox.querySelector("span").textContent = detail;
-  }
-  function endBar(percent, title, detail) {
-    if (!barBox) return;
-    showBar(percent, title, detail);
-    const box = barBox;
-    barBox = null;
-    setTimeout(() => box.remove(), 8000);
-  }
+  // The progress card is shared with Teams (lib/pagebar.js).
+  const showBar = (percent, title, detail) => HTPageBar.show(percent, title, detail);
+  const endBar = (percent, title, detail) => HTPageBar.end(percent, title, detail);
 
   async function startCrawl(msg) {
     if (crawling) throw new Error("A crawl is already running");
@@ -349,26 +336,10 @@
   }
 
   // Marked "running" but silent for minutes: the tab was closed or reloaded.
-  const STALE_MS = 3 * 60 * 1000;
-  function isStale(status, now) {
-    const last = Date.parse((status && status.updatedAt) || "") || 0;
-    return !!status && status.status === "running" && !!last && now - last > STALE_MS;
-  }
-
-  // Never auto-resume a crawl the student cancelled, and do not re-crawl a
-  // course that was captured recently, unless HTU Bridge was updated since
-  // (an update may read pages the old version could not, e.g. Firefox PDFs).
-  function shouldAutoStart(status, auto, now, version) {
-    if (!auto || !auto.crawl_on_course_open) return false;
-    if (!status) return true;
-    if (isStale(status, now)) return true;
-    if (status.status !== "done") return false;
-    if (version && status.extVersion !== version) return true;
-    const hours = Number(auto.skip_if_fresh_hours || 0);
-    if (!(hours > 0)) return true;
-    const last = Date.parse(status.updatedAt || "") || 0;
-    return !last || now - last > hours * 3600 * 1000;
-  }
+  // The rule itself lives in lib/auto-rule.js (shared with the Teams capture).
+  const isStale = (status, now) => HTAutoRule.isStale(status, now);
+  const shouldAutoStart = (status, auto, now, version) =>
+    HTAutoRule.shouldAutoStart(status, !!(auto && auto.crawl_on_course_open), auto && auto.skip_if_fresh_hours, now, version);
 
   async function autoStart() {
     const cfg = await HTUBridge.loadConfig();

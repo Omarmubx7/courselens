@@ -61,10 +61,11 @@ function harness(opts) {
       },
     },
   };
+  if (o.extra) Object.assign(chrome, o.extra);
   const sandbox = {
-    chrome, Promise, Date, console, String, Object, Array, JSON, Math,
+    chrome, Promise, Date, console, String, Object, Array, JSON, Math, URL, setTimeout, clearTimeout, btoa,
     HT_AUTO_UPDATE_DISABLED: true,
-    fetch: async () => ({ ok: false, status: 503, json: async () => ({}) }),
+    fetch: o.fetch || (async () => ({ ok: false, status: 503, json: async () => ({}) })),
   };
   const context = vm.createContext(sandbox);
   // sw.js pulls in the bundle helpers the same way Chrome does.
@@ -209,6 +210,114 @@ test("finished crawl asks the local host for transcripts and bundles the text", 
   assert.match(md, /Today we cover switches and addressing\./);
 });
 
+test("an mp4 uploaded to eLearning is downloaded by the background and streamed to the helper", async () => {
+  const MP4 = "https://elearning.htu.edu.jo/pluginfile.php/260451/mod_label/intro/Onion%20Model.mp4";
+  const bytes = new Uint8Array(700 * 1024).map((_, i) => i % 251);
+  const fetched = [];
+  const got = [];
+  let uploaded = false;
+  const h = harness({
+    fetch: async (url, init) => {
+      if (!/^https:/.test(url)) return { ok: false, status: 404, text: async () => "", json: async () => ({}) };
+      fetched.push({ url, init });
+      let sent = false;
+      return {
+        ok: true, status: 200,
+        headers: { get: (k) => (k === "content-type" ? "video/mp4" : String(bytes.length)) },
+        body: { getReader: () => ({ read: async () => (sent ? { done: true } : (sent = true, { done: false, value: bytes })), cancel: () => {} }) },
+      };
+    },
+    onNative: (msg, reply) => {
+      if (msg.cmd === "transcript") {
+        assert.equal(msg.video.file, true);
+        if (!uploaded) return reply({ id: msg.id, ok: false, error: "need_upload" });
+        return reply({ id: msg.id, ok: true, text: "The research onion has six layers.", source: "whisper:small" });
+      }
+      if (msg.cmd === "file_chunk") got.push(Buffer.from(msg.data, "base64"));
+      if (msg.cmd === "file_end") uploaded = true;
+      reply({ id: msg.id, ok: true });
+    },
+  });
+  const p = page("https://elearning.htu.edu.jo/course/view.php?id=7533", "Computing Research Project", "course_home");
+  p.videos = [{ tag: "source", url: MP4 }];
+  await h.send({ action: "crawlReset", courseId: "75" });
+  await h.send({ action: "crawlPage", courseId: "75", page: p });
+  await h.send({ action: "crawlDone", courseId: "75" });
+
+  await until(() => h.store["bundle:75"] && h.store["bundle:75"].transcripts === 1);
+  assert.equal(fetched[0].url, MP4);
+  assert.equal(fetched[0].init.credentials, "include");
+  assert.equal(got.length, 2); // 700 KB in 512 KB pieces
+  assert.deepEqual(new Uint8Array(Buffer.concat(got)), bytes);
+  assert.match(h.store["bundle:75"].markdown, /The research onion has six layers\./);
+});
+
+const POLICY_PNG = "https://elearning.htu.edu.jo/pluginfile.php/77/mod_label/intro/AI%20Policy.png";
+const pictureHome = () => {
+  const p = page("https://elearning.htu.edu.jo/course/view.php?id=76", "App Dev", "course_home");
+  p.markdown = "- [AI Policy](" + POLICY_PNG + ") _(image: not readable here; ask the student what it says)_";
+  return p;
+};
+const pngFetch = (fetched) => async (url, init) => {
+  if (!/^https:/.test(url)) return { ok: false, status: 404, text: async () => "", json: async () => ({}) };
+  fetched.push(url);
+  let sent = false;
+  return {
+    ok: true, status: 200,
+    headers: { get: (k) => (k === "content-type" ? "image/png" : "4") },
+    body: { getReader: () => ({ read: async () => (sent ? { done: true } : (sent = true, { done: false, value: new Uint8Array([137, 80, 78, 71]) })), cancel: () => {} }) },
+  };
+};
+
+test("pictures are downloaded, read by the helper's OCR and added to the course file", async () => {
+  const fetched = [];
+  let uploaded = false;
+  const h = harness({
+    fetch: pngFetch(fetched),
+    onNative: (msg, reply) => {
+      if (msg.cmd === "ocr") {
+        assert.equal(msg.file.kind, "image");
+        if (!uploaded) return reply({ id: msg.id, ok: false, error: "need_upload" });
+        return reply({ id: msg.id, ok: true, text: "Declare every AI tool.", source: "ocr:easyocr" });
+      }
+      if (msg.cmd === "file_end") uploaded = true;
+      reply({ id: msg.id, ok: true });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "76" });
+  await h.send({ action: "crawlPage", courseId: "76", page: pictureHome() });
+  await h.send({ action: "crawlDone", courseId: "76" });
+  await until(() => h.store["bundle:76"] && /Declare every AI tool/.test(h.store["bundle:76"].markdown));
+  assert.deepEqual(fetched, [POLICY_PNG]);
+  assert.match(h.store["bundle:76"].markdown, /#### Text read from pictures/);
+});
+
+test("a helper without the picture reader: pictures skipped once, videos still transcribed", async () => {
+  const asked = [];
+  const h = harness({
+    fetch: pngFetch([]),
+    onNative: (msg, reply) => {
+      asked.push(msg.cmd);
+      if (msg.cmd === "ocr") return reply({ id: msg.id, ok: false, error: "unknown command ocr" });
+      if (msg.cmd === "transcript") return reply({ id: msg.id, ok: true, text: "Lecture words.", source: "vimeo-captions" });
+      reply({ id: msg.id, ok: true });
+    },
+  });
+  const p = pictureHome();
+  p.markdown += "\n- [Other](" + POLICY_PNG.replace("AI%20Policy", "Other") + ")";
+  const v = videoPage();
+  await h.send({ action: "crawlReset", courseId: "77" });
+  await h.send({ action: "crawlPage", courseId: "77", page: p });
+  await h.send({ action: "crawlPage", courseId: "77", page: v });
+  await h.send({ action: "crawlDone", courseId: "77" });
+  await until(() => h.store["tx:1098115072"] && h.store["crawl:77"] && h.store["crawl:77"].status === "done" && h.store["crawl:77"].transcribeNote);
+  const crawl = await h.send({ action: "crawlGet", courseId: "77" });
+  assert.equal(asked.filter((c) => c === "ocr").length, 1); // asked once, then stopped
+  assert.equal(crawl.ocrOff, true);
+  assert.match(crawl.transcribeNote, /run the helper setup again/);
+  assert.equal(crawl.transcribeError, undefined);
+});
+
 test("cached transcripts skip the native host entirely", async () => {
   const h = harness();
   h.store["tx:1098115072"] = { id: "1098115072", text: "Cached lecture text.", source: "vimeo-captions" };
@@ -347,4 +456,149 @@ test("two courses finishing crawl while one transcribes — both get transcribed
   }, 2000);
   assert.match(h.store["bundle:A"].markdown, /Transcript A/);
   assert.match(h.store["bundle:B"].markdown, /Transcript B/);
+});
+
+// --- Microsoft Teams: the reader runs only on sites the student allowed ------
+function teamsHarness(granted) {
+  const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "extension", "config.json"), "utf8"));
+  const registered = new Map();
+  const calls = [];
+  const h = harness({
+    fetch: async (url) => { calls.push(["fetch", url]); return { ok: true, json: async () => CFG }; },
+    extra: {
+      permissions: {
+        contains: async ({ origins }) => origins.every((x) => granted.includes(x)),
+        onAdded: { addListener: () => {} },
+        onRemoved: { addListener: () => {} },
+      },
+      scripting: {
+        getRegisteredContentScripts: async () => Array.from(registered.values()),
+        registerContentScripts: async (list) => list.forEach((s) => registered.set(s.id, s)),
+        unregisterContentScripts: async ({ ids }) => ids.forEach((id) => registered.delete(id)),
+      },
+    },
+  });
+  return Object.assign(h, { registered, calls, CFG });
+}
+
+test("Teams: no reader is registered until the student allows Teams", async () => {
+  const h = teamsHarness([]);
+  const r = await h.send({ action: "teamsSync" });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { "htu-teams": false, "htu-teams-files": false, "htu-teams-video": false });
+  assert.equal(h.registered.size, 0);
+});
+
+test("Teams: allowed sites get the reader; the SharePoint one runs in frames (Shared tab)", async () => {
+  const h = teamsHarness(["https://teams.microsoft.com/*", "https://teams.cloud.microsoft/*", "https://hatuniversity.sharepoint.com/*", "https://hatuniversity-my.sharepoint.com/*"]);
+  await h.send({ action: "teamsSync" });
+  const main = h.registered.get("htu-teams");
+  const files = h.registered.get("htu-teams-files");
+  assert.deepEqual(JSON.parse(JSON.stringify(files.js)), ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/filetext.js", "lib/progress.js", "lib/html2md.js", "lib/auto-rule.js", "content/teams.js"]);
+  assert.deepEqual(main.matches, h.CFG.teams.hosts);
+  assert.deepEqual(JSON.parse(JSON.stringify(main.js)), ["lib/progress.js", "lib/pagebar.js", "lib/html2md.js", "lib/auto-rule.js", "content/teams.js"]);
+  assert.equal(main.allFrames, false);
+  assert.deepEqual(files.matches, h.CFG.teams.file_hosts);
+  assert.equal(files.allFrames, true);
+  // A second sync changes nothing.
+  await h.send({ action: "teamsSync" });
+  assert.equal(h.registered.size, 3);
+  // The recording page reader is separate and only knows the recording site.
+  const video = h.registered.get("htu-teams-video");
+  assert.deepEqual(JSON.parse(JSON.stringify(video.js)), ["content/stream.js"]);
+  assert.deepEqual(video.matches, h.CFG.teams.video_hosts);
+  assert.equal(video.allFrames, false);
+});
+
+test("Teams: taking access away removes the reader", async () => {
+  const granted = ["https://teams.microsoft.com/*", "https://teams.cloud.microsoft/*", "https://hatuniversity.sharepoint.com/*", "https://hatuniversity-my.sharepoint.com/*"];
+  const h = teamsHarness(granted);
+  await h.send({ action: "teamsSync" });
+  granted.length = 0;
+  await h.send({ action: "teamsSync" });
+  assert.equal(h.registered.size, 0);
+});
+
+test("Teams content script gets its selectors from the service worker", async () => {
+  const h = teamsHarness([]);
+  const cfg = await h.send({ action: "configGet" });
+  assert.equal(cfg.teams.post, "[data-tid=channel-pane-message]");
+});
+
+// --- Meeting recordings: open, ask once, close ---------------------------------
+function videoHarness(over) {
+  const o = Object.assign({ finalUrl: null, replies: [{ ok: true, lines: ["[0:09] hello"], note: "" }], tabUrl: "https://hatuniversity-my.sharepoint.com/personal/x/_layouts/15/stream.aspx" }, over || {});
+  const created = [], removed = [], sent = [];
+  const listeners = [];
+  const tabs = {
+    create: async (d) => { created.push(d); return { id: 7, status: "complete" }; },
+    get: async () => ({ id: 7, status: "complete", url: o.finalUrl || o.tabUrl }),
+    remove: async (id) => { removed.push(id); },
+    sendMessage: async (id, msg) => { sent.push(msg); const r = o.replies.shift(); if (r instanceof Error) throw r; return r; },
+    onUpdated: { addListener: (fn) => listeners.push(fn), removeListener: () => {} },
+  };
+  return { created, removed, sent, tabs };
+}
+async function withTabs(v, run) {
+  // teamsHarness builds its own chrome; give it tabs through the same object the worker sees.
+  const h = harnessWithTabs(v.tabs);
+  return run(h);
+}
+function harnessWithTabs(tabs) {
+  const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "extension", "config.json"), "utf8"));
+  const h = harness({ fetch: async () => ({ ok: true, json: async () => CFG }), extra: { tabs } });
+  return Object.assign(h, { CFG });
+}
+const REC = "https://hatuniversity-my.sharepoint.com/:v:/g/personal/x_htu_edu_jo/abc?e=1";
+
+test("recording: the page is opened in the background, asked once, and closed", async () => {
+  const v = videoHarness();
+  await withTabs(v, async (h) => {
+    const r = await h.send({ action: "teamsVideo", url: REC });
+    assert.equal(r.ok, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(r.lines)), ["[0:09] hello"]);
+    assert.equal(v.created.length, 1);
+    assert.equal(v.created[0].active, false, "quiet, not in front");
+    assert.deepEqual(v.removed, [7], "the tab is closed again");
+    assert.equal(v.sent[0].action, "streamTranscript");
+  });
+});
+
+test("recording: only the allowed recording site is ever opened", async () => {
+  const v = videoHarness();
+  await withTabs(v, async (h) => {
+    for (const bad of ["https://evil.example/x", "http://hatuniversity-my.sharepoint.com/x", "not a url", "https://hatuniversity-my.sharepoint.com.evil.example/x"]) {
+      const r = await h.send({ action: "teamsVideo", url: bad });
+      assert.equal(r.ok, false, bad);
+    }
+    assert.equal(v.created.length, 0, "no tab was opened for any of them");
+  });
+});
+
+test("recording: a sign-in page is reported, and the tab is still closed", async () => {
+  const v = videoHarness({ finalUrl: "https://login.microsoftonline.com/common/oauth2/authorize" });
+  await withTabs(v, async (h) => {
+    const r = await h.send({ action: "teamsVideo", url: REC });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /sign in/i);
+    assert.deepEqual(v.removed, [7]);
+  });
+});
+
+test("recording: a page script that is not ready yet is asked again", async () => {
+  const v = videoHarness({ replies: [new Error("Receiving end does not exist"), { ok: true, lines: ["[0:01] hi"], note: "" }] });
+  await withTabs(v, async (h) => {
+    const r = await h.send({ action: "teamsVideo", url: REC });
+    assert.equal(r.ok, true);
+    assert.equal(v.sent.length, 2);
+  });
+});
+
+test("recording: nothing drawn in the background tab is tried once more in front", async () => {
+  const v = videoHarness({ replies: [{ ok: true, lines: [], note: "No transcript found on this recording (x)." }, { ok: true, lines: ["[0:09] now"], note: "" }] });
+  await withTabs(v, async (h) => {
+    const r = await h.send({ action: "teamsVideo", url: REC });
+    assert.deepEqual(JSON.parse(JSON.stringify(r.lines)), ["[0:09] now"]);
+    assert.deepEqual(v.created.map((c) => c.active), [false, true]);
+    assert.deepEqual(v.removed, [7, 7]);
+  });
 });

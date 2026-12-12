@@ -84,6 +84,8 @@ test("Setup: one question per screen, each answer saves and moves on", async () 
   await p.answer("Cyber Security");
   assert.equal(p.title(), "Which AI do you use?");
   await p.pick("claude");
+  await p.pick("gemini");
+  await p.press("next");
   assert.equal(p.title(), "Which language should it answer in?");
   await p.pick("Arabic");
   assert.equal(p.title(), "Install the video reader");
@@ -91,9 +93,9 @@ test("Setup: one question per screen, each answer saves and moves on", async () 
   assert.equal(p.local.onboarded, undefined);
   await p.press("next"); // later
   assert.equal(p.title(), "You're ready, Lina!");
-  assert.match(p.$("screen").textContent, /paste it into Claude/);
+  assert.match(p.$("screen").textContent, /paste it into Claude, Gemini/);
   assert.equal(p.local.onboarded, true);
-  assert.deepEqual(p.profile(), { language: "Arabic", name: "Lina", major: "Cyber Security", ai: "claude" });
+  assert.deepEqual(p.profile(), { language: "Arabic", name: "Lina", major: "Cyber Security", ais: ["claude", "gemini"], ai: "claude" });
   await p.press("openElearning");
   assert.deepEqual(p.opened, ["https://elearning.htu.edu.jo/my/"]);
 });
@@ -201,8 +203,9 @@ test("Settings: a returning student sees the list; changing one line comes strai
   await p.press("edit-ai");
   assert.equal(p.title(), "Which AI do you use?");
   await p.pick("gemini");
+  await p.press("next"); // Save
   assert.equal(p.title(), "Hi, Omar");
-  assert.match(p.$("screen").textContent, /Gemini/);
+  assert.match(p.$("screen").textContent, /Claude, Gemini/);
   assert.deepEqual(p.profile().courseNames, { bps: "Business Process Support" }); // never lost
 });
 

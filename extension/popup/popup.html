@@ -3,132 +3,164 @@
 <head>
 <meta charset="utf-8">
 <style>
-:root{color-scheme:light;--blue:#b92433;--blue-dark:#991d29;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--surface:#fcf8f8}
+:root{color-scheme:light;--ink:#172033;--muted:#64748b;--i-book:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zm0 0v13"/></svg>');--i-student:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5zM6 11.500V16c3 2.500 9 2.500 12 0v-4.500M22 9v6"/></svg>');--i-teams:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="12" height="12" rx="2"/><path d="M5.500 11h5M8 11v5M16 10h5v5a3 3 0 0 1-5 2"/><circle cx="17.500" cy="5.500" r="2"/></svg>');--i-copy:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>');--i-down:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>');--i-video:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>');--i-cal:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg>');--i-again:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>');--i-page:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg>')}
 *{box-sizing:border-box}
-body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;width:340px;padding:14px;margin:0;color:var(--ink);background:#f8f2f2}
-.brand{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
-.logo{display:block;width:40px;height:40px;border-radius:11px;box-shadow:0 4px 12px rgba(213,56,85,.3)}
-h1{font-size:18px;line-height:1.2;margin:0}
-.brand p{font-size:11px;color:var(--muted);margin:3px 0 0}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(36,15,17,.04)}
-h2{font-size:11px;line-height:1.2;text-transform:uppercase;letter-spacing:.07em;color:#475569;margin:0 0 10px}
-button{width:100%;min-height:38px;padding:9px 12px;margin:4px 0;border:1px solid transparent;border-radius:9px;background:var(--blue);color:#fff;font:600 13px system-ui;cursor:pointer;transition:background .15s,border-color .15s,opacity .15s}
-button.alt{background:var(--surface);border-color:#cbd5e1;color:#1e293b}
-button:hover:not(:disabled){background:var(--blue-dark)}
-button.alt:hover:not(:disabled){background:#f5e9ea;border-color:#94a3b8}
-button:disabled{opacity:.48;cursor:not-allowed}
-button.busy{box-shadow:0 0 0 2px rgba(185,36,51,.22)}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.check{display:flex;align-items:center;gap:7px;padding:8px 9px;margin:0 0 8px;border-radius:8px;background:var(--surface);font-size:12px;color:#334155;cursor:pointer}
-.check input{margin:0;accent-color:var(--blue)}
-#crawlbar{font-size:12px;color:#334155;line-height:1.45;margin:0 0 8px;padding:9px;border:1px solid #e2e8f0;border-radius:8px;background:var(--surface);min-height:38px;overflow-wrap:anywhere}
-#progress{display:none;margin:8px 0 10px;font-size:11px}
-#progline{display:flex;gap:7px;align-items:baseline;margin-bottom:5px}
-#pct{font-weight:750;color:var(--blue);flex:none;font-variant-numeric:tabular-nums}
+/* One colour per site; the glass look stays the same. */
+body{--a:#c01f33;--a2:#d53855;--tint:#fbd9e0;--site:var(--i-book);width:340px;padding:14px;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+  background:radial-gradient(circle at 12% 8%,var(--tint) 0,transparent 45%),radial-gradient(circle at 95% 40%,var(--tint) 0,transparent 40%),radial-gradient(circle at 30% 100%,var(--tint) 0,transparent 50%),#fffafa}
+body.portal{--a:#17609c;--a2:#2b7fc0;--tint:#cfe4f6;--site:var(--i-student)}
+body.other #where::before,body.other #heroTitle{display:none}
+body.teams{--a:#5546b5;--a2:#7163d4;--tint:#ddd8fa;--site:var(--i-teams)}
+.glass,.group{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 6px 22px rgba(60,30,40,.09),inset 0 1px 0 #fff}
+.brand{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.logo{width:34px;height:34px;border-radius:10px}
+h1{font-size:16px;line-height:1.15;margin:0}
+.brand p{font-size:11px;color:var(--muted);margin:0}
+#ver{margin-left:auto;font-size:11px;color:var(--muted);background:rgba(255,255,255,.7);border-radius:99px;padding:2px 8px;font-variant-numeric:tabular-nums}
+#ver:empty{display:none}
+#where{display:flex;align-items:center;gap:9px;padding:9px 11px;margin-bottom:10px;font-size:13px}
+#where::before{content:"";width:20px;height:20px;flex:none;background:var(--a);-webkit-mask:var(--site) center/contain no-repeat;mask:var(--site) center/contain no-repeat}
+#whereTitle{flex:none}
+#whereDetail{color:var(--muted);margin-left:auto;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{width:100%;min-height:38px;padding:9px 12px;font:600 13px system-ui,sans-serif;color:var(--ink);cursor:pointer;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9);border-radius:10px;box-shadow:0 4px 14px rgba(60,30,40,.09)}
+button:hover:not(:disabled){background:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.busy{box-shadow:0 0 0 2px color-mix(in srgb,var(--a) 30%,transparent)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+button.big{display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;background:linear-gradient(135deg,var(--a),var(--a2));border-color:rgba(255,255,255,.4);border-radius:12px;box-shadow:0 8px 20px color-mix(in srgb,var(--a) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+button.big:hover:not(:disabled){background:var(--a)}
+#go{min-height:52px;font-size:15px;font-weight:700}
+#save{margin-top:8px}
+#go[data-act=course]::before,#go[data-act=page]::before,#go[data-act=sis]::before,#go[data-act=teams]::before,#go[data-act=open]::before,#save::before,button.row::before{content:"";width:17px;height:17px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#go{--i:var(--i-copy)}
+#go[data-act=open]{--i:var(--i-book)}
+#save{--i:var(--i-down);display:flex;align-items:center;justify-content:center;gap:8px}
+.hero{text-align:center}
+#heroTitle{font-size:14px;font-weight:700;margin-bottom:8px}
+#heroSub{font-size:12px;color:var(--muted);margin:8px 4px 0;overflow-wrap:anywhere}
+#heroBar{height:9px;background:rgba(255,255,255,.8);border-radius:6px;overflow:hidden;margin-bottom:10px;display:none}
+#heroFill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--a2));transition:width .6s ease}
+#heroHint,#newhere{display:none;margin-top:8px;font-size:12px;color:var(--a);text-decoration:none}
+#newhere{font-weight:600}
+#doors button{display:flex;align-items:center;gap:10px;margin-top:8px;text-align:left}
+#doors button::before{content:"";width:22px;height:22px;background:var(--c);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+/* The message after an action, with a close button. */
+#msg{display:none;position:relative;margin-top:10px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--a) 9%,#fff);border:1px solid color-mix(in srgb,var(--a) 22%,#fff)}
+#msg:has(#s:not(:empty)){display:block}
+#s{font-size:12px;padding-right:22px;overflow-wrap:anywhere}
+#msgclose{position:absolute;top:4px;right:4px;width:24px;min-height:24px;padding:0;border:0;background:none;box-shadow:none;font-size:16px;color:var(--muted)}
+#next button{margin-top:8px}
+h2,summary{font-size:12px;font-weight:700;color:#334155;margin:14px 2px 6px}
+summary{cursor:pointer}
+.group{overflow:hidden}
+button.row{display:grid;grid-template-columns:17px 1fr;column-gap:10px;align-items:center;text-align:left;border:0;border-radius:0;box-shadow:none;background:transparent;border-top:1px solid rgba(120,90,100,.1)}
+button.row::before{grid-row:span 2;color:var(--a);background:var(--a)}
+button.row::after{content:attr(data-desc);grid-column:2;font-weight:400;font-size:11px;color:var(--muted)}
+button.row:first-child{border-top:0}
+#crawlbar,#teamsbar,#teamsinfo{font-size:12px;color:var(--muted);padding:9px 11px;overflow-wrap:anywhere;border-bottom:1px solid rgba(120,90,100,.1)}
+#crawlbar:empty{display:none}
+#progress{display:none;padding:8px 11px;font-size:11px}
+#progline{display:flex;gap:6px;margin-bottom:4px}
+#pct{font-weight:700;color:var(--a);flex:none}
 #progtxt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#progressbar{width:100%;height:9px;background:#e2e8f0;border-radius:6px;overflow:hidden}
-#progfill{display:block;height:100%;background:var(--blue);width:0%;transition:width .25s ease}
-#videopick{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0 4px;font-size:12px;background:var(--surface)}
-#setup{font-size:12px;min-height:34px;padding:7px;background:transparent;color:var(--blue);border:1px solid #f7cbd0}
-#setup.attn{border-color:#b91c1c !important;color:#b91c1c !important;font-weight:700}
-#s{font-size:12px;line-height:1.45;color:#334155;margin:2px 2px 10px;padding:9px 10px;border-left:3px solid var(--blue);border-radius:5px;background:#fdeaec;overflow-wrap:anywhere}
-#s:empty{display:none}
-.footer{display:flex;justify-content:space-between;align-items:center;padding:0 3px;font-size:11px;color:var(--muted)}
-.footer a{color:var(--blue);font-size:12px;text-decoration:none}
-.footer a:hover{text-decoration:underline}
-.hero{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;box-shadow:0 2px 6px rgba(36,15,17,.06);text-align:center}
-#heroTitle{font-size:17px;font-weight:750;margin:0 0 4px}
-#heroSub{font-size:12px;color:var(--muted);margin:0 0 12px;min-height:16px;overflow-wrap:anywhere}
-#heroBar{height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:0 0 12px;display:none}
-#heroFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#d22334,#b92e52,#d22334);background-size:200% 100%;animation:flow 1.6s linear infinite;transition:width .6s ease}
-@keyframes flow{to{background-position:-200% 0}}
-button.big{min-height:54px;font-size:16px;border-radius:12px;box-shadow:0 3px 10px rgba(185,36,51,.25)}
-#save{min-height:34px;font-size:12px}
-#heroHint{display:none;margin-top:8px;font-size:12px;color:#b91c1c;text-decoration:none}
-#heroHint:hover{text-decoration:underline}
-#newhere{display:none;margin-top:10px;font-size:13px;font-weight:600;color:var(--blue);text-decoration:none}
-#newhere:hover{text-decoration:underline}
-#next{margin:-4px 0 10px}
-#next button{min-height:44px;font-size:14px}
-details#more{margin-bottom:10px}
-details#more>summary{cursor:pointer;font-size:12px;color:var(--muted);padding:4px 3px 8px;list-style:none}
-details#more>summary::before{content:"▸ "}
-details#more[open]>summary::before{content:"▾ "}
-/* Glass: soft colour behind, frosted translucent surfaces and buttons on top. */
-body{background:radial-gradient(circle at 12% 8%,#facbd0 0,transparent 42%),radial-gradient(circle at 92% 30%,#fbd9e0 0,transparent 40%),radial-gradient(circle at 30% 100%,#f8bfc0 0,transparent 45%),#feeff1}
-.hero,.card{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:0 8px 28px rgba(117,34,43,.10),inset 0 1px 0 rgba(255,255,255,.9)}
-button{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(210,35,52,.92),rgba(213,56,85,.88));border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(210,35,52,.28),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .12s,box-shadow .15s,filter .15s}
-button::before{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));pointer-events:none}
-button:hover:not(:disabled){background:linear-gradient(135deg,rgba(183,38,54,.95),rgba(174,58,80,.92));box-shadow:0 8px 22px rgba(210,35,52,.36),inset 0 1px 0 rgba(255,255,255,.5)}
-button:active:not(:disabled){transform:translateY(1px) scale(.99)}
-button.alt,#setup{background:rgba(255,255,255,.5);color:#1e293b;border:1px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(117,34,43,.10),inset 0 1px 0 rgba(255,255,255,.95)}
-button.alt:hover:not(:disabled),#setup:hover:not(:disabled){background:rgba(255,255,255,.72);border-color:rgba(255,255,255,1)}
-#setup{color:var(--blue)}
-button.big{box-shadow:0 10px 26px rgba(210,35,52,.35),inset 0 1px 0 rgba(255,255,255,.5)}
-.check,#crawlbar,#videopick{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.8)}
-#s{background:rgba(253,234,236,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-@media(prefers-reduced-transparency:reduce){.hero,.card{background:#fff}button.alt,#setup{background:#fcf8f8;border-color:#cbd5e1}}
-@media(prefers-reduced-motion:reduce){button,#progfill,#heroFill{transition:none;animation:none}button:active:not(:disabled){transform:none}}
+#progressbar{height:6px;background:#fff;border-radius:6px;overflow:hidden}
+#progfill{display:block;height:100%;width:0;background:var(--a);transition:width .25s ease}
+#txbox{border-top:1px solid rgba(120,90,100,.1)}
+#txbox summary{margin:0;padding:10px 11px}
+#txbox:has(#tx[style*="display: none"]){display:none}
+#videopick{max-height:130px;overflow:auto;padding:8px 11px;font-size:12px;border-top:1px solid rgba(120,90,100,.1)}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;margin:12px 2px 0;cursor:pointer}
+.check input{margin:0;accent-color:var(--a)}
+#setup{width:auto;min-height:0;padding:0;margin:8px 2px 0;border:0;background:none;box-shadow:none;color:var(--a);font-weight:500;font-size:12px}
+#setup.attn{font-weight:700;text-decoration:underline}
+body:not(.elearning) #setup,body.other .check{display:none}
+.footer{display:flex;justify-content:space-between;margin-top:12px;padding:0 2px;font-size:12px}
+.footer a{color:var(--muted);text-decoration:none}
+.footer a:hover{color:var(--a);text-decoration:underline}
+@media(prefers-reduced-motion:reduce){#progfill,#heroFill{transition:none}}
 </style>
 </head>
-<body>
+<body class="other">
 <header class="brand">
   <img class="logo" src="../icons/icon128.png" alt="" aria-hidden="true">
-  <div><h1>HTU Bridge</h1><p>Your course content, ready for your AI</p></div>
+  <div><h1>HTU Bridge</h1><p>Your courses, ready for your AI</p></div>
+  <span id="ver" title="Version"></span>
 </header>
+<div id="where" class="glass"><b id="whereTitle"></b><span id="whereDetail"></span></div>
 <main>
   <section class="hero" aria-live="polite">
     <div id="heroTitle"></div>
-    <div id="heroSub"></div>
     <div id="heroBar"><span id="heroFill"></span></div>
     <button id="go" class="big"></button>
-    <button id="save" class="alt" style="display:none">Save as file</button>
-    <button id="txgo" class="alt" style="display:none">Get video transcripts</button>
-    <button id="plan" class="alt" style="display:none">Copy semester plan for AI</button>
-    <a href="#" id="newhere">New here? Set up in 1 minute →</a>
-    <a href="#" id="heroHint">Lecture videos are not set up yet → Set up</a>
-  </section>
-  <div id="s" role="status" aria-live="polite"></div>
-  <div id="next" style="display:none"><button id="openai" class="big"></button></div>
-
-  <details id="more">
-  <summary>More options</summary>
-  <section class="card" aria-labelledby="page-title">
-    <h2 id="page-title">This page</h2>
-    <label class="check"><input type="checkbox" id="pack" checked> Include HTU/Pearson context</label>
-    <button id="copy">Copy page for AI</button>
-    <button id="dl" class="alt">Download page (.md)</button>
-    <button id="vid" class="alt">Export video links (.txt)</button>
-  </section>
-
-  <section class="card" id="coursecard" aria-labelledby="course-title">
-    <h2 id="course-title">Course capture</h2>
-    <div id="crawlbar" aria-live="polite"></div>
-    <div id="progress">
-      <div id="progline"><span id="pct">0%</span><span id="progtxt"></span></div>
-      <div id="progressbar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progfill"></span></div>
+    <button id="save" style="display:none">Save as a file instead</button>
+    <div id="doors" style="display:none">
+      <button id="openPortal" style="--i:var(--i-student);--c:#17609c">Open Portal</button>
+      <button id="openTeams" style="--i:var(--i-teams);--c:#5546b5">Open Teams</button>
     </div>
-    <button id="crawl">Crawl course</button>
-    <button id="bundle" class="alt">Download course bundle (.md)</button>
-    <div id="videopick" style="display:none"></div>
-    <button id="tx" class="alt" style="display:none">Download transcripts (.md)</button>
+    <div id="heroSub"></div>
+    <a href="#" id="newhere">New here? Set up in 1 minute</a>
+    <a href="#" id="heroHint">Lecture videos are not set up yet. Set up</a>
+  </section>
+  <div id="msg">
+    <div id="s" role="status" aria-live="polite"></div>
+    <div id="next" style="display:none"><button id="openai" class="big"></button></div>
+    <button id="msgclose" aria-label="Close message">×</button>
+  </div>
+
+  <section id="coursecard" aria-labelledby="course-title">
+    <h2 id="course-title">This course</h2>
+    <div class="group">
+      <div id="crawlbar" aria-live="polite"></div>
+      <div id="progress">
+        <div id="progline"><span id="pct">0%</span><span id="progtxt"></span></div>
+        <div id="progressbar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progfill"></span></div>
+      </div>
+      <button id="txgo" class="row" data-desc="Turn lecture videos into text" style="--i:var(--i-video);display:none">Get video transcripts</button>
+      <button id="crawl" class="row" style="--i:var(--i-again)" data-desc="Pick up new lectures and files">Read course</button>
+      <button id="bundle" hidden>Download course</button>
+      <details id="txbox">
+      <summary>Download video transcripts</summary>
+      <div id="videopick" style="display:none"></div>
+      <button id="tx" class="row" style="--i:var(--i-down);display:none" data-desc="Only the videos ticked above">Download transcripts</button>
+      </details>
+    </div>
   </section>
 
-  <section class="card" aria-labelledby="plan-title">
-    <h2 id="plan-title">Semester planner</h2>
-    <div id="planinfo" style="font-size:12px;color:#475569;margin:0 0 6px">All captured courses, every deadline in date order, and your saved SIS timetable.</div>
-    <button id="plandl" class="alt">Download semester plan (.md)</button>
-  </section>
-
-  <section class="card" aria-labelledby="tools-title">
-    <h2 id="tools-title">Transcript tools</h2>
-    <button id="setup">Install the video reader…</button>
-  </section>
+  <details id="pagecard">
+    <summary>Just this page</summary>
+    <div class="group">
+      <button id="copy" class="row" style="--i:var(--i-copy)" data-desc="Only what you are looking at">Copy this page</button>
+      <button id="dl" class="row" style="--i:var(--i-page)" data-desc="Save it as a file">Download this page</button>
+      <button id="vid" class="row" style="--i:var(--i-video)" data-desc="A list of this course's videos">Save video links</button>
+    </div>
   </details>
+
+  <section id="plancard" aria-labelledby="plan-title">
+    <h2 id="plan-title">All your courses</h2>
+    <div class="group">
+      <button id="plan" class="row" style="--i:var(--i-cal);display:none" data-desc="Every deadline, in date order">Copy semester plan</button>
+      <button id="plandl" class="row" style="--i:var(--i-down)" data-desc="Save it as a file">Download semester plan</button>
+    </div>
+  </section>
+
+  <section id="teamscard" aria-labelledby="teams-title">
+    <h2 id="teams-title">Microsoft Teams</h2>
+    <div class="group">
+      <div id="teamsinfo">Read your class teams too: channel posts and files. Read-only.</div>
+      <div id="teamsbar" aria-live="polite" style="display:none"></div>
+      <button id="teamsrun" class="row" style="--i:var(--i-again);display:none" data-desc="Read the channel's posts and files">Capture this team</button>
+      <button id="teamsstop" class="row" style="--i:var(--i-page);display:none" data-desc="Keeps what was read">Stop capture</button>
+      <button id="teamsallow" class="row" style="--i:var(--i-teams)" data-desc="Your browser will ask first">Use with Microsoft Teams</button>
+    </div>
+  </section>
+
+  <label class="check"><input type="checkbox" id="pack" checked> Add HTU and Pearson rules to what you copy</label>
+  <button id="setup">Install the video reader…</button>
 </main>
-<footer class="footer"><span>Local only · no account · no uploads</span><a href="#" id="help">How to use</a>&ensp;<a href="#" id="fb">Feedback</a>&ensp;<a href="#" id="opt">Settings</a></footer>
+<footer class="footer"><a href="#" id="help">How to use</a><a href="#" id="fb">Feedback</a><a href="#" id="rate">Rate HTU Bridge</a><a href="#" id="opt">Settings</a></footer>
 <script src="../lib/video-list.js"></script>
 <script src="../lib/transcripts.js"></script>
+<script src="../lib/ocr.js"></script>
 <script src="../lib/errors.js"></script>
 <script src="../lib/bundle.js"></script>
 <script src="../lib/planner.js"></script>

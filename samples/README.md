@@ -20,3 +20,8 @@ Not sampled: `assignment`, `quiz`, `video`, `resource`. SIS samples are read-onl
   Chrome's PDF viewer runs no content script, so PDFs are exported as links, not text.
 
 - `sis_course_live.html`: SIS course search (Classes.aspx) as the owner saw it on 2026-12-07, search for 40201360 (Application Development, 5 sections, Year 2025 · First). Converted from windows-1256 to UTF-8; student name and ID replaced; ASP.NET state values and HTU Bridge's own buttons removed.
+
+- `teams_files.html`: the Shared tab of the Business Process Support "General" channel (SharePoint document library, `filebrowser.html` frame) saved by the owner on 2026-12-11, cut down and scrubbed by `tools/recon/teams_samples.js` (names → "Person N", ids and tenant host removed).
+- `teams_channel.html`: the same channel's Posts tab, **rebuilt** from the recon notes because the raw save was overwritten (same `data-tid` / id structure, shortened text). Replace it by re-saving a channel and running `node tools/recon/teams_samples.js "<saved page>.html"`.
+
+- `teams_net_channel.html`: a real, scrubbed Posts tab (Networking, General) with five posts, a lab file attachment and a Stream meeting recording shared from a lecturer's OneDrive. Made with `tools/recon/teams_samples.js`, which strips hidden sign-in forms/tokens, share links and account names. Never commit a raw saved Teams page: it contains a live token.

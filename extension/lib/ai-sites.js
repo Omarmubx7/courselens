@@ -9,7 +9,12 @@
     { id: "deepseek", name: "DeepSeek", url: "https://chat.deepseek.com/" },
   ];
   const byId = (id) => SITES.find((s) => s.id === id) || null;
-  const api = { SITES, byId };
+  // Students can pick several. Older profiles hold one id in `ai`.
+  const chosen = (profile) => {
+    const p = profile || {};
+    return Array.isArray(p.ais) ? p.ais : p.ai ? [p.ai] : [];
+  };
+  const api = { SITES, byId, chosen };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.HTAiSites = api;
 })();

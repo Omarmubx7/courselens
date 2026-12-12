@@ -8,6 +8,7 @@ bytes only - everything else is redirected to stderr.
 Local only, free: reuses yt-dlp (captions / audio) and Whisper (speech to text).
 No cookies, no account, no network service beyond Vimeo itself.
 """
+import base64
 import json
 import os
 import re
@@ -155,6 +156,211 @@ def write_cache(video_id, record):
     os.replace(tmp, cache_path(video_id))
 
 
+# --- Files the extension streams in (video/audio uploaded to eLearning) -------
+# The extension downloads them with the student's own browser session and sends
+# the bytes here in base64 pieces; this host never sees a cookie or a URL.
+MAX_UPLOAD = 2 * 1024 * 1024 * 1024
+_uploads = {}  # file id -> {"dir", "path", "fh", "size", "done"}
+
+
+def _safe_id(value):
+    return re.sub(r"[^0-9a-z_]+", "_", str(value or "").lower())[:64]
+
+
+def _drop_upload(file_id):
+    up = _uploads.pop(file_id, None)
+    if not up:
+        return
+    try:
+        if up.get("fh"):
+            up["fh"].close()
+    except OSError:
+        pass
+    try:
+        up["dir"].cleanup()
+    except OSError:
+        pass
+
+
+def file_begin(msg):
+    f = msg.get("file") or {}
+    file_id = _safe_id(f.get("id"))
+    if not file_id:
+        return {"id": msg.get("id"), "ok": False, "error": "file id missing"}
+    _drop_upload(file_id)
+    ext = os.path.splitext(str(f.get("name") or ""))[1].lower()
+    if not re.fullmatch(r"\.[a-z0-9]{1,5}", ext):
+        ext = ".bin"
+    tmp = tempfile.TemporaryDirectory(prefix="htu-")
+    path = os.path.join(tmp.name, "upload" + ext)
+    _uploads[file_id] = {"dir": tmp, "path": path, "fh": open(path, "wb"), "size": 0, "done": False}
+    return {"id": msg.get("id"), "ok": True}
+
+
+def file_chunk(msg):
+    up = _uploads.get(_safe_id((msg.get("file") or {}).get("id")))
+    if not up or up["done"]:
+        return {"id": msg.get("id"), "ok": False, "error": "upload not started"}
+    data = base64.b64decode(msg.get("data") or "")
+    up["size"] += len(data)
+    if up["size"] > MAX_UPLOAD:
+        _drop_upload(_safe_id((msg.get("file") or {}).get("id")))
+        return {"id": msg.get("id"), "ok": False, "error": "file larger than 2 GB"}
+    up["fh"].write(data)
+    return {"id": msg.get("id"), "ok": True}
+
+
+def file_end(msg):
+    up = _uploads.get(_safe_id((msg.get("file") or {}).get("id")))
+    if not up:
+        return {"id": msg.get("id"), "ok": False, "error": "upload not started"}
+    up["fh"].close()
+    up["fh"] = None
+    up["done"] = True
+    return {"id": msg.get("id"), "ok": True, "size": up["size"]}
+
+
+def transcribe_upload(msg, video_id):
+    up = _uploads.get(_safe_id(video_id))
+    if not up or not up["done"]:
+        return {"id": msg.get("id"), "ok": False, "error": "need_upload"}
+    try:
+        send({"type": "stage", "id": msg.get("id"), "stage": "transcribe"})
+        # Whisper reads any video or audio container through ffmpeg.
+        result = get_model().transcribe(up["path"], fp16=False)
+        text = (result.get("text") or "").strip()
+    finally:
+        _drop_upload(_safe_id(video_id))
+    if not text:
+        return {"id": msg.get("id"), "ok": False, "error": "empty transcript (no speech found)"}
+    source = "whisper:" + MODEL
+    write_cache(video_id, {"text": text, "source": source, "model": MODEL, "video": video_id})
+    return {"id": msg.get("id"), "ok": True, "text": text, "source": source, "model": MODEL}
+
+
+# --- Pictures and scanned PDFs (OCR) ----------------------------------------
+# EasyOCR (Arabic + English models, run on this computer) and PyMuPDF (draws
+# PDF pages as pictures). Both are optional: without them the extension is
+# told, and the course file keeps saying the picture was not read.
+OCR_LANGS = ["ar", "en"]
+OCR_MAX_PAGES = 40
+_reader = None
+
+
+def ocr_ready():
+    try:
+        import easyocr  # noqa: F401
+        import fitz  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def get_reader():
+    global _reader
+    if _reader is None:
+        import easyocr
+
+        log("loading OCR models", OCR_LANGS)
+        _reader = easyocr.Reader(OCR_LANGS, gpu=False, verbose=False)
+    return _reader
+
+
+ARABIC_RE = re.compile(r"[؀-ۿ]")
+
+
+def _ocr_array(img):
+    # Word boxes -> lines (top to bottom) -> words in reading order (right to
+    # left when the line is Arabic). EasyOCR's own paragraph mode can shuffle words.
+    boxes = []
+    for box, text, conf in get_reader().readtext(img, detail=1, paragraph=False):
+        text = (text or "").strip()
+        if not text or conf < 0.2:
+            continue
+        ys = [pt[1] for pt in box]
+        xs = [pt[0] for pt in box]
+        boxes.append({"t": text, "top": min(ys), "bottom": max(ys), "x": min(xs)})
+    boxes.sort(key=lambda b: b["top"])
+    lines = []
+    for b in boxes:
+        last = lines[-1] if lines else None
+        mid = (b["top"] + b["bottom"]) / 2
+        if last and last["top"] <= mid <= last["bottom"]:
+            last["words"].append(b)
+            last["bottom"] = max(last["bottom"], b["bottom"])
+        else:
+            lines.append({"top": b["top"], "bottom": b["bottom"], "words": [b]})
+    out = []
+    for line in lines:
+        rtl = sum(bool(ARABIC_RE.search(w["t"])) for w in line["words"]) * 2 > len(line["words"])
+        words = sorted(line["words"], key=lambda w: w["x"], reverse=rtl)
+        out.append(" ".join(w["t"] for w in words))
+    return "\n".join(out)
+
+
+def ocr_image(path):
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(path) as im:
+        im.seek(0)  # first frame of a GIF
+        rgb = im.convert("RGB")
+        # Small pictures read badly; large ones are slow. Aim for ~2000 px wide.
+        w, h = rgb.size
+        scale = 2000 / max(w, 1)
+        if scale > 1.5 or scale < 0.5:
+            rgb = rgb.resize((max(1, int(w * scale)), max(1, int(h * scale))))
+        return _ocr_array(np.array(rgb))
+
+
+def ocr_pdf(path, pages):
+    import fitz
+    import numpy as np
+
+    out = []
+    with fitz.open(path) as doc:
+        wanted = [p for p in (pages or range(1, doc.page_count + 1)) if 1 <= p <= doc.page_count][:OCR_MAX_PAGES]
+        for n in wanted:
+            page = doc[n - 1]
+            # A page with real text (a PDF the browser failed to read) needs no OCR.
+            text = page.get_text().strip()
+            if len(text) < 80:
+                pix = page.get_pixmap(dpi=200)
+                img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
+                if pix.n == 4:
+                    img = img[:, :, :3]
+                text = _ocr_array(img)
+            if text:
+                out.append("Page " + str(n) + ":\n" + text)
+    return "\n\n".join(out)
+
+
+def ocr(msg):
+    f = msg.get("file") or {}
+    file_id = str(f.get("id") or "")
+    if not file_id:
+        return {"id": msg.get("id"), "ok": False, "error": "file id missing"}
+    cached = read_cache(file_id)
+    if cached and "text" in cached:
+        _drop_upload(_safe_id(file_id))
+        return {"id": msg.get("id"), "ok": True, "cached": True, "text": cached["text"], "source": cached.get("source", "ocr")}
+    if not ocr_ready():
+        return {"id": msg.get("id"), "ok": False, "error": "ocr_missing: the picture reader is not installed; run the helper setup again"}
+    up = _uploads.get(_safe_id(file_id))
+    if not up or not up["done"]:
+        return {"id": msg.get("id"), "ok": False, "error": "need_upload"}
+    try:
+        send({"type": "stage", "id": msg.get("id"), "stage": "ocr"})
+        pages = [int(p) for p in (f.get("pages") or []) if str(p).isdigit()]
+        text = ocr_pdf(up["path"], pages) if f.get("kind") == "pdf" else ocr_image(up["path"])
+    finally:
+        _drop_upload(_safe_id(file_id))
+    source = "ocr:easyocr"
+    # An empty result is cached too: a photo with no words should not be read again.
+    write_cache(file_id, {"text": text, "source": source})
+    return {"id": msg.get("id"), "ok": True, "text": text, "source": source}
+
+
 def transcribe(msg):
     video = msg.get("video") or {}
     video_id = str(video.get("id") or "")
@@ -163,9 +369,13 @@ def transcribe(msg):
 
     cached = read_cache(video_id)
     if cached and cached.get("text"):
+        _drop_upload(_safe_id(video_id))
         return {"id": msg.get("id"), "ok": True, "id_hint": video_id, "cached": True,
                 "text": cached["text"], "source": cached.get("source", "cache"),
                 "model": cached.get("model", "")}
+
+    if video.get("file"):
+        return transcribe_upload(msg, video_id)
 
     url = player_url(video)
     send({"type": "stage", "id": msg.get("id"), "stage": "captions"})
@@ -205,7 +415,7 @@ def ping(msg):
         whisper_ok = True
     except Exception:
         whisper_ok = False
-    return {"id": msg.get("id"), "ok": True, "ytdlp": ytdlp_ok, "whisper": whisper_ok, "model": MODEL}
+    return {"id": msg.get("id"), "ok": True, "ytdlp": ytdlp_ok, "whisper": whisper_ok, "model": MODEL, "ocr": ocr_ready()}
 
 
 def main():
@@ -223,6 +433,14 @@ def main():
                 send(ping(msg))
             elif cmd == "transcript":
                 send(transcribe(msg))
+            elif cmd == "ocr":
+                send(ocr(msg))
+            elif cmd == "file_begin":
+                send(file_begin(msg))
+            elif cmd == "file_chunk":
+                send(file_chunk(msg))
+            elif cmd == "file_end":
+                send(file_end(msg))
             elif cmd == "shutdown":
                 break
             else:

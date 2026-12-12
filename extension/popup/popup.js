@@ -5,15 +5,25 @@ const PASTE = navigator.platform && /Mac/i.test(navigator.platform) ? "⌘+V" : 
 function hideNext() { const n = document.getElementById("next"); if (n) n.style.display = "none"; }
 function copied(text) {
   $("s").textContent = text;
-  const site = window.HTAiSites && HTAiSites.byId(current.ai);
-  const btn = $("openai");
-  btn.textContent = site ? "Open " + site.name + " and paste (" + PASTE + ")" : current.ai === "other" ? "" : "Choose your AI chat (one time)";
-  $("next").style.display = btn.textContent ? "" : "none";
+  const sites = current.ais.map((id) => window.HTAiSites && HTAiSites.byId(id)).filter(Boolean);
+  const first = $("openai");
+  first.textContent = sites.length > 1 ? "Open " + sites[0].name : sites.length ? "Open " + sites[0].name + " and paste (" + PASTE + ")"
+    : current.ais.includes("other") ? "" : "Choose your AI chat (one time)";
+  first.onclick = () => openAi(sites[0]);
+  const rest = sites.slice(1).map((site) => Object.assign(document.createElement("button"), {
+    className: "big extra", textContent: "Open " + site.name, onclick: () => openAi(site),
+  }));
+  $("next").replaceChildren(first, ...rest);
+  $("next").style.display = first.textContent ? "" : "none";
 }
+function openAi(site) { chrome.tabs.create({ url: site ? site.url : chrome.runtime.getURL("setup/index.html#ai") }); }
 // One consistent way to surface failures: what broke + what the student should do.
 const fail = (e) => { if (e && e.friendly) return status("⚠ " + e.message); const ex = HTErrors.explain(e); status("⚠ " + ex.title + " — " + ex.fix); };
 // A message already written for the student: shown as-is, not as "Unexpected error".
 const userError = (m) => Object.assign(new Error(m), { friendly: true });
+// Shown in the header and sent with feedback.
+const VERSION = chrome.runtime.getManifest ? chrome.runtime.getManifest().version || "" : "";
+$("ver").textContent = VERSION ? "v" + VERSION : "";
 const COURSE_RE = /\/course\/view\.php\?(?:[^#]*&)?id=(\d+)/;
 
 async function loadPack(path) {
@@ -138,7 +148,7 @@ $("vid").onclick = () => exclusive("vid", async () => {
 });
 
 // --- Course crawl ---------------------------------------------------------
-const current = { tab: null, courseId: "", crawl: null, bundle: null, missing: 0 };
+const current = { ais: [], tab: null, courseId: "", crawl: null, bundle: null, missing: 0 };
 const pending = new Set();
 let crawlPending = false;
 let crawlPendingLabel = "";
@@ -151,7 +161,7 @@ function crawlStartTimedOut(attempt) {
   crawlPending = false;
   crawlPendingLabel = "";
   crawlNeedsReload = true;
-  status("This course page did not answer. Reload it, then click Crawl again.");
+  status("This course page did not answer. Reload it, then press Read course again.");
   renderCrawl();
 }
 
@@ -182,6 +192,18 @@ async function hasHtuAccess() {
   catch (e) { return true; }
 }
 
+// Microsoft Teams and its SharePoint file frames: optional sites, asked for only
+// when the student turns Teams on (the list lives in the manifest).
+const TEAMS_RE = /^https:\/\/teams\.(microsoft\.com|cloud\.microsoft)\//;
+const TEAMS_ORIGINS = (() => {
+  const m = (chrome.runtime.getManifest && chrome.runtime.getManifest()) || {};
+  return [].concat(m.host_permissions || [], m.optional_host_permissions || []).filter((o) => !/\.htu\.edu\.jo\//.test(o));
+})();
+async function hasTeamsAccess() {
+  try { return !!TEAMS_ORIGINS.length && !!chrome.permissions && (await chrome.permissions.contains({ origins: TEAMS_ORIGINS })); }
+  catch (e) { return false; }
+}
+
 // "running" with no news for minutes means nothing is capturing any more.
 const isStale = (c) => !!c && c.status === "running" && !!Date.parse(c.updatedAt || "") && Date.now() - Date.parse(c.updatedAt) > 3 * 60 * 1000;
 
@@ -191,10 +213,28 @@ function heroState() {
   }
   const url = (current.tab && current.tab.url) || "";
   if (SIS_RE.test(url) && /\/classes\.aspx/i.test(url)) {
-    return { title: "SIS course search", sub: "Look up many course numbers at once and get every offered section as a .txt for your AI to build your timetable. Only searches; nothing is registered.", go: "Search many courses", act: "sisbatch", save: false, alt: "sis" };
+    return { title: "Course search", sub: "Look up many course numbers at once and get every offered section as a .txt for your AI to build your timetable. Only searches; nothing is registered.", go: "Search many courses", act: "sisbatch", save: false, alt: "sis" };
   }
   if (SIS_RE.test(url)) {
-    return { title: "SIS page", sub: "Copies what you see on this SIS page (schedule, plan, marks, course list) for your AI. Read-only: nothing is clicked or submitted.", go: "Copy SIS page for AI", act: "sis" };
+    return { title: "Portal page", sub: "Copies what you see on this page (schedule, plan, marks, course list) for your AI. Read-only: nothing is clicked or submitted.", go: "Copy this page for AI", act: "sis" };
+  }
+  if (TEAMS_RE.test(url)) {
+    const s = current.teams && current.teams.state;
+    if (teamsPending) return { title: "Starting…", sub: "Opening the team's channel and Shared tab.", go: "Starting…", disabled: true, pct: 0 };
+    if (s && isStale(s)) {
+      return { title: "Capture was interrupted", sub: "The Teams tab was closed or reloaded. Continue from where it stopped.", go: "Continue capture", act: "teamsrun" };
+    }
+    if (s && s.status === "running") {
+      const pct = Math.max(0, Math.min(100, Number(s.percent) || 0));
+      return { title: "Capturing team… " + pct + "%", sub: (s.detail || "Reading") + ". You can close this popup; it keeps going.", go: "Capturing… " + pct + "%", disabled: true, pct };
+    }
+    if (s && s.status === "error") {
+      const ex = HTErrors.explain(s.error || "unknown error");
+      return { title: "Capture stopped", sub: ex.title + " — " + ex.fix, go: "Try again", act: "teamsrun" };
+    }
+    const line = s ? plural(s.posts || 0, "post") + " · " + plural(s.files || 0, "file") + (s.filesNote ? ". " + s.filesNote : "") : "";
+    if (!s) return { title: "Teams channel", sub: "Opening a team's channel starts the capture by itself (posts, files and assignment files). Read-only: nothing is posted or clicked.", go: "Copy Teams channel for AI", act: "teams", save: true };
+    return { title: s.status === "cancelled" ? "Team partly captured" : "Team ready", sub: line, go: "Copy Teams channel for AI", act: "teams", save: true };
   }
   if (!HTU_RE.test(url)) {
     return { title: "Open your HTU eLearning", sub: "Sign in and open any course. HTU Bridge captures it for you automatically.", go: "Open eLearning", act: "open" };
@@ -233,15 +273,25 @@ function heroState() {
     return { title: "Course ready · transcribing " + pct + "%" + eta, sub: line + ". Transcripts are added as they finish.", go: "Copy course for AI", act: "course", save: true, pct };
   }
   const partial = c.status !== "done";
-  const version = chrome.runtime.getManifest ? chrome.runtime.getManifest().version : "";
-  if (!partial && version && c.extVersion !== version) {
-    return { title: "Course ready (older capture)", sub: line + ". Captured by an older HTU Bridge: press Re-crawl course below to get this version's fixes.", go: "Copy course for AI", act: "course", save: true };
+  if (!partial && VERSION && c.extVersion !== VERSION) {
+    return { title: "Course ready (older capture)", sub: line + ". Captured by an older HTU Bridge: press Read course again to get this version's fixes.", go: "Copy course for AI", act: "course", save: true };
   }
   return { title: partial ? "Course partly captured" : "Course ready", sub: line, go: "Copy course for AI", act: "course", save: true };
 }
 
+const SITE_NAMES = { elearning: "eLearning", portal: "Portal", teams: "Teams" };
+function renderSite(st) {
+  const url = (current.tab && current.tab.url) || "";
+  const site = HTU_RE.test(url) ? "elearning" : SIS_RE.test(url) ? "portal" : TEAMS_RE.test(url) ? "teams" : "other";
+  document.body.className = site;
+  $("whereTitle").textContent = site === "other" ? "Open one of your HTU sites" : "You are on " + SITE_NAMES[site];
+  $("whereDetail").textContent = (site === "elearning" && current.courseId && current.crawl && current.crawl.courseTitle) || "";
+  $("go").setAttribute("data-act", st.act || "");
+  $("doors").style.display = st.act === "open" ? "" : "none";
+}
 function renderHero() {
   const st = heroState();
+  renderSite(st);
   $("heroTitle").textContent = st.title;
   $("heroSub").textContent = st.sub;
   $("go").textContent = pending.has("go") ? "Copying…" : st.go;
@@ -259,9 +309,10 @@ function renderHero() {
   $("plan").style.display = current.planCourses > 0 ? "" : "none";
   $("plan").disabled = pending.has("plan");
   $("plan").textContent = pending.has("plan") ? "Building plan…"
-    : "Copy semester plan for AI (" + plural(current.planCourses || 0, "course") + ")";
+    : "Copy semester plan (" + plural(current.planCourses || 0, "course") + ")";
   $("txgo").textContent = pending.has("txgo") ? "Starting transcripts…"
     : "Get video transcripts (" + current.missing + " missing)";
+  $("plancard").style.display = st.act === "open" ? "none" : "";
 }
 
 async function countMissing() {
@@ -305,7 +356,7 @@ async function courseMarkdown() {
   const withPack = $("pack").checked;
   const stored = await storedBundle(current.courseId);
   const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || "")) : "";
-  return { md: HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c) }), stored };
+  return { md: HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c), ocr: await cachedOcr(c) }), stored };
 }
 
 $("go").onclick = () => {
@@ -328,6 +379,15 @@ $("go").onclick = () => {
       if (!r || !r.ok) throw userError("Open SIS → Course search (Classes.aspx), refresh it, then try again.");
       status("The search box is open on the SIS page (bottom right). Paste your course numbers there.");
       window.close();
+    } catch (e) { fail(e); }
+  });
+  if (st.act === "teamsrun") return startTeamsCapture();
+  if (st.act === "teams") return exclusive("go", async () => {
+    try {
+      const r = await teamsMarkdown();
+      await navigator.clipboard.writeText(r.md);
+      const still = r.status === "running" ? " HTU Bridge is still reading this channel; copy again when it finishes for the full history." : "";
+      copied("Copied " + r.posts + " posts and " + r.files + " files (" + humanSize(r.md.length) + "). Now paste it into your AI chat (" + PASTE + ")." + still);
     } catch (e) { fail(e); }
   });
   if (st.act === "sis") return exclusive("go", async () => {
@@ -354,7 +414,126 @@ $("save").onclick = () => {
   const st = heroState();
   if (st.act === "page") return run("save", savePage)();
   if (st.act === "course") return $("bundle").onclick();
+  if (st.act === "teams") return exclusive("save", async () => {
+    try {
+      const r = await teamsMarkdown();
+      download(r.md, slug(r.team + "-" + r.channel) + "-teams.md", "text/markdown");
+      status("Saved " + r.posts + " posts and " + r.files + " files.");
+    } catch (e) { fail(e); }
+  });
 };
+
+// --- Microsoft Teams ----------------------------------------------------------
+const TEAMS_FILES = ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/filetext.js", "lib/progress.js", "lib/pagebar.js", "lib/html2md.js", "lib/auto-rule.js", "content/teams.js"];
+
+// Ask the Teams tab for the channel. A tab opened before Teams was turned on
+// has no reader yet: add it once (all frames, so the Shared tab is read too).
+async function askTeams(msg) {
+  const ask = () => chrome.tabs.sendMessage(current.tab.id, msg, { frameId: 0 });
+  try { return await ask(); }
+  catch (e) {
+    try { await chrome.scripting.executeScript({ target: { tabId: current.tab.id, allFrames: true }, files: TEAMS_FILES }); }
+    catch (e2) { throw userError("Reload the Teams page, then try again."); }
+    await new Promise((res) => setTimeout(res, 500));
+    try { return await ask(); } catch (e3) { throw userError("Reload the Teams page, then try again."); }
+  }
+}
+
+// Same as every other copy: the HTU/Pearson context and the student's profile go
+// right after the front-matter, when "Include HTU/Pearson context" is ticked.
+async function withTeamsPack(md, team) {
+  if (!$("pack").checked) return md;
+  const pack = (await packText(HTBundle.courseCode(team || ""))).trim();
+  const head = /^---\n[\s\S]*?\n---\n/.exec(md);
+  const at = head ? head[0].length : 0;
+  return md.slice(0, at) + "\n<!-- CONTEXT PACK -->\n" + pack + "\n\n<!-- CONTENT -->" + md.slice(at);
+}
+
+async function teamsMarkdown() {
+  const r = await askTeams({ action: "teamsMarkdown" });
+  if (!r || r.error) throw userError((r && r.error) || "Open a channel in Teams, then try again.");
+  r.md = await withTeamsPack(r.md, r.team);
+  return r;
+}
+
+// Same idea as the course card: stop, or continue/redo the capture of this team.
+let teamsPending = false;
+async function startTeamsCapture() {
+  teamsPending = true;
+  renderHero();
+  try {
+    const r = await askTeams({ action: "teamsStart" });
+    if (!r || r.ok === false) throw userError((r && r.error) || "Open a team's channel in Teams, then try again.");
+    status("Capturing… you can close this popup.");
+    setTimeout(() => { teamsPending = false; renderHero(); }, 5000); // in case no state change arrives
+  } catch (e) { teamsPending = false; renderHero(); fail(e); }
+}
+
+// What the Teams tab is doing now. Asked quietly: never starts anything by itself.
+async function refreshTeams() {
+  current.teams = null;
+  current.teamsOn = await hasTeamsAccess();
+  if (!current.tab) current.tab = await activeTab();
+  // Teams is only worth showing on Teams, or while the browser still has to allow it.
+  $("teamscard").style.display = !current.teamsOn || TEAMS_RE.test((current.tab && current.tab.url) || "") ? "" : "none";
+  if (current.teamsOn && TEAMS_RE.test((current.tab && current.tab.url) || "")) {
+    try {
+      const r = await chrome.tabs.sendMessage(current.tab.id, { action: "teamsStatus" }, { frameId: 0 });
+      if (r && r.ok) current.teams = r;
+    } catch (e) { /* no reader in this tab yet */ }
+  }
+  renderTeams();
+  renderHero();
+}
+
+function renderTeams() {
+  const t = current.teams;
+  const s = t && t.state;
+  const running = !!s && s.status === "running" && !isStale(s);
+  $("teamsbar").style.display = t ? "" : "none";
+  $("teamsbar").textContent = !s ? "Not captured yet." : running ? (s.percent || 0) + "% · " + (s.detail || "Reading")
+    : isStale(s) ? "Capture was interrupted." : s.status === "error" ? "Capture stopped: " + (s.error || "unknown error")
+    : s.status === "cancelled" ? "Stopped. " + plural(s.posts || 0, "post") + ", " + plural(s.files || 0, "file") + " so far."
+    : "Done. " + plural(s.posts || 0, "post") + ", " + plural(s.files || 0, "file") + ".";
+  $("teamsstop").style.display = running ? "" : "none";
+  $("teamsrun").style.display = t && !running ? "" : "none";
+  $("teamsrun").textContent = !s ? "Capture this team" : (isStale(s) || s.status === "cancelled" || s.status === "error") ? "Continue capture" : "Capture again";
+}
+
+$("teamsstop").onclick = async () => {
+  try { await chrome.tabs.sendMessage(current.tab.id, { action: "teamsCancel" }, { frameId: 0 }); status("Stopping… what is read so far is kept."); }
+  catch (e) { fail(e); }
+};
+$("teamsrun").onclick = () => startTeamsCapture();
+
+async function renderTeamsCard() {
+  const on = await hasTeamsAccess();
+  current.teamsOn = on;
+  // Teams works by itself like the HTU sites. The button only appears when the
+  // browser has not given HTU Bridge those sites (Firefox asks the student).
+  $("teamsallow").style.display = on ? "none" : "";
+  if (!on) $("teamscard").style.display = "";
+  $("teamsallow").textContent = "Allow Teams access";
+  $("teamsinfo").textContent = on
+    ? "Teams is on automatically. Open a class team's channel: HTU Bridge reads its posts, files and assignment files by itself."
+    : "Your browser has not allowed HTU Bridge on Microsoft Teams yet. Allow it once and class teams are read automatically. Read-only.";
+}
+
+// Must be called straight from the click for the browser to show its prompt.
+$("teamsallow").onclick = () => chrome.permissions.request({ origins: TEAMS_ORIGINS })
+  .then(async (ok) => {
+    if (!ok) throw userError("Teams was not allowed. Nothing changed.");
+    await chrome.runtime.sendMessage({ action: "teamsSync" });
+    current.tab = await activeTab();
+    if (TEAMS_RE.test(current.tab.url || "")) {
+      await chrome.scripting.executeScript({ target: { tabId: current.tab.id, allFrames: true }, files: TEAMS_FILES }).catch(() => {});
+    }
+    status("Teams is on. Open a channel in Teams and it is read by itself.");
+    await renderTeamsCard();
+    await refreshCourse();
+    return refreshTeams();
+  })
+  .catch(fail);
 
 $("heroHint").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); };
 
@@ -442,6 +621,16 @@ async function cachedTranscripts(crawl) {
   return out;
 }
 
+// Text the local helper read from pictures and scanned PDF pages.
+async function cachedOcr(crawl) {
+  const jobs = globalThis.HTOcr ? HTOcr.collect(crawl.pages || []) : [];
+  if (!jobs.length) return {};
+  const data = await chrome.storage.local.get(jobs.map((j) => "ocr:" + j.id));
+  const out = {};
+  jobs.forEach((j) => { const rec = data["ocr:" + j.id]; if (rec && typeof rec.text === "string") out[j.id] = rec; });
+  return out;
+}
+
 // Video picker: which videos go into a transcripts-only export.
 const pick = { key: "", checked: new Set() };
 
@@ -520,15 +709,15 @@ function setProgress(done, total, current, kind) {
 function crawlStatusText() {
   const c = current.crawl;
   if (crawlPending) return crawlPendingLabel;
-  if (!c) return "Not crawled yet.";
-  if (c.status === "running") return "Crawling course pages…";
+  if (!c) return "Not read yet.";
+  if (c.status === "running") return "Reading course pages…";
   if (c.status === "transcribing") return "Transcribing videos locally… you can close this popup.";
   if (c.status === "error") {
     const ex = HTErrors.explain(c.error || "unknown error");
     return "Stopped: " + ex.title + " — " + ex.fix;
   }
   const stats = HTBundle.bundleStats(c.pages);
-  const label = c.status === "done" ? "Crawled" : "Partial";
+  const label = c.status === "done" ? "Read" : "Partly read";
   const n = (v, word) => v + " " + word + (v === 1 ? "" : "s");
   const ready = current.bundle ? " Bundle ready (" + humanSize(current.bundle.size || (current.bundle.markdown || "").length) + ")." : "";
   const tx = c.transcriptCount ? " " + n(c.transcriptCount, "transcript") + "." : "";
@@ -541,7 +730,8 @@ function crawlStatusText() {
 
 function renderCrawl() {
   const hasCourse = !!current.courseId;
-  $("coursecard").style.display = hasCourse ? "" : "none";
+  // Before the first capture the big button is the only thing to press.
+  $("coursecard").style.display = hasCourse && (current.crawl || crawlPending || crawlNeedsReload) ? "" : "none";
   $("crawl").style.display = hasCourse ? "" : "none";
   $("bundle").style.display = hasCourse ? "" : "none";
   if (!hasCourse) {
@@ -552,16 +742,18 @@ function renderCrawl() {
   }
   const c = current.crawl;
   const busy = !!c && (c.status === "running" || c.status === "transcribing");
-  $("crawl").textContent = crawlNeedsReload ? "Reload course page" : crawlPending ? crawlPendingLabel : !c ? "Crawl course"
-    : isStale(c) ? "Resume crawl"
-    : c.status === "running" ? "Cancel crawl"
-    : c.status === "transcribing" ? "Cancel transcript"
-    : c.status === "done" ? "Re-crawl course"
-    : c.status === "error" ? "Retry crawl"
-    : "Resume crawl";
+  $("crawl").textContent = crawlNeedsReload ? "Reload course page" : crawlPending ? crawlPendingLabel : !c ? "Read course"
+    : isStale(c) ? "Continue reading"
+    : c.status === "running" ? "Stop reading"
+    : c.status === "transcribing" ? "Stop transcripts"
+    : c.status === "done" ? "Read course again"
+    : c.status === "error" ? "Try again"
+    : "Continue reading";
   $("crawl").classList.toggle("busy", busy || crawlPending);
   $("crawl").setAttribute("aria-busy", String(busy || crawlPending));
   $("crawlbar").textContent = crawlStatusText();
+  // Once a course is read without problems, the line under the big button says it all.
+  $("crawlbar").style.display = c && c.status === "done" && !c.transcribeError && !c.bundleError && !c.transcribeNote ? "none" : "";
   $("crawlbar").title = [c && c.error, c && c.transcribeError, c && c.bundleError].filter(Boolean).join("\n");
   $("setup").classList.toggle("attn", !!(c && c.transcribeError));
   renderVideoPicker();
@@ -577,6 +769,7 @@ function renderCrawl() {
 async function refreshCourse() {
   current.needsAccess = !(await hasHtuAccess());
   current.tab = await activeTab();
+  $("pagecard").style.display = HTU_RE.test(current.tab.url || "") ? "" : "none";
   const m = COURSE_RE.exec(current.tab.url || "");
   current.courseId = m ? m[1] : "";
   current.crawl = current.courseId ? await chrome.runtime.sendMessage({ action: "crawlGet", courseId: current.courseId }) : null;
@@ -639,7 +832,7 @@ $("crawl").onclick = async () => {
   const partial = crawl && (crawl.status === "cancelled" || crawl.status === "error" || isStale(crawl)) && (crawl.pages || []).length > 0;
   const resume = !!partial;
   crawlPending = true;
-  crawlPendingLabel = running ? "Cancelling…" : transcribing ? "Stopping transcript…" : resume ? "Resuming…" : "Starting crawl…";
+  crawlPendingLabel = running ? "Cancelling…" : transcribing ? "Stopping transcript…" : resume ? "Continuing…" : "Starting…";
   renderCrawl();
 
   if (running) {
@@ -661,7 +854,7 @@ $("crawl").onclick = async () => {
   }
 
   const skip = resume ? crawl.pages.map((p) => p.source_url).filter(Boolean) : [];
-  status(resume ? "Resuming crawl…" : "Crawling… you can close this popup.");
+  status(resume ? "Continuing…" : "Reading the course… you can close this popup.");
   const attempt = ++crawlAttempt;
   const startTimeout = setTimeout(() => crawlStartTimedOut(attempt), 10000);
   try {
@@ -672,7 +865,7 @@ $("crawl").onclick = async () => {
     const injectAndRetry = async () => {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/progress.js", "lib/html2md.js", "content/extract.js", "content/crawl.js"],
+        files: ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/progress.js", "lib/pagebar.js", "lib/auto-rule.js", "lib/html2md.js", "content/extract.js", "content/crawl.js"],
       });
       return sendStart();
     };
@@ -708,7 +901,7 @@ $("crawl").onclick = async () => {
 
 $("tx").onclick = () => exclusive("tx", async () => {
   const c = current.crawl;
-  if (!c || !(c.pages || []).length) return status("Crawl the course first.");
+  if (!c || !(c.pages || []).length) return status("Read the course first.");
   const chosen = HTTranscripts.collect(c.pages).filter((v) => pick.checked.has(v.id));
   if (!chosen.length) return status("Pick at least one video.");
   try {
@@ -726,7 +919,7 @@ $("tx").onclick = () => exclusive("tx", async () => {
 
 $("bundle").onclick = () => exclusive("bundle", async () => {
   const c = current.crawl;
-  if (!c || !(c.pages || []).length) return status("Crawl the course first.");
+  if (!c || !(c.pages || []).length) return status("Read the course first.");
   try {
     // The service worker builds the bundle when the crawl (and transcript pass)
     // finishes. Reuse it only when the pack setting matches; otherwise rebuild.
@@ -741,6 +934,12 @@ $("bundle").onclick = () => exclusive("bundle", async () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && Object.keys(changes).some((k) => k.startsWith("crawl:") && !k.endsWith(":" + current.courseId))) {
     refreshPlanCount().catch(() => {});
+  }
+  if (area === "local" && current.teams && changes[current.teams.key]) {
+    current.teams.state = changes[current.teams.key].newValue;
+    teamsPending = false;
+    renderTeams();
+    renderHero();
   }
   if (area !== "local" || !current.courseId) return;
   const key = "crawl:" + current.courseId;
@@ -759,18 +958,23 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 $("setup").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") });
 
-$("openai").onclick = () => {
-  const site = window.HTAiSites && HTAiSites.byId(current.ai);
-  chrome.tabs.create({ url: site ? site.url : chrome.runtime.getURL("setup/index.html#ai") });
-};
+$("openai").onclick = () => openAi();
+$("msgclose").onclick = () => status("");
+$("openPortal").onclick = () => chrome.tabs.create({ url: "https://sis.htu.edu.jo/" });
+$("openTeams").onclick = () => chrome.tabs.create({ url: "https://teams.microsoft.com/" });
+// Real reviews can only come from the student's own store account.
+const STORE_REVIEWS = /Firefox/.test(navigator.userAgent) ? "https://addons.mozilla.org/firefox/addon/htubridge/reviews/"
+  : "https://chromewebstore.google.com/detail/dmpkllkbafggaonlcmbhojnbchcfmmgh/reviews";
+$("rate").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: STORE_REVIEWS }); };
 $("help").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#done") }); };
 $("newhere").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html") }); };
 // First weeks: point new students to the 1-minute setup until it's done.
 Promise.resolve(chrome.storage.local.get("onboarded")).then((d) => { if (!(d && d.onboarded)) $("newhere").style.display = "block"; }).catch(() => {});
-Promise.resolve(chrome.storage.sync.get("profile")).then((d) => { current.ai = (d && d.profile && d.profile.ai) || ""; }).catch(() => {});
-$("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("feedback/feedback.html") }); };
+Promise.resolve(chrome.storage.sync.get("profile")).then((d) => { current.ais = window.HTAiSites ? HTAiSites.chosen(d && d.profile) : []; }).catch(() => {});
+$("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: "https://bridge.mubx.dev/feedback.html" + (VERSION ? "?v=" + VERSION : "") }); };
 
 $("opt").onclick = () => chrome.runtime.openOptionsPage();
 
 refreshCourse().catch(fail);
+renderTeamsCard().then(refreshTeams).catch(() => {});
 

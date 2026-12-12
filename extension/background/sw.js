@@ -3,7 +3,7 @@
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
 // Chrome runs this as a service worker; Firefox loads the libs first via
 // background.scripts (see tools/store/package.js), where importScripts is absent.
-if (typeof importScripts === "function") importScripts("../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/auto-update.js");
+if (typeof importScripts === "function") importScripts("../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js");
 
 const HOST = "com.htu.bridge.transcriber";
 const MCP_HOST = "com.htu.bridge.mcp";
@@ -143,10 +143,21 @@ async function readTranscripts(videos) {
   return out;
 }
 
+const ocrKeyFor = (jobId) => "ocr:" + jobId;
+
+async function readOcr(jobs) {
+  if (!jobs.length) return {};
+  const found = await chrome.storage.local.get(jobs.map((j) => ocrKeyFor(j.id)));
+  const out = {};
+  jobs.forEach((j) => { const rec = found[ocrKeyFor(j.id)]; if (rec && typeof rec.text === "string") out[j.id] = rec; });
+  return out;
+}
+
 async function buildBundle(crawl) {
   const videos = HTTranscripts.collect(crawl.pages);
   const transcripts = await readTranscripts(videos);
-  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || "")), transcripts });
+  const ocr = await readOcr(HTOcr.collect(crawl.pages));
+  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || "")), transcripts, ocr });
   const record = {
     courseId: String(crawl.courseId),
     builtAt: new Date().toISOString(),
@@ -258,11 +269,15 @@ function queueTranscription(crawl) {
   return true;
 }
 
+// Videos without a transcript plus pictures not yet read (unless the helper
+// said it has no picture reader; re-running the setup clears that).
 async function missingTranscripts(crawl) {
   const videos = HTTranscripts.collect((crawl && crawl.pages) || []);
-  if (!videos.length) return 0;
+  const jobs = crawl && crawl.ocrOff ? [] : HTOcr.collect((crawl && crawl.pages) || []);
+  if (!videos.length && !jobs.length) return 0;
   const have = await readTranscripts(videos);
-  return videos.filter((v) => !have[v.id]).length;
+  const read = await readOcr(jobs);
+  return videos.filter((v) => !have[v.id]).length + jobs.filter((j) => !read[j.id]).length;
 }
 
 // The helper itself is unusable (not installed, crashed, wrong ID): stop the
@@ -271,7 +286,106 @@ function isFatalHostError(message) {
   return /native|host (has )?exited|disconnected|not found|forbidden|access.*denied|cancelled/i.test(message || "");
 }
 
+// --- Video/audio files uploaded to eLearning ----------------------------------
+// The helper has no session, so the background downloads the file (the browser
+// attaches the student's own session; no cookie is read) and streams it to the
+// helper in pieces. Native messages to the helper are JSON, hence base64.
+const MEDIA_CHUNK = 512 * 1024;
+const MEDIA_MAX = 2 * 1024 * 1024 * 1024;
+
+function toBase64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+const OCR_MAX = 100 * 1024 * 1024;
+
+async function uploadMedia(session, video, onStage, fetchImpl) {
+  if (!HTTranscripts.isFile(video.url)) throw new Error("not an eLearning video file");
+  return uploadFile(session, { id: video.id, url: HTTranscripts.mediaPath(video.url), what: "video" }, onStage, fetchImpl, MEDIA_MAX);
+}
+
+// Downloads one eLearning file with the student's session and streams it to the helper.
+async function uploadFile(session, file, onStage, fetchImpl, max) {
+  if (!/^https:\/\/elearning\.htu\.edu\.jo\/(?:webservice\/)?pluginfile\.php\//.test(file.url)) throw new Error("not an eLearning file");
+  const MAX = max || MEDIA_MAX;
+  const tooBig = file.what + " larger than " + Math.round(MAX / 1048576) + " MB";
+  const res = await (fetchImpl || fetch)(file.url, { credentials: "include" });
+  if (!res.ok) throw new Error(file.what + " download failed (HTTP " + res.status + ")");
+  if (/text\/html/i.test(res.headers.get("content-type") || "")) {
+    throw new Error("eLearning asked to sign in again; open it, sign in, and capture the course again");
+  }
+  if (Number(res.headers.get("content-length") || 0) > MAX) throw new Error(tooBig);
+  onStage("upload");
+  const video = { id: file.id };
+  const name = file.url.split("/").pop();
+  await session.request({ cmd: "file_begin", file: { id: video.id, name } });
+  const reader = res.body.getReader();
+  const buf = new Uint8Array(MEDIA_CHUNK);
+  let fill = 0;
+  let total = 0;
+  const flush = async () => {
+    if (!fill) return;
+    await session.request({ cmd: "file_chunk", file: { id: video.id }, data: toBase64(buf.subarray(0, fill)) });
+    fill = 0;
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX) { try { reader.cancel(); } catch (e) { /* ignore */ } throw new Error(tooBig); }
+    let at = 0;
+    while (at < value.length) {
+      const n = Math.min(value.length - at, MEDIA_CHUNK - fill);
+      buf.set(value.subarray(at, at + n), fill);
+      fill += n;
+      at += n;
+      if (fill === MEDIA_CHUNK) await flush();
+    }
+  }
+  await flush();
+  await session.request({ cmd: "file_end", file: { id: video.id } });
+}
+
+// Vimeo: the helper fetches it. eLearning files: ask first (the helper may have
+// it cached), upload only when it says so.
+async function transcribeOne(session, video, onStage, fetchImpl) {
+  const ask = () => session.request({ cmd: "transcript", video: { id: video.id, hash: video.hash, title: video.title, file: !!video.file } }, onStage);
+  if (!video.file) return ask();
+  try {
+    return await ask();
+  } catch (e) {
+    const msg = (e && e.message) || "";
+    if (/need_upload/.test(msg)) {
+      await uploadMedia(session, video, onStage, fetchImpl);
+      return ask();
+    }
+    // A helper from before 0.9.32 treats every id as Vimeo.
+    if (/could not download audio/.test(msg)) throw new Error("this video needs the updated helper: run the helper setup again");
+    throw e;
+  }
+}
+
+// Pictures and scanned PDF pages: same ask-then-upload pattern as videos.
+async function ocrOne(session, job, onStage, fetchImpl) {
+  const ask = () => session.request({ cmd: "ocr", file: { id: job.id, kind: job.kind, pages: job.pages || [], name: job.name } }, onStage);
+  try {
+    return await ask();
+  } catch (e) {
+    if (!/need_upload/.test((e && e.message) || "")) throw e;
+    await uploadFile(session, { id: job.id, url: job.url, what: job.kind === "pdf" ? "PDF" : "picture" }, onStage, fetchImpl, OCR_MAX);
+    return ask();
+  }
+}
+
+// The helper can't read pictures (older helper, or OCR not installed): stop
+// asking for the rest of this pass; videos are not affected.
+const isOcrMissing = (message) => /ocr_missing|unknown command ocr/i.test(message || "");
+
 function stageLabel(stage) {
+  if (stage === "ocr") return "reading text in pictures";
+  if (stage === "upload") return "sending the file to the helper";
   if (stage === "captions") return "checking captions";
   if (stage === "download") return "downloading audio";
   if (stage === "transcribe") return "transcribing";
@@ -285,7 +399,14 @@ async function transcribeCourse(crawl) {
   try {
     const videos = HTTranscripts.collect(crawl.pages);
     const existing = await readTranscripts(videos);
-    const pending = videos.filter((v) => !existing[v.id]);
+    // Vimeo first (captions are often ready in seconds); uploaded files need a
+    // full download + Whisper, so they go last.
+    const waiting = videos.filter((v) => !existing[v.id]);
+    // Pictures take seconds: after Vimeo, before long uploaded videos.
+    const jobs = HTOcr.collect(crawl.pages);
+    const haveOcr = await readOcr(jobs);
+    const ocrPending = crawl.ocrOff ? [] : jobs.filter((j) => !haveOcr[j.id]).map((j) => Object.assign({ ocr: true }, j));
+    const pending = waiting.filter((v) => !v.file).concat(ocrPending, waiting.filter((v) => v.file));
     if (!pending.length) {
       crawl.status = "done";
       await buildBundle(crawl);
@@ -301,20 +422,42 @@ async function transcribeCourse(crawl) {
 
     activeSession = openSession();
     let failed = 0;
+    let ocrFailed = 0;
+    let ocrOff = false;
     let lastError = "";
     for (let i = 0; i < pending.length; i++) {
       if (transcribeCancelled) break;
       const video = pending[i];
       crawl.tr = { done: i, total: pending.length, current: video.title };
+      if (video.ocr) {
+        if (ocrOff) { crawl.tr.done = i + 1; continue; }
+        crawl.tr.current = "reading text in pictures — " + video.name;
+        await save(crawl);
+        try {
+          const res = await ocrOne(activeSession, video, (stage) => {
+            crawl.tr.current = stageLabel(stage) + " — " + video.name;
+            save(crawl);
+          });
+          await chrome.storage.local.set({ [ocrKeyFor(video.id)]: { id: video.id, text: res.text || "", source: res.source || "ocr", at: new Date().toISOString() } });
+          crawl.tr.done = i + 1;
+          try { await buildBundle(crawl); } catch (e) { console.error("bundle refresh failed:", e); }
+          await save(crawl);
+        } catch (e) {
+          if (transcribeCancelled) break;
+          const msg = (e && e.message) || "picture reading failed";
+          if (isOcrMissing(msg)) { ocrOff = true; crawl.ocrOff = true; }
+          else if (isFatalHostError(msg)) { crawl.transcribeError = msg; break; }
+          else { ocrFailed += 1; lastError = msg; }
+          crawl.tr.done = i + 1;
+        }
+        continue;
+      }
       await save(crawl);
       try {
-        const res = await activeSession.request(
-          { cmd: "transcript", video: { id: video.id, hash: video.hash, title: video.title } },
-          (stage) => {
-            crawl.tr.current = stageLabel(stage) + " — " + video.title;
-            save(crawl);
-          }
-        );
+        const res = await transcribeOne(activeSession, video, (stage) => {
+          crawl.tr.current = stageLabel(stage) + " — " + video.title;
+          save(crawl);
+        });
         await chrome.storage.local.set({
           [txKeyFor(video.id)]: {
             id: video.id,
@@ -325,6 +468,9 @@ async function transcribeCourse(crawl) {
           },
         });
         crawl.tr.done = i + 1;
+        // The course file gains each transcript as it lands, so a long video
+        // never holds back the rest.
+        try { await buildBundle(crawl); } catch (e) { console.error("bundle refresh failed:", e); }
         await save(crawl);
       } catch (e) {
         if (transcribeCancelled) break;
@@ -338,9 +484,11 @@ async function transcribeCourse(crawl) {
         crawl.tr.done = i + 1;
       }
     }
-    if (failed && !crawl.transcribeError) {
-      crawl.transcribeNote = failed + " video(s) could not be transcribed (" + lastError + ").";
-    }
+    const notes = [];
+    if (failed && !crawl.transcribeError) notes.push(failed + " video(s) could not be transcribed (" + lastError + ").");
+    if (ocrFailed && !crawl.transcribeError) notes.push(ocrFailed + " picture(s) could not be read.");
+    if (ocrOff && ocrPending.length) notes.push("Pictures were not read: run the helper setup again to add the picture reader.");
+    if (notes.length) crawl.transcribeNote = notes.join(" ");
 
     const done = await readTranscripts(videos);
     crawl.transcriptCount = Object.keys(done).length;
@@ -422,6 +570,7 @@ async function handle(msg) {
       if (!key.startsWith("crawl:")) continue;
       const crawl = all[key];
       if (!crawl || crawl.status === "running") continue;
+      if (crawl.ocrOff) { delete crawl.ocrOff; await save(crawl); } // the helper was just (re)installed
       if ((await missingTranscripts(crawl)) && queueTranscription(crawl)) queued.push(crawl.courseTitle || crawl.courseId);
     }
     return { ok: true, queued };
@@ -670,8 +819,131 @@ function enqueue(msg) {
   return run;
 }
 
+// --- Microsoft Teams -------------------------------------------------------
+// Teams and its SharePoint file frames are optional sites: nothing runs there
+// until the student allows them from the popup. Then the reader is registered
+// for exactly the allowed sites (and removed again if access is taken away).
+const TEAMS_SCRIPTS = [
+  { id: "htu-teams", hosts: "hosts", allFrames: false, js: ["lib/progress.js", "lib/pagebar.js", "lib/html2md.js", "lib/auto-rule.js", "content/teams.js"] },
+  // The Shared tab is a SharePoint iframe: it also reads the files, so it gets the file readers.
+  { id: "htu-teams-files", hosts: "file_hosts", allFrames: true,
+    js: ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/filetext.js", "lib/progress.js", "lib/html2md.js", "lib/auto-rule.js", "content/teams.js"] },
+  // A meeting recording's page (OneDrive/Stream): it only answers when asked, see readRecording().
+  { id: "htu-teams-video", hosts: "video_hosts", allFrames: false, js: ["content/stream.js"] },
+];
+
+async function currentConfig() {
+  try {
+    const s = await chrome.storage.local.get("auto-update:config");
+    const c = s["auto-update:config"] && s["auto-update:config"].config;
+    if (c && c.teams) return c;
+  } catch (e) { /* fall back to the bundled copy */ }
+  return (await fetch(chrome.runtime.getURL("config.json"))).json();
+}
+
+async function syncTeamsScripts() {
+  if (!chrome.scripting || !chrome.scripting.registerContentScripts || !chrome.permissions) return {};
+  const t = (await currentConfig()).teams;
+  if (!t) return {};
+  const registered = new Map((await chrome.scripting.getRegisteredContentScripts()).map((s) => [s.id, s]));
+  const out = {};
+  for (const s of TEAMS_SCRIPTS) {
+    const matches = t[s.hosts] || [];
+    const allowed = !!matches.length && (await chrome.permissions.contains({ origins: matches }));
+    const had = registered.get(s.id);
+    const same = had && JSON.stringify(had.matches) === JSON.stringify(matches) && JSON.stringify(had.js) === JSON.stringify(s.js);
+    if (had && (!allowed || !same)) await chrome.scripting.unregisterContentScripts({ ids: [s.id] });
+    if (allowed && !same) {
+      await chrome.scripting.registerContentScripts([{
+        id: s.id, matches, js: s.js, runAt: "document_idle", allFrames: s.allFrames,
+      }]);
+    }
+    out[s.id] = allowed;
+  }
+  return out;
+}
+
+// --- Meeting recordings: read the transcript Teams/Stream already made --------
+// The recording page is opened in the student's own browser (their session does
+// the signing in; nothing is read or kept from it), asked once for its transcript
+// panel, and closed again. One recording at a time, only on the allowed hosts.
+const originOf = (pattern) => String(pattern).replace(/\/\*$/, "");
+let videoChain = Promise.resolve();
+
+async function readRecording(url, active) {
+  const cfg = (await currentConfig()).teams || {};
+  const v = cfg.video || {};
+  let u;
+  try { u = new URL(url); } catch (e) { return { ok: false, error: "That link is not a web address." }; }
+  if (u.protocol !== "https:" || !(cfg.video_hosts || []).some((p) => originOf(p) === u.origin)) return { ok: false, error: "That recording is not on an allowed site." };
+  const tab = await chrome.tabs.create({ url: u.href, active: !!active });
+  try {
+    await new Promise((resolve) => {
+      const done = () => { chrome.tabs.onUpdated.removeListener(on); clearTimeout(t); resolve(); };
+      const on = (id, info) => { if (id === tab.id && info.status === "complete") done(); };
+      const t = setTimeout(done, v.open_wait_ms || 45000);
+      chrome.tabs.onUpdated.addListener(on);
+      chrome.tabs.get(tab.id).then((x) => { if (x && x.status === "complete") done(); }).catch(() => {});
+    });
+    // The page script may need a moment after the load; ask until it answers.
+    const give = Date.now() + (v.read_wait_ms || 90000);
+    let last = "";
+    while (Date.now() < give) {
+      const now = await chrome.tabs.get(tab.id).catch(() => null);
+      if (!now) return { ok: false, error: "The recording tab was closed." };
+      let host = "";
+      try { host = new URL(now.url || now.pendingUrl || "").origin; } catch (e) { /* still loading */ }
+      if (host && host !== u.origin) return { ok: false, error: "The recording asked you to sign in first. Open it once in your browser, sign in, then capture again." };
+      try {
+        const r = await chrome.tabs.sendMessage(tab.id, { action: "streamTranscript", options: v });
+        if (r) return r;
+      } catch (e) { last = (e && e.message) || ""; }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    return { ok: false, error: "The recording page did not answer" + (last ? " (" + last + ")" : "") + "." };
+  } finally {
+    chrome.tabs.remove(tab.id).catch(() => {});
+  }
+}
+
+const syncTeamsQuietly = () => { syncTeamsScripts().catch((e) => console.warn("Teams scripts:", e)); };
+if (chrome.permissions && chrome.permissions.onAdded) {
+  chrome.permissions.onAdded.addListener(syncTeamsQuietly);
+  chrome.permissions.onRemoved.addListener(syncTeamsQuietly);
+}
+if (chrome.runtime.onStartup) chrome.runtime.onStartup.addListener(syncTeamsQuietly);
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || typeof msg.action !== "string") return;
+  if (msg.action === "configGet") {
+    currentConfig().then(sendResponse, () => sendResponse(null));
+    return true;
+  }
+  // The Teams capture reports its percent here so the toolbar icon shows it,
+  // like the course crawl does (the badge is only the percent, never content).
+  if (msg.action === "teamsBadge") {
+    const pct = Math.max(0, Math.min(100, Number(msg.percent) || 0));
+    const badge = msg.status === "running" ? { text: pct + "%", title: "HTU Bridge: reading Teams " + pct + "%" + (msg.team ? " — " + msg.team : ""), color: "#b92433" }
+      : msg.status === "error" ? { text: "!", title: "HTU Bridge: Teams capture needs attention — open the popup", color: "#b91c1c" }
+      : { text: "", title: "HTU Bridge", color: "#b92433" };
+    setBadge(badge.text, badge.title, badge.color).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: true }));
+    return true;
+  }
+  if (msg.action === "teamsVideo") {
+    // Quietly in the background first; if that page draws nothing there, once more in front.
+    const run = videoChain.then(async () => {
+      let r = await readRecording(msg.url, false);
+      if (r && r.ok && !(r.lines && r.lines.length) && /No transcript found/.test(r.note || "")) r = (await readRecording(msg.url, true)) || r;
+      return r;
+    });
+    videoChain = run.catch(() => {});
+    run.then(sendResponse, (e) => sendResponse({ ok: false, error: (e && e.message) || String(e) }));
+    return true;
+  }
+  if (msg.action === "teamsSync") {
+    syncTeamsScripts().then(sendResponse, (e) => sendResponse({ error: (e && e.message) || String(e) }));
+    return true;
+  }
   // transcribeCancel must run outside the enqueue chain: if a transcription
   // is waiting on the native host inside handle(), enqueue would block and
   // the cancel could never reach it (deadlock).
@@ -713,6 +985,7 @@ chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.get(mcpKey, (d) => {
     if (d[mcpKey] === undefined) chrome.storage.local.set({ [mcpKey]: false });
   });
+  syncTeamsQuietly(); // keeps the Teams reader in step with a new version's files
 });
 
 // Auto-update: periodically fetch hosted config and apply if newer.

@@ -4,6 +4,7 @@
 (function () {
   const seed = {
     profile: {
+      ais: ["chatgpt", "claude", "gemini"],
       major: "Computer Science",
       courses: "networking-fall-27",
       courseNames: { "networking-fall-27": "Networking-Fall/27 (All sections)" },
@@ -110,6 +111,7 @@
     },
     runtime: {
       getURL: (p) => "/" + String(p).replace(/^\//, ""),
+      getManifest: () => ({ version: "dev" }),
       sendMessage: (msg) => {
         const m = msg || {};
         switch (m.action) {
@@ -125,7 +127,7 @@
       lastError: null,
     },
     tabs: {
-      query: () => Promise.resolve([{ id: 1, url: "https://elearning.htu.edu.jo/course/view.php?id=8356" }]),
+      query: () => Promise.resolve([{ id: 1, url: new URLSearchParams(location.search).get("url") || "https://elearning.htu.edu.jo/course/view.php?id=8356" }]),
       sendMessage: () => Promise.resolve({ ok: true }),
     },
   };
@@ -137,7 +139,7 @@
   // Live reload pushed by the dev server.
   try {
     const es = new EventSource("/__dev/events");
-    es.onmessage = () => location.reload();
+    es.onmessage = (e) => { if (e.data !== "ready") location.reload(); };
     es.onerror = () => es.close();
   } catch (e) { /* SSE unsupported: manual refresh still works */ }
 

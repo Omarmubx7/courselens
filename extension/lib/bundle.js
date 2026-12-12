@@ -256,23 +256,59 @@
     }).join("\n");
   }
 
-  function pageSection(page, index, transcripts) {
+  // Pictures and scanned PDF pages read by the local helper (lib/ocr.js).
+  function ocrDone(page, ocr) {
+    if (!globalThis.HTOcr || !ocr) return [];
+    return HTOcr.jobsFor(page).map((job) => ({ job, rec: ocr[job.id] })).filter((x) => x.rec && typeof x.rec.text === "string");
+  }
+
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const IMAGE_NOTE = " _(image: not readable here; ask the student what it says)_";
+
+  // Notes that said "cannot read" are corrected once the helper has read it.
+  function ocrNotes(text, done) {
+    let s = String(text || "");
+    done.forEach(({ job, rec }) => {
+      const said = rec.text.trim() ? " _(picture: its words are under \"Text read from pictures\" below)_" : " _(picture with no readable words)_";
+      if (job.kind === "image") {
+        s = s.replace(new RegExp("(\\]\\(" + escapeRe(job.url) + "[^)]*\\))" + escapeRe(IMAGE_NOTE), "g"), "$1" + said);
+      }
+    });
+    return s;
+  }
+
+  function pageSection(page, index, transcripts, ocr) {
     const out = ["## " + (index + 1) + ". " + oneLine(page.title || "Untitled"), ""];
     // One compact meta line instead of four bullet lines per page.
     const meta = [page.type, page.section && oneLine(page.section)].filter(Boolean);
     if (meta.length) out.push("_" + meta.join(" · ") + "_", "");
 
+    const done = ocrDone(page, ocr);
+    const readByOcr = (url) => done.some((d) => d.job.url === String(url || "").split(/[?#]/)[0] && d.rec.text.trim());
+    const thinNote = (text, url) => (readByOcr(url) ? text.replace(", probably pictures you cannot see", ", their words read below") : text);
+
     const raw = String(page.markdown || "");
-    let body = stripVideoPlaceholders(page.markdown);
-    if (/^PDF text \(/.test(body)) body = cleanPdfText(body);
+    let body = stripVideoPlaceholders(ocrNotes(page.markdown, done));
+    if (/^PDF text \(/.test(body)) body = cleanPdfText(thinNote(body, page.source_url));
     else if (!/^File text \(/.test(body)) body = demoteHeadings(cleanMoodleNoise(body));
     if (body) out.push(body, "");
     (page.files || []).forEach((f) => {
-      const text = /^PDF text \(/.test(f.text) ? cleanPdfText(f.text) : f.text;
+      const text = /^PDF text \(/.test(f.text) ? cleanPdfText(thinNote(f.text, f.url)) : f.text;
       out.push("#### Attached file: " + oneLine(f.name), "", text, "");
     });
     const unreadable = unreadableFile(page);
-    if (unreadable) out.push("_Not readable here (" + unreadable + "). Ask the student to paste its text if you need it._", "");
+    if (unreadable && !readByOcr(page.source_url)) out.push("_Not readable here (" + unreadable + "). Ask the student to paste its text if you need it._", "");
+    const read = done.filter((d) => d.rec.text.trim());
+    if (read.length) {
+      out.push("#### Text read from pictures", "",
+        "_Read by local OCR (Arabic + English). Machine-read: check spelling, numbers and table layout against the original._", "");
+      read.forEach(({ job, rec }) => {
+        const what = job.kind === "pdf"
+          ? oneLine(job.name) + (job.pages ? " (picture pages " + job.pages.join(", ") + ")" : " (scanned PDF)")
+          : oneLine(job.name);
+        out.push("**" + what + "**", "", rec.text.trim(), "");
+      });
+    }
 
     const seen = new Set();
     (page.deadlines || []).forEach((d) => {
@@ -303,7 +339,7 @@
     const files = (page.attachments || []).filter((a) => a && a.url && a.url !== page.source_url &&
       !raw.includes(a.url) && !/\/assignsubmission_file\//.test(a.url) && !(page.files || []).some((f) => f.url === a.url));
     files.forEach((a) => out.push("- File: " + oneLine(fileName(a)) +
-      (isImage(a.url) ? " _(image: not readable here; ask the student what it says)_" : " _(content not included)_")));
+      (isImage(a.url) ? (readByOcr(a.url) ? " _(picture: its words are under \"Text read from pictures\" above)_" : IMAGE_NOTE) : " _(content not included)_")));
     if (files.length) out.push("");
     return out.join("\n").trim();
   }
@@ -380,12 +416,14 @@
       if (/^File text \(/.test(p.markdown || "")) tags.push("file text");
       if ((p.files || []).length) tags.push(p.files.length + " attached file" + (p.files.length > 1 ? "s" : ""));
       if (looksLikeBrief(p)) tags.push("assignment brief");
+      const ocrRead = ocrDone(p, opts.ocr).filter((d) => d.rec.text.trim());
+      if (ocrRead.length) tags.push("picture text");
       const unreadable = unreadableFile(p);
-      if (unreadable) tags.push("not readable: " + unreadable);
+      if (unreadable && !ocrRead.some((d) => d.job.url === String(p.source_url || "").split(/[?#]/)[0])) tags.push("not readable: " + unreadable);
       out.push((i + 1) + ". " + oneLine(p.title || "Untitled") + (tags.length ? " _(" + tags.join(", ") + ")_" : ""));
     });
     out.push("");
-    pages.forEach((p, i) => out.push("---", "", stripLinks(pageSection(p, i, transcripts)), ""));
+    pages.forEach((p, i) => out.push("---", "", stripLinks(pageSection(p, i, transcripts, opts.ocr)), ""));
     if (opts.pack && opts.pack.trim()) {
       out.push("---", "", "## Your turn", "",
         "That was the whole course. Now follow **Your first reply** from the top of this file: short, no page-by-page summary, then wait. " +

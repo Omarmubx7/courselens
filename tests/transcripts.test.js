@@ -10,6 +10,20 @@ test("vimeo ids are read from embeds and plain links", () => {
   assert.equal(idFromUrl(null), "");
 });
 
+test("video files uploaded to eLearning get a stable id and their file name", () => {
+  const mp4 = "https://elearning.htu.edu.jo/pluginfile.php/260451/mod_label/intro/Onion%20Model.mp4";
+  const id = idFromUrl(mp4);
+  assert.match(id, /^file_[0-9a-f]{8}$/);
+  assert.equal(idFromUrl(mp4 + "?forcedownload=1"), id);
+  assert.equal(idFromUrl("https://other.site/pluginfile.php/1/x.mp4"), "");
+  assert.equal(idFromUrl("https://elearning.htu.edu.jo/pluginfile.php/1/x.pdf"), "");
+  assert.equal(isVimeo(mp4), false);
+  const out = collect([{ title: "Course home", videos: [{ url: mp4 }, { url: mp4 }] }]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].file, true);
+  assert.equal(out[0].title, "Onion Model.mp4");
+});
+
 test("unlisted hash is extracted for the player url", () => {
   assert.equal(hashFromUrl("https://player.vimeo.com/video/1?h=30930f4e7c&badge=0"), "30930f4e7c");
   assert.equal(hashFromUrl("https://player.vimeo.com/video/1"), "");

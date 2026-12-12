@@ -7,7 +7,7 @@ const HOME = BASE + "/course/view.php?id=8356";
 
 // Builds a crawl harness on top of the real samples; only fetch/postJson are stubbed.
 function harness() {
-  const { w } = load(BASE + "/my/", "course_home.html", ["extension/lib/office.js", "extension/lib/progress.js", "extension/content/crawl.js"]);
+  const { w } = load(BASE + "/my/", "course_home.html", ["extension/lib/office.js", "extension/lib/progress.js", "extension/lib/pagebar.js", "extension/lib/auto-rule.js", "extension/content/crawl.js"]);
   const pages = [];
   const progress = [];
   return { w, pages, progress };
