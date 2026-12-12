@@ -1,5 +1,7 @@
 // Turns one feedback form submission into one email. Pure (no Cloudflare imports)
 // so `npm test` can run it. Nothing is stored.
+import { htmlEmail, textEmail } from "./email.mjs";
+
 export const FIELDS = ["major", "rating", "useful", "broken", "want", "version"];
 const MAX_BODY = 20000;
 const MAX_FIELD = 4000;
@@ -14,19 +16,25 @@ const base64 = (text) => {
   return btoa(bin).replace(/.{76}/g, "$&\r\n");
 };
 
-// Only fixed text goes into headers; everything the student typed stays in the body.
-export function mime(to, text, id) {
+const part = (type, body, boundary) => ["--" + boundary, "Content-Type: " + type + "; charset=utf-8", "Content-Transfer-Encoding: base64", "", base64(body)].join("\r\n");
+
+// Typed text never goes into a header: the subject only gets the rating's digit.
+export function mime(to, values, id) {
+  const boundary = "b-" + id;
+  const rating = (/^[1-5]/.exec(values.rating || "") || [""])[0];
   return [
     "From: HTU Bridge <" + FROM + ">",
     "To: " + to,
-    "Subject: HTU Bridge feedback",
+    "Subject: HTU Bridge feedback" + (rating ? " (" + rating + "/5)" : ""),
     "Date: " + new Date().toUTCString(),
     "Message-ID: <" + id + "@mubx.dev>",
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: base64",
+    'Content-Type: multipart/alternative; boundary="' + boundary + '"',
     "",
-    base64(text),
+    part("text/plain", textEmail(values), boundary),
+    part("text/html", htmlEmail(values), boundary),
+    "--" + boundary + "--",
+    "",
   ].join("\r\n");
 }
 
@@ -46,8 +54,8 @@ export async function handle(request, env, send) {
   if (data.website) return reply(200, { ok: true }); // hidden field: only bots fill it
   const value = (k) => (typeof data[k] === "string" ? data[k].trim().slice(0, MAX_FIELD) : "");
   if (!["rating", "useful", "broken", "want"].some(value)) return reply(400, { ok: false, error: "Write something first." });
-  const text = FIELDS.map((k) => k + ": " + (value(k) || "-")).join("\n\n");
-  try { await send(FROM, env.FEEDBACK_TO, mime(env.FEEDBACK_TO, text, crypto.randomUUID())); }
+  const values = Object.fromEntries(FIELDS.map((k) => [k, value(k)]));
+  try { await send(FROM, env.FEEDBACK_TO, mime(env.FEEDBACK_TO, values, crypto.randomUUID())); }
   catch (e) { console.log("send failed: " + (e && e.message)); return reply(502, { ok: false, error: "Could not send. Try again later." }); }
   return reply(200, { ok: true });
 }

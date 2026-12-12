@@ -5,6 +5,7 @@ const load = () => import("../feedback-worker/handler.mjs");
 const post = (body, headers) => new Request("https://bridge.mubx.dev/api/feedback", {
   method: "POST", headers: Object.assign({ Origin: "https://bridge.mubx.dev" }, headers), body: typeof body === "string" ? body : JSON.stringify(body),
 });
+const decode = (raw) => raw.split("Content-Transfer-Encoding: base64\r\n\r\n").slice(1).map((p) => Buffer.from(p.split("\r\n--")[0], "base64").toString("utf8"));
 const env = { FEEDBACK_TO: "owner@example.com" };
 
 test("a submission becomes one email with the Arabic text intact", async () => {
@@ -15,9 +16,21 @@ test("a submission becomes one email with the Arabic text intact", async () => {
   const [from, to, raw] = sent[0];
   assert.equal(from, FROM);
   assert.equal(to, env.FEEDBACK_TO);
-  const body = Buffer.from(raw.split("\r\n\r\n")[1], "base64").toString("utf8");
-  assert.match(body, /useful: ممتاز/);
-  assert.match(body, /version: 0\.9\.30/);
+  const [text, html] = decode(raw);
+  assert.match(text, /Most useful:\nممتاز/);
+  assert.match(html, /ممتاز/);
+  assert.match(html, /0\.9\.30/);
+});
+
+test("the pretty email shows stars and keeps typed markup as plain text", async () => {
+  const { handle } = await load();
+  let raw = "";
+  await handle(post({ rating: "4 - Good", want: "<img src=x onerror=alert(1)>" }), env, async (f, t, r) => { raw = r; });
+  assert.match(raw, /Subject: HTU Bridge feedback \(4\/5\)/);
+  const html = decode(raw)[1];
+  assert.match(html, /★★★★☆/);
+  assert.match(html, /&lt;img src=x/);
+  assert.doesNotMatch(html, /<img/);
 });
 
 test("typed text cannot add email headers", async () => {
