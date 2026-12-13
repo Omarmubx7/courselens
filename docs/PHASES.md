@@ -192,6 +192,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] 0.9.18: setup questions slide and move on by themselves; smaller helper download with the same engine and model (~950 MB to ~750 MB on Windows, ~3 GB to ~850 MB on Linux)
 - [x] 0.9.32: Firefox detected from the extension address (not `content.fetch`), refused file reads retry in the background page; videos uploaded to eLearning (`.mp4` etc.) are transcribed (background download, streamed to the helper); OpenDocument, RTF, HTML, EPUB and ZIP files read; course file updates after each transcript. Plan for the rest: `docs/READ-EVERYTHING.md`
 - [x] 0.9.33: local picture reader: pictures, picture-only PDF pages and unreadable PDFs are read by EasyOCR (Arabic + English) in the helper after the capture; "Text read from pictures" in the course file; installers add it as an optional step (needs the helper setup run again)
+- [x] 0.9.34: helper update prompt: the helper reports a version (HELPER_VERSION 2); after an extension update an older helper opens "Update your video reader" (same one-click installer), the popup keeps a reminder until done, and the fixed helper fills in videos and pictures of courses already captured. Students without the helper see nothing new
 - [ ] Live test in Firefox while signed in: capture a course, SIS search, transcript helper (owner)
 - [ ] Submit: Firefox (free), Edge (free), Opera (free), Chrome ($5)
 - [ ] Safari: only if students ask (Mac + Xcode + US$99/year)

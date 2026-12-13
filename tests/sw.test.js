@@ -13,6 +13,7 @@ function harness(opts) {
   const listeners = [];
   const nativeName = [];
   const badgeCalls = [];
+  const installed = [];
   const chrome = {
     action: {
       setBadgeText: async (details) => { badgeCalls.push(Object.assign({ method: "text" }, details)); },
@@ -22,7 +23,7 @@ function harness(opts) {
     runtime: {
       getURL: (p) => p,
       onMessage: { addListener: (fn) => listeners.push(fn) },
-      onInstalled: { addListener: () => {} },
+      onInstalled: { addListener: (fn) => installed.push(fn) },
       lastError: null,
       connectNative: (name) => {
         nativeName.push(name);
@@ -80,7 +81,7 @@ function harness(opts) {
   vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { send, store, nativeName, badgeCalls };
+  return { send, store, nativeName, badgeCalls, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -316,6 +317,35 @@ test("a helper without the picture reader: pictures skipped once, videos still t
   assert.equal(crawl.ocrOff, true);
   assert.match(crawl.transcribeNote, /run the helper setup again/);
   assert.equal(crawl.transcribeError, undefined);
+});
+
+for (const [name, pong, expectOpen, expectFlag] of [
+  ["an older helper (no version) gets the update page", { ok: true, ytdlp: true, whisper: true }, true, true],
+  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 2 }, false, false],
+  ["no helper installed gets nothing", null, false, false],
+]) {
+  test("after an extension update, " + name, async () => {
+    const opened = [];
+    const h = harness({
+      extra: { tabs: { create: (t) => opened.push(t.url) } },
+      onNative: (msg, reply, disconnect) => (pong ? reply(Object.assign({ id: msg.id }, pong)) : disconnect()),
+    });
+    h.fireInstalled({ reason: "update", previousVersion: "0.9.31" });
+    await until(() => "helperOutdated" in h.store);
+    assert.equal(h.store.helperOutdated, expectFlag);
+    assert.deepEqual(opened.filter((u) => /setup/.test(u)), expectOpen ? ["setup/index.html#install"] : []);
+  });
+}
+
+test("a capture that meets an older helper turns on the popup reminder", async () => {
+  const h = harness({
+    fetch: pngFetch([]),
+    onNative: (msg, reply) => reply(msg.cmd === "ocr" ? { id: msg.id, ok: false, error: "unknown command ocr" } : { id: msg.id, ok: true }),
+  });
+  await h.send({ action: "crawlReset", courseId: "78" });
+  await h.send({ action: "crawlPage", courseId: "78", page: pictureHome() });
+  await h.send({ action: "crawlDone", courseId: "78" });
+  await until(() => h.store.helperOutdated === true);
 });
 
 test("cached transcripts skip the native host entirely", async () => {

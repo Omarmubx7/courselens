@@ -930,8 +930,16 @@ $("bundle").onclick = () => exclusive("bundle", async () => {
   } catch (e) { fail(e); }
 });
 
+// An older helper is installed: remind until the student runs the setup again.
+function showHelperUpdate(outdated) {
+  $("helperUpd").style.display = outdated ? "inline-block" : "none";
+}
+chrome.storage.local.get("helperOutdated", (d) => showHelperUpdate(!!(d && d.helperOutdated)));
+$("helperUpd").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); };
+
 // Live progress: the service worker rewrites the crawl key as pages/transcripts arrive.
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.helperOutdated) showHelperUpdate(!!changes.helperOutdated.newValue);
   if (area === "local" && Object.keys(changes).some((k) => k.startsWith("crawl:") && !k.endsWith(":" + current.courseId))) {
     refreshPlanCount().catch(() => {});
   }

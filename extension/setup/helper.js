@@ -12,8 +12,12 @@
     linux: "HTU-Bridge-Transcript-Helper-Installer.sh",
   };
 
+  // The helper version this extension needs (host.py HELPER_VERSION).
+  const REQUIRED = 2;
+
   const listeners = [];
-  // status: checking | missing | waiting (installer downloaded) | ready
+  // status: checking | missing | outdated (an older helper answers) |
+  // waiting (installer downloaded) | ready
   const state = { status: "checking", report: "" };
   function set(status) {
     if (state.status === status) return;
@@ -25,11 +29,11 @@
   function ping() {
     return new Promise((resolve) => {
       let done = false;
-      const finish = (ready, text) => {
+      const finish = (ready, text, outdated) => {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        resolve({ ready, text });
+        resolve({ ready, text, outdated: !!outdated });
       };
       // Loading Whisper for the first time can take a while on a slow laptop.
       const timer = setTimeout(() => finish(false, "The helper did not answer within 60 seconds. Run the installer again, then check again."), 60000);
@@ -37,10 +41,13 @@
         const port = chrome.runtime.connectNative(HOST);
         port.onMessage.addListener((msg) => {
           if (msg && msg.ok) {
-            finish(!!(msg.ytdlp && msg.whisper), "Connected to the transcript helper.\n" +
+            const outdated = !(Number(msg.version) >= REQUIRED);
+            finish(!!(msg.ytdlp && msg.whisper) && !outdated, "Connected to the transcript helper.\n" +
+              "Version: " + (outdated ? "OLD (run the installer again)" : msg.version) + "\n" +
               "yt-dlp: " + (msg.ytdlp ? "yes" : "MISSING (run the installer again)") + "\n" +
               "Whisper: " + (msg.whisper ? "yes" : "MISSING (run the installer again)") + "\n" +
-              "Model: " + (msg.model || "?"));
+              "Picture reader: " + (msg.ocr ? "yes" : "no") + "\n" +
+              "Model: " + (msg.model || "?"), outdated);
           } else {
             finish(false, "Helper answered with an error: " + JSON.stringify(msg));
           }
@@ -68,8 +75,10 @@
     const r = await pinging;
     state.report = r.text;
     const wasReady = state.status === "ready";
-    set(r.ready ? "ready" : waiting ? "waiting" : "missing");
-    // First time it works: transcribe every captured course, no re-crawl needed.
+    set(r.ready ? "ready" : waiting ? "waiting" : r.outdated ? "outdated" : "missing");
+    try { chrome.storage.local.set({ helperOutdated: !r.ready && r.outdated }); } catch (e) { /* no storage in tests */ }
+    // First time it works (or works again after an update): transcribe and
+    // read every captured course, no re-crawl needed.
     if (r.ready && !wasReady) {
       Promise.resolve(chrome.runtime.sendMessage({ action: "transcribeAll" })).catch(() => { /* the next capture does it */ });
     }
@@ -80,11 +89,12 @@
   async function watch() {
     if (waiting) return;
     waiting = true;
+    state.wasOutdated = state.status === "outdated";
     set("waiting");
     const until = Date.now() + 2 * 60 * 60 * 1000;
     while (!(await check()) && Date.now() < until) await new Promise((r) => setTimeout(r, 5000));
     waiting = false;
-    if (state.status === "waiting") set("missing");
+    if (state.status === "waiting") set(state.wasOutdated ? "outdated" : "missing");
   }
 
   function saveBlob(filename, content) {
@@ -117,7 +127,7 @@
   }
 
   globalThis.HTHelper = {
-    state, check, download, saveBundled, extId, validId, isFirefox, os, fileName: fileFor[os],
+    state, check, download, saveBundled, extId, validId, isFirefox, os, fileName: fileFor[os], REQUIRED,
     onChange: (fn) => listeners.push(fn),
   };
 })();

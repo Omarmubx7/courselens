@@ -9,7 +9,9 @@ const { JSDOM } = require("jsdom");
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const EXT_ID = "abcdefghijklmnopabcdefghijklmnop";
-const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small" };
+const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small", ocr: true, version: 2 };
+// A helper from before 0.9.33: works, but sends no version.
+const OLD = { ok: true, ytdlp: true, whisper: true, model: "small" };
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 25));
 const openPages = [];
 test.after(() => openPages.forEach((w) => w.close())); // stops the page's timers
@@ -171,6 +173,31 @@ test("Setup: already installed shows It works, with no download", async () => {
   const p = await setupPage({ hash: "#install", pong: GOOD });
   assert.match(p.title(), /It works!/);
   assert.deepEqual(p.downloads, []);
+});
+
+test("Setup: an older helper gets Update now, the same one-click installer, then It works", async () => {
+  const opts = { hash: "#install", pong: OLD };
+  const p = await setupPage(opts);
+  assert.equal(p.title(), "Update your video reader");
+  assert.equal(p.$("install").textContent, "Update now");
+  assert.match(p.$("screen").textContent, /captured courses stay/);
+  assert.equal(p.local.helperOutdated, true);
+  assert.deepEqual(p.sent.filter((a) => a === "transcribeAll"), []); // nothing to do with an old helper
+  await p.press("install");
+  assert.deepEqual(p.downloads, ["HTU-Bridge-Transcript-Helper-Installer.cmd"]);
+  assert.equal(p.title(), "Now open the file you downloaded");
+  opts.pong = GOOD; // the installer has replaced the helper
+  await p.press("checkNow");
+  await tick();
+  assert.match(p.title(), /It works!/);
+  assert.equal(p.local.helperOutdated, false);
+  assert.equal(p.sent.filter((a) => a === "transcribeAll").length, 1); // fills old courses in
+});
+
+test("Settings: an older helper shows Update needed and the big update button", async () => {
+  const p = await setupPage({ local: { onboarded: true }, pong: OLD });
+  assert.equal(p.$("goInstall").textContent, "Update your video reader");
+  assert.match(p.$("screen").textContent, /Update needed/);
 });
 
 test("Setup: install is off until the extension has a real id", async () => {

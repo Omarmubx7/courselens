@@ -182,7 +182,15 @@
         focus: check,
       };
     }
-    const b = h("button", { type: "button", id: "install", class: "huge", disabled: !HTHelper.validId, onclick: install }, t("vidBtn"));
+    const b = h("button", { type: "button", id: "install", class: "huge", disabled: !HTHelper.validId, onclick: install }, t(st === "outdated" ? "updBtn" : "vidBtn"));
+    // An older helper answers: same installer, it replaces the old one in place.
+    if (st === "outdated") {
+      return {
+        nodes: [h("h1", {}, t("updQ")), b, h("p", { class: "lead" }, t("updP")), h("p", { class: "note" }, t("updNote")),
+          !HTHelper.validId && h("p", { class: "problem" }, t("badId")), oops, nav(btn("later", next, "link", "next"))],
+        focus: b,
+      };
+    }
     return {
       nodes: [h("h1", {}, t("vidQ")), b, h("p", { class: "lead" }, t("vidP")), h("p", { class: "note" }, t("vidNote")),
         HTHelper.os !== "windows" && h("p", { class: "note" }, t("vidPy")),
@@ -205,13 +213,13 @@
 
   function homeScreen() {
     const st = HTHelper.state.status;
-    const vid = t({ ready: "vOk", waiting: "vWait", missing: "vNo" }[st] || "vCheck");
+    const vid = t({ ready: "vOk", waiting: "vWait", missing: "vNo", outdated: "vOld" }[st] || "vCheck");
     const lang = { English: t("langEn"), Arabic: t("langAr"), "Arabic + English": t("langBoth") }[profile.language];
     const row = (k, v, to) => h("li", {}, h("span", { class: "k" }, t(k)), h("span", { class: "v", dir: "auto" }, v || t("notSet")),
       h("button", { type: "button", class: "link", id: "edit-" + to, "aria-label": t("change") + ": " + t(k), onclick: () => open(to) }, t("change")));
     return {
       nodes: [h("h1", {}, t(name() ? "homeQ" : "homeQ0")),
-        st === "missing" && h("button", { type: "button", id: "goInstall", class: "huge", onclick: () => open("install") }, t("vidQ")),
+        (st === "missing" || st === "outdated") && h("button", { type: "button", id: "goInstall", class: "huge", onclick: () => open("install") }, t(st === "outdated" ? "updQ" : "vidQ")),
         h("ul", { class: "rows" },
           row("kVid", vid, "install"), row("kName", name(), "name"), row("kMajor", profile.major, "major"),
           row("kAi", aiName() || (HTAiSites.chosen(profile).includes("other") ? t("aiOther") : ""), "ai"), row("kLang", lang, "lang")),

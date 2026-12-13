@@ -24,6 +24,11 @@ MODEL = os.environ.get("HTU_WHISPER_MODEL", "small")
 # The ffmpeg the installer put next to us, used when the computer has none.
 os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + os.path.join(HERE, "bin")
 MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
+# Raise when the extension needs a new helper command (file upload, OCR...).
+# Helpers before 0.9.33 send no version at all; the extension then asks the
+# student to run the setup again. Keep in step with REQUIRED in setup/helper.js
+# and HELPER_REQUIRED in background/sw.js.
+HELPER_VERSION = 2
 
 PROTO = sys.stdout.buffer
 try:
@@ -415,7 +420,7 @@ def ping(msg):
         whisper_ok = True
     except Exception:
         whisper_ok = False
-    return {"id": msg.get("id"), "ok": True, "ytdlp": ytdlp_ok, "whisper": whisper_ok, "model": MODEL, "ocr": ocr_ready()}
+    return {"id": msg.get("id"), "ok": True, "ytdlp": ytdlp_ok, "whisper": whisper_ok, "model": MODEL, "ocr": ocr_ready(), "version": HELPER_VERSION}
 
 
 def main():

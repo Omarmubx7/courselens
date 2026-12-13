@@ -33,6 +33,9 @@
       homeQ: "Hi, {name}", homeQ0: "Your settings",
       kName: "Name", kMajor: "Major", kAi: "AI", kLang: "Answers in", kVid: "Lecture videos",
       vOk: "✓ Installed", vNo: "Not installed", vWait: "Installing…", vCheck: "Checking…", how: "How to use",
+      updQ: "Update your video reader", updBtn: "Update now", vOld: "Update needed",
+      updP: "HTU Bridge got new powers: it now reads videos uploaded to eLearning and the words inside pictures and scanned PDFs. Your reader needs a quick update for that.",
+      updNote: "Same one-click installer as before. Your captured courses stay. About 250 MB more, so use Wi-Fi.",
     },
     ar: {
       other: "English",
@@ -65,6 +68,9 @@
       homeQ: "أهلاً {name}", homeQ0: "إعداداتك",
       kName: "الاسم", kMajor: "التخصص", kAi: "الذكاء الاصطناعي", kLang: "لغة الإجابات", kVid: "فيديوهات المحاضرات",
       vOk: "✓ مثبّت", vNo: "مش مثبّت", vWait: "عم يتثبّت…", vCheck: "عم نفحص…", how: "طريقة الاستخدام",
+      updQ: "حدّث قارئ الفيديو", updBtn: "حدّث الآن", vOld: "بحاجة تحديث",
+      updP: "HTU Bridge صار أقوى: بيقرأ الفيديوهات المرفوعة على eLearning والكلام اللي جوّا الصور وملفات PDF الممسوحة. القارئ عندك بده تحديث سريع لهيك.",
+      updNote: "نفس ملف التثبيت بضغطة وحدة. المساقات اللي حفظتها بتضل. تقريباً 250 ميجا زيادة، فاستخدم الواي فاي.",
     },
   };
 })();

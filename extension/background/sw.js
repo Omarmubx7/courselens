@@ -362,7 +362,10 @@ async function transcribeOne(session, video, onStage, fetchImpl) {
       return ask();
     }
     // A helper from before 0.9.32 treats every id as Vimeo.
-    if (/could not download audio/.test(msg)) throw new Error("this video needs the updated helper: run the helper setup again");
+    if (/could not download audio/.test(msg)) {
+      chrome.storage.local.set({ helperOutdated: true });
+      throw new Error("this video needs the updated helper: run the helper setup again");
+    }
     throw e;
   }
 }
@@ -445,7 +448,12 @@ async function transcribeCourse(crawl) {
         } catch (e) {
           if (transcribeCancelled) break;
           const msg = (e && e.message) || "picture reading failed";
-          if (isOcrMissing(msg)) { ocrOff = true; crawl.ocrOff = true; }
+          if (isOcrMissing(msg)) {
+            ocrOff = true;
+            crawl.ocrOff = true;
+            // An older helper (no OCR command at all): the popup offers the update.
+            if (/unknown command/i.test(msg)) await chrome.storage.local.set({ helperOutdated: true });
+          }
           else if (isFatalHostError(msg)) { crawl.transcribeError = msg; break; }
           else { ocrFailed += 1; lastError = msg; }
           crawl.tr.done = i + 1;
@@ -974,11 +982,48 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   return true; // async response
 });
 
+// The helper version this extension needs (host.py HELPER_VERSION).
+const HELPER_REQUIRED = 2;
+
+// Asks the installed helper which version it is. Resolves "none" (not
+// installed or not starting), "old" or "current"; never rejects.
+function helperState() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+    const timer = setTimeout(() => finish("none"), 60000); // first Whisper import can be slow
+    try {
+      const port = chrome.runtime.connectNative(HOST);
+      port.onMessage.addListener((msg) => {
+        finish(msg && msg.ok ? (Number(msg.version) >= HELPER_REQUIRED ? "current" : "old") : "none");
+        try { port.disconnect(); } catch (e) { /* gone */ }
+      });
+      port.onDisconnect.addListener(() => finish("none"));
+      port.postMessage({ id: 1, cmd: "ping" });
+    } catch (e) {
+      finish("none");
+    }
+  });
+}
+
+// After an extension update: a student with an older helper gets the update
+// page once (same one-click installer); the popup keeps a reminder until done.
+// Students who never installed the helper see nothing new.
+async function checkHelperAfterUpdate() {
+  const st = await helperState();
+  await chrome.storage.local.set({ helperOutdated: st === "old" });
+  if (st === "old") {
+    try { chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); } catch (e) { /* no tabs API in tests */ }
+  }
+  return st;
+}
+
 chrome.runtime.onInstalled.addListener((details) => {
-  // First install only (not updates): ask the setup questions.
+  // First install: ask the setup questions.
   if (details && details.reason === "install") {
     try { chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html") }); } catch (e) { /* no tabs API in tests */ }
   }
+  if (details && details.reason === "update") checkHelperAfterUpdate().catch((e) => console.error("helper check:", e));
   chrome.storage.sync.get("profile", (d) => {
     if (!d.profile) chrome.storage.sync.set({ profile: { major: "", courses: "", language: "English" } });
   });
