@@ -49,7 +49,8 @@
 - [x] Embed transcripts in the bundle (`#### Transcript — …`, `transcripts:` front-matter), links stay when text is unavailable
 - [x] Popup shows transcript progress and a cancel control; stale states rebuilt from cache
 - [x] Retry transcripts without re-crawling: popup auto-retries on open, "Get video transcripts" button, install-page check starts all courses; one bad video no longer stops the pass; installer pins the absolute Python path and registers Brave/Chromium too
-- [x] Transcripts-only export (`<course>-transcripts.md`) with a per-video picker (select all/none, unchecked videos excluded)
+- [x] Transcripts-only export (`<course>-transcripts.md`) with a per-video picker (select all/none, unchecked videos excluded) (removed in 0.11.0: one copy has everything)
+- [x] 0.11.0: Vimeo videos are transcribed while the course is still being read; videos and pictures bars stacked above the reading card at the bottom right of the course page (0.11.1: not in the popup)
 
 ## Phase 3c: SIS portal (read-only)
 - [x] Content script for `sis.htu.edu.jo/Classes.aspx` (SIS) — never fills/clicks/submits anything
@@ -193,6 +194,12 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] 0.9.32: Firefox detected from the extension address (not `content.fetch`), refused file reads retry in the background page; videos uploaded to eLearning (`.mp4` etc.) are transcribed (background download, streamed to the helper); OpenDocument, RTF, HTML, EPUB and ZIP files read; course file updates after each transcript. Plan for the rest: `docs/READ-EVERYTHING.md`
 - [x] 0.9.33: local picture reader: pictures, picture-only PDF pages and unreadable PDFs are read by EasyOCR (Arabic + English) in the helper after the capture; "Text read from pictures" in the course file; installers add it as an optional step (needs the helper setup run again)
 - [x] 0.9.34: helper update prompt: the helper reports a version (HELPER_VERSION 2); after an extension update an older helper opens "Update your video reader" (same one-click installer), the popup keeps a reminder until done, and the fixed helper fills in videos and pictures of courses already captured. Students without the helper see nothing new
+- [x] 0.9.35: from a live CRP course: picture-only slides are named and SmartArt words read, `captured_at` is when the course was read, late/overdue work is marked in "Where you stand", course-page videos are named, interrupted transcripts resume, a long transcript is no longer marked done, stopping one course leaves another running
+- [x] 0.9.36: the course tab no longer freezes while PDFs are read (pdf.js worker) or crawls at a snail's pace when hidden; the helper runs at below-normal priority on a third of the cores, one heavy job at a time; long recordings are done in 3-minute pieces and resume; pictures are read beside the video on computers with 8+ threads; cut-off work resumes by itself and a file that stops it 3 times is skipped (needs the helper setup run again)
+- [x] 0.9.37: the helper uses faster-whisper when it installs (about 2x quicker, under half the memory; openai-whisper stays as the fallback) and picks the `base` model on computers with 4 threads or under 6 GB (needs the helper setup run again)
+- [x] 0.9.38: the helper times real pieces; two slow ones in a row move that computer to the `base` model and it remembers (needs the helper setup run again)
+- [x] 0.9.39: a capture that failed is retried when the course is opened again; the popup says transcripts run on the student's computer
+- [x] 0.10.0: the release of the 0.9.35-0.9.39 work above; versions follow MAJOR.MINOR.PATCH (features bump MINOR, fixes PATCH); Firefox smoke check updated for the multi-AI setup screen and passing
 - [ ] Live test in Firefox while signed in: capture a course, SIS search, transcript helper (owner)
 - [ ] Submit: Firefox (free), Edge (free), Opera (free), Chrome ($5)
 - [ ] Safari: only if students ask (Mac + Xcode + US$99/year)

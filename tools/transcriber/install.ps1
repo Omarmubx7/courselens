@@ -63,6 +63,14 @@ Step 2 "Installing yt-dlp and openai-whisper (~200 MB the first time)"
 if ($LASTEXITCODE -ne 0) { Die "pip install failed. Check your network, then re-run." }
 Ok "yt-dlp and openai-whisper installed"
 
+# --- 2a. faster speech engine (optional) --------------------------------------
+# Same Whisper models, quicker on a normal processor and about half the memory.
+# Without it the helper uses openai-whisper, installed above.
+# av 19 broke faster-whisper's file reading, so it is held below that.
+& $python -m pip install --user faster-whisper "av<19"
+if ($LASTEXITCODE -ne 0) { Warn "Faster speech engine not installed (videos still work, only slower)." }
+else { Ok "faster speech engine installed" }
+
 # --- 2b. picture reader (optional) -------------------------------------------
 # EasyOCR (Arabic + English) and PyMuPDF read pictures and scanned PDF pages.
 # Keep the PyTorch Whisper already uses: a newer torchvision would pull a new torch.

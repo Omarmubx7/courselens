@@ -16,7 +16,7 @@ The helper uses models already trained for this, run on the student's own comput
 
 | Job | Engine | Why |
 |---|---|---|
-| Speech to text | Whisper (already installed) | Arabic, English and code-switching |
+| Speech to text | Whisper models run by faster-whisper (fallback: openai-whisper); `base` on small computers, `small` otherwise | Arabic, English and code-switching |
 | Pictures to text (OCR) | EasyOCR, Arabic + English | runs on the PyTorch Whisper already installs; no extra engine |
 | PDF pages to pictures | PyMuPDF | small pip package, no system install |
 | Video/audio to sound | ffmpeg (already installed) | any container or codec |
@@ -46,7 +46,9 @@ The course file is built the moment the capture ends; transcripts are a
 separate background job that adds each transcript to the file as it lands.
 Quick work goes first (Vimeo captions), long uploaded videos last. Whisper
 already uses every CPU core for one video, so two Whisper jobs at once on one
-laptop are not faster and double the memory. What can still overlap is
+laptop are not faster and double the memory, so there is only ever one.
+Since 0.9.36 pictures are read in a second lane beside the video, and long
+recordings are saved piece by piece so they resume. What can still overlap is
 downloading the next video while the current one transcribes (item 9).
 
 ## Order of work
@@ -64,6 +66,7 @@ downloading the next video while the current one transcribes (item 9).
 
 ## Needs the owner's OK first
 
+- **A transcription server** (for computers too weak to do it themselves): not built. It costs money every month, lecture audio would leave the student's computer, and it breaks the no-backend rule in `AGENTS.md`. If it is ever needed: opt-in, and each lecture transcribed once and shared, not once per student.
 - **Live video / live lectures**: capturing a tab's sound needs the `tabCapture` (or `offscreen`) permission. Hard rule 2: ask first.
 - **Describing diagrams** (not just reading their words): a local picture-describing model (for example Florence-2, about 1 GB). Local and free, but it is a model that writes text, so it needs a decision against "no AI calls".
 - **Packet Tracer `.pka`**: encrypted format; reading it means reimplementing a reverse-engineered decoder. Flag only, for now.

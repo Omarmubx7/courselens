@@ -21,7 +21,30 @@
     return "about " + Math.floor(min / 60) + " h " + (min % 60) + " min left";
   }
 
-  const api = { secondsLeft, label };
+  // One line per kind of work, stacked: the popup and the card on the course
+  // page show the same ones. `videos` is how many the pages read so far hold.
+  function bars(crawl, videos) {
+    const c = crawl || {};
+    const tr = c.tr || {};
+    const reading = c.status === "running";
+    const read = !reading ? 100 : c.total ? Math.min(100, Math.round((c.done / c.total) * 100)) : 0;
+    const out = [{ id: "read", label: "Pages and files", pct: read, text: !reading ? "done" : c.total ? c.done + " of " + c.total : "starting" }];
+    const add = (id, name, line) => {
+      if (!line || !line.total) return;
+      const waiting = line.done < line.total ? (reading && !line.current ? "after reading" : "waiting") : "";
+      out.push({ id, label: name, pct: line.pct, text: line.done + " of " + line.total + " · " + (line.current || waiting || "done") });
+    };
+    let video = tr.video;
+    if (videos && (!video || videos > video.total)) {
+      const done = (video && video.done) || 0;
+      video = { total: videos, done, pct: Math.floor((done / videos) * 100), current: video && video.current };
+    }
+    add("video", "Videos", video);
+    add("pictures", "Pictures and scans", tr.pictures);
+    return out;
+  }
+
+  const api = { secondsLeft, label, bars };
   globalThis.HTProgress = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

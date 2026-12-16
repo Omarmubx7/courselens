@@ -63,6 +63,27 @@
     return out;
   }
 
+  // Parsing a PDF on the page's own thread froze the course tab. Run it in a
+  // worker made from our packaged copy; if the page refuses, parse here as before.
+  let workerTried = false;
+  async function startWorker(lib, url) {
+    if (workerTried || typeof Worker !== "function" || typeof location === "undefined" || !/^https:$/.test(location.protocol)) return;
+    workerTried = true;
+    try {
+      const code = await (await fetch(url)).text();
+      const blob = new Blob([code, "\n;self.postMessage({ htuReady: 1 });"], { type: "text/javascript" });
+      const worker = new Worker(URL.createObjectURL(blob));
+      const ready = await new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), 5000);
+        worker.onmessage = (e) => { if (e.data && e.data.htuReady) { clearTimeout(timer); resolve(true); } };
+        worker.onerror = () => { clearTimeout(timer); resolve(false); };
+      });
+      worker.onmessage = worker.onerror = null;
+      if (ready) lib.GlobalWorkerOptions.workerPort = worker;
+      else worker.terminate();
+    } catch (e) { /* the fake worker still extracts */ }
+  }
+
   async function extractPdf(bytes, opts) {
     const o = Object.assign({}, DEFAULTS, opts || {});
     const lib = globalThis.pdfjsLib;
@@ -73,6 +94,7 @@
     try {
       lib.GlobalWorkerOptions.workerSrc = getURL("vendor/pdfjs/pdf.worker.min.js");
     } catch (e) { /* worker optional; fake worker will be used */ }
+    await startWorker(lib, getURL("vendor/pdfjs/pdf.worker.min.js"));
     const doc = await lib.getDocument({
       data: bytes,
       isEvalSupported: false,
@@ -88,7 +110,9 @@
     }
     const base = pdfMarkdown(pageTexts, o);
     const thinPages = thin(pageTexts);
-    return { markdown: base.markdown, pages: base.pages, pageCount: doc.numPages, truncated: base.truncated || doc.numPages > o.maxPages, thinPages };
+    const pageCount = doc.numPages;
+    if (doc.destroy) await doc.destroy(); // give the memory back before the next file
+    return { markdown: base.markdown, pages: base.pages, pageCount, truncated: base.truncated || pageCount > o.maxPages, thinPages };
   }
 
   globalThis.HTPdf = { extractPdf, pdfMarkdown, joinItems, thin };

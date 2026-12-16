@@ -173,7 +173,6 @@ function syncControls() {
   $("dl").disabled = pending.has("dl");
   $("vid").disabled = active || pending.has("vid");
   $("bundle").disabled = !current.courseId || active || !pages || pending.has("bundle");
-  $("tx").disabled = active || pending.has("tx");
   $("crawl").disabled = crawlPending;
   renderHero();
 }
@@ -267,10 +266,15 @@ function heroState() {
   const stats = HTBundle.bundleStats(c.pages);
   const line = [plural(stats.pages, "page"), plural(stats.videos, "video"), plural(stats.deadlines, "deadline")].join(" · ");
   if (c.status === "transcribing") {
+    // Videos and pictures together: the button opens when both are finished.
     const tr = c.tr || {};
-    const pct = tr.total ? Math.min(100, Math.round(((tr.done || 0) / tr.total) * 100)) : 0;
-    const eta = tr.done ? ", " + HTProgress.label(HTProgress.secondsLeft(c.transcribeAt, tr.done, tr.total)) : "";
-    return { title: "Course ready · transcribing " + pct + "%" + eta, sub: line + ". Transcripts are added as they finish.", go: "Copy course for AI", act: "course", save: true, pct };
+    const lines = [tr.video, tr.pictures].filter((l) => l && l.total);
+    const sum = (key) => (lines.length ? lines.reduce((n, l) => n + (l[key] || 0), 0) : tr[key] || 0);
+    const done = sum("done");
+    const total = sum("total");
+    const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    const eta = done ? ", " + HTProgress.label(HTProgress.secondsLeft(c.transcribeAt, done, total)) : "";
+    return { title: "Almost ready · " + pct + "%" + eta, sub: line + ". Still reading videos and pictures; Copy opens when they finish. To copy without them, press Stop transcripts below. This runs on your computer, so a little slowness is normal.", go: "Copy course for AI", act: "course", disabled: true, pct };
   }
   const partial = c.status !== "done";
   if (!partial && VERSION && c.extVersion !== VERSION) {
@@ -324,7 +328,7 @@ async function countMissing() {
 }
 
 async function startTranscripts(quiet) {
-  const r = await chrome.runtime.sendMessage({ action: "transcribeStart", courseId: current.courseId });
+  const r = await chrome.runtime.sendMessage({ action: "transcribeStart", courseId: current.courseId, manual: !quiet });
   if (quiet) return r;
   if (r && r.ok === false) fail(r.error);
   else if (r && r.queued) status("Transcribing " + r.missing + " video(s) locally. You can close this popup.");
@@ -631,67 +635,6 @@ async function cachedOcr(crawl) {
   return out;
 }
 
-// Video picker: which videos go into a transcripts-only export.
-const pick = { key: "", checked: new Set() };
-
-async function refreshPickerBadges() {
-  const videos = current.crawl && current.crawl.pages ? HTTranscripts.collect(current.crawl.pages) : [];
-  if (!videos.length) return;
-  const cached = await cachedTranscripts(current.crawl);
-  const done = videos.filter((v) => cached[v.id]).length;
-  const el = document.getElementById("txcount");
-  if (el) el.textContent = done + "/" + videos.length + " transcribed";
-}
-
-function renderVideoPicker() {
-  const box = $("videopick");
-  const btn = $("tx");
-  const c = current.crawl;
-  const videos = c && c.pages ? HTTranscripts.collect(c.pages) : [];
-  if (!videos.length) { box.style.display = "none"; btn.style.display = "none"; return; }
-  box.style.display = ""; btn.style.display = ""; btn.disabled = false;
-  const key = current.courseId + ":" + videos.map((v) => v.id).join(",");
-  if (pick.key === key) { refreshPickerBadges(); return; }
-  pick.key = key;
-  pick.checked = new Set(videos.map((v) => v.id));
-
-  box.replaceChildren();
-  const head = document.createElement("div");
-  head.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px";
-  const allLabel = document.createElement("label");
-  allLabel.style.fontSize = "12px";
-  const allBox = document.createElement("input");
-  allBox.type = "checkbox"; allBox.id = "txall"; allBox.checked = true;
-  allLabel.append(allBox, " All videos");
-  const count = document.createElement("span");
-  count.id = "txcount"; count.style.color = "#555";
-  head.append(allLabel, count);
-  box.appendChild(head);
-  const list = document.createElement("div");
-  videos.forEach((v) => {
-    const row = document.createElement("label");
-    row.style.cssText = "display:block;padding:1px 2px;cursor:pointer";
-    const cb = document.createElement("input");
-    cb.type = "checkbox"; cb.className = "txpick"; cb.dataset.id = v.id; cb.checked = true;
-    row.append(cb, " " + v.title);
-    list.appendChild(row);
-  });
-  box.appendChild(list);
-  document.getElementById("txall").onchange = (e) => {
-    list.querySelectorAll(".txpick").forEach((cbox) => { cbox.checked = e.target.checked; });
-    pick.checked = e.target.checked ? new Set(videos.map((v) => v.id)) : new Set();
-  };
-  box.onchange = (e) => {
-    const tgt = e.target;
-    if (!tgt.classList || !tgt.classList.contains("txpick")) return;
-    const id = tgt.getAttribute("data-id");
-    if (tgt.checked) pick.checked.add(id); else pick.checked.delete(id);
-    const all = [...list.querySelectorAll(".txpick")];
-    document.getElementById("txall").checked = all.every((cbox) => cbox.checked);
-  };
-  refreshPickerBadges();
-}
-
 function setProgress(done, total, current, kind) {
   if (done == null || total == null) { $("progress").style.display = "none"; return; }
   const finished = Math.max(0, Number(done) || 0);
@@ -756,7 +699,6 @@ function renderCrawl() {
   $("crawlbar").style.display = c && c.status === "done" && !c.transcribeError && !c.bundleError && !c.transcribeNote ? "none" : "";
   $("crawlbar").title = [c && c.error, c && c.transcribeError, c && c.bundleError].filter(Boolean).join("\n");
   $("setup").classList.toggle("attn", !!(c && c.transcribeError));
-  renderVideoPicker();
   syncControls();
   if (c && c.status === "running") setProgress(c.done, c.total, c.current, "running");
   else if (c && c.status === "transcribing") {
@@ -898,24 +840,6 @@ $("crawl").onclick = async () => {
     renderCrawl();
   }
 };
-
-$("tx").onclick = () => exclusive("tx", async () => {
-  const c = current.crawl;
-  if (!c || !(c.pages || []).length) return status("Read the course first.");
-  const chosen = HTTranscripts.collect(c.pages).filter((v) => pick.checked.has(v.id));
-  if (!chosen.length) return status("Pick at least one video.");
-  try {
-    const cached = await cachedTranscripts(c);
-    const sourceUrl = ((c.pages.find((p) => p.source_url) || {}).source_url) || "";
-    const out = HTTranscripts.transcriptPack(chosen, cached, {
-      title: c.courseTitle,
-      courseId: c.courseId,
-      sourceUrl,
-    });
-    download(out.markdown, slug(c.courseTitle) + "-transcripts.md", "text/markdown");
-    status("Transcripts: " + out.transcribed + "/" + out.total + " transcribed (" + out.markdown.length + " chars)");
-  } catch (e) { fail(e); }
-});
 
 $("bundle").onclick = () => exclusive("bundle", async () => {
   const c = current.crawl;

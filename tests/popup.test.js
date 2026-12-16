@@ -122,7 +122,6 @@ test("live storage updates re-render progress", async () => {
   assert.equal(p.w.document.getElementById("crawl").disabled, false, "cancel stays available");
   assert.equal(p.w.document.getElementById("bundle").disabled, true);
   assert.equal(p.w.document.getElementById("vid").disabled, true);
-  assert.equal(p.w.document.getElementById("tx").disabled, true);
 
   p.storageListeners.forEach((fn) => fn({ "crawl:8356": { newValue: CRAWL } }, "local"));
   assert.equal(p.w.document.getElementById("progress").style.display, "none");
@@ -308,35 +307,6 @@ test("unchecking the context pack rebuilds instead of reusing the stored bundle"
   assert.match(p.text("s"), /Bundle: 2 pages/);
 });
 
-test("transcripts export downloads every checked video with its text", async () => {
-  const p = popup({ local: { "tx:1": { id: "1", text: "hello class", source: "whisper:small" } } });
-  await tick(p.w);
-  assert.equal(p.w.document.getElementById("tx").style.display, "");
-  const box = p.w.document.getElementById("videopick");
-  assert.equal(box.style.display, "");
-  assert.equal(box.querySelectorAll(".txpick").length, 1);
-  assert.equal(box.querySelectorAll(".txpick")[0].checked, true);
-
-  await p.w.document.getElementById("tx").onclick();
-  await tick(p.w);
-  assert.deepEqual(p.download, ["networking-fall-27-all-sections-transcripts.md"]);
-  const md = await p.blobs[0].text();
-  assert.match(md, /^type: transcripts$/m);
-  assert.match(md, /^transcribed: 1$/m);
-  assert.match(md, /hello class/);
-  assert.match(md, /## 1\. Key Concepts/);
-});
-
-test("unchecking every video blocks the transcripts export", async () => {
-  const p = popup({ local: { "tx:1": { id: "1", text: "hello", source: "whisper:small" } } });
-  await tick(p.w);
-  p.w.document.querySelector(".txpick").click();
-  await p.w.document.getElementById("tx").onclick();
-  await tick(p.w);
-  assert.deepEqual(p.download, []);
-  assert.equal(p.text("s"), "Pick at least one video.");
-});
-
 test("transcriber problems are surfaced in the popup", async () => {
   const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
   await tick(p.w);
@@ -375,11 +345,13 @@ test("hero: running crawl shows percent and disables the big button", async () =
   assert.equal(p.w.document.getElementById("heroFill").style.width, "25%");
 });
 
-test("hero: transcribing course can already be copied", async () => {
+test("hero: copy stays grey until videos and pictures are finished", async () => {
   const p = popup({ crawl: { ...CRAWL, status: "transcribing", updatedAt: new Date().toISOString(), tr: { done: 1, total: 2 } } });
   await tick(p.w);
   assert.equal(p.text("go"), "Copy course for AI");
-  assert.equal(p.w.document.getElementById("go").disabled, false);
+  assert.match(p.text("heroTitle"), /Almost ready · 50%/);
+  assert.equal(p.w.document.getElementById("go").disabled, true);
+  assert.equal(p.w.document.getElementById("save").style.display, "none", "no half file either");
 });
 
 test("hero: non-HTU tab sends the student to eLearning", async () => {

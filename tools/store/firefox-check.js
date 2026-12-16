@@ -147,10 +147,12 @@ async function evalIn(context, expr) {
       document.getElementById("answer").form.requestSubmit();
       await wait(); seen.push(title());
     }
-    for (const value of ["claude", "English"]) {
-      document.querySelector('[data-value="' + value + '"]').click();
-      await wait(); seen.push(title());
-    }
+    // Several AIs can be picked, so that screen waits for Next; language moves on by itself.
+    document.querySelector('[data-value="claude"]').click();
+    document.getElementById("next").click();
+    await wait(); seen.push(title());
+    document.querySelector('[data-value="English"]').click();
+    await wait(); seen.push(title());
     const { profile } = await chrome.storage.sync.get("profile");
     const install = document.getElementById("install");
     return { seen, profile, id: chrome.runtime.id, install: !!install && !install.disabled };

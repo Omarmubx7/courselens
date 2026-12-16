@@ -16,11 +16,12 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+from contextlib import contextmanager
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.path.join(HERE, "cache")
 REFERER = "https://elearning.htu.edu.jo/"
-MODEL = os.environ.get("HTU_WHISPER_MODEL", "small")
 # The ffmpeg the installer put next to us, used when the computer has none.
 os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + os.path.join(HERE, "bin")
 MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
@@ -28,7 +29,107 @@ MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
 # Helpers before 0.9.33 send no version at all; the extension then asks the
 # student to run the setup again. Keep in step with REQUIRED in setup/helper.js
 # and HELPER_REQUIRED in background/sw.js.
-HELPER_VERSION = 2
+HELPER_VERSION = 5
+
+# The student is using this computer while we work: take a share of the cores,
+# never all of them (two thirds stay free for Whisper, more for pictures).
+CPUS = os.cpu_count() or 4
+
+
+def ram_gb():
+    """Installed memory, or 0 when it cannot be read."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            kb = ctypes.c_ulonglong(0)
+            ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(ctypes.byref(kb))
+            return kb.value / 1048576
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1024 ** 3
+    except Exception:
+        return 0
+
+
+def pick_model(cpus, ram):
+    """Small computers get the small-footprint model, so it runs everywhere."""
+    return "base" if cpus <= 4 or 0 < ram < 6 else "small"
+
+
+# Counting threads says little about an old processor, so real pieces are timed
+# too. Two slow ones in a row (one can just be a busy moment) move this computer
+# to the light model for good; running the setup of a newer helper asks again.
+SPEED_FILE = os.path.join(HERE, "speed.json")
+SLOW_BELOW = 1.5  # seconds of audio per second of work
+SLOW_LIMIT = 2
+JUDGE_SECONDS = 60  # shorter pieces are too noisy to judge
+
+
+def read_speed():
+    try:
+        with open(SPEED_FILE, encoding="utf-8") as fh:
+            saved = json.load(fh)
+        return saved if saved.get("version") == HELPER_VERSION else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def write_speed(slow, model=None):
+    try:
+        with open(SPEED_FILE, "w", encoding="utf-8") as fh:
+            json.dump({"version": HELPER_VERSION, "slow": slow, "model": model}, fh)
+    except OSError:
+        pass
+
+
+FORCED_MODEL = os.environ.get("HTU_WHISPER_MODEL")
+MODEL = FORCED_MODEL or read_speed().get("model") or pick_model(CPUS, ram_gb())
+
+
+def judge_speed(audio_seconds, work_seconds):
+    global MODEL, _model
+    if FORCED_MODEL or MODEL != "small" or audio_seconds < JUDGE_SECONDS:
+        return
+    saved = read_speed()
+    if audio_seconds / max(work_seconds, 0.001) >= SLOW_BELOW:
+        if saved.get("slow"):
+            write_speed(0)
+        return
+    slow = saved.get("slow", 0) + 1
+    if slow < SLOW_LIMIT:
+        write_speed(slow)
+        return
+    log("this computer is slow with the small model; using base from now on")
+    previous, MODEL, _model = _model, "base", None
+    try:
+        get_model()
+    except Exception as exc:  # could not fetch it: keep the one that works
+        log("base model unavailable:", exc)
+        MODEL, _model = "small", previous
+        return
+    write_speed(slow, "base")
+WHISPER_THREADS = max(2, CPUS // 3)
+OCR_THREADS = max(1, CPUS // 6)
+# Long recordings are done in pieces, each saved as it finishes, so a restart
+# carries on instead of starting over.
+CHUNK_SECONDS = 180
+SAMPLE_RATE = 16000
+
+
+def be_gentle():
+    """Below-normal priority: typing and browsing always go first. ffmpeg and
+    yt-dlp started from here inherit it."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32
+            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+            kernel32.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x4000)
+        else:
+            os.nice(10)
+    except Exception:
+        pass
 
 PROTO = sys.stdout.buffer
 try:
@@ -60,8 +161,13 @@ def send(msg):
         msg["text"] = msg.get("text", "")[: MAX_PAYLOAD // 4]
         msg["truncated"] = True
         data = json.dumps(msg, ensure_ascii=False).encode("utf-8")
-    PROTO.write(struct.pack("<I", len(data)) + data)
-    PROTO.flush()
+    try:
+        PROTO.write(struct.pack("<I", len(data)) + data)
+        PROTO.flush()
+    except OSError:
+        # The browser stopped listening (Stop, or it closed). Do not keep the
+        # computer busy for nobody; finished pieces are already saved.
+        os._exit(0)
 
 
 def log(*args):
@@ -130,14 +236,74 @@ def fetch_audio(url, workdir):
     return ""
 
 
+def engine():
+    """faster-whisper where it installs (quicker, half the memory), otherwise
+    the original Whisper, which the installer always puts there."""
+    try:
+        import faster_whisper  # noqa: F401
+
+        return "faster-whisper"
+    except Exception:
+        return "openai-whisper"
+
+
 def get_model():
+    """A function: audio samples + language (or None) -> (text, language)."""
     global _model
     if _model is None:
-        import whisper
-
-        log("loading whisper model", MODEL)
-        _model = whisper.load_model(MODEL)
+        _model = load_faster() if engine() == "faster-whisper" else None
+        _model = _model or load_openai()
     return _model
+
+
+def load_faster():
+    try:
+        from faster_whisper import WhisperModel
+
+        log("loading faster-whisper model", MODEL, "threads", WHISPER_THREADS)
+        model = WhisperModel(MODEL, device="cpu", compute_type="int8", cpu_threads=WHISPER_THREADS)
+    except Exception as exc:  # model download blocked, unsupported processor...
+        log("faster-whisper unavailable:", exc)
+        return None
+
+    def run(audio, language):
+        segments, info = model.transcribe(audio, language=language, beam_size=1, vad_filter=True,
+                                          condition_on_previous_text=False)
+        text = " ".join(s.text.strip() for s in segments)
+        # A silent piece says nothing about the language; let the next one decide.
+        return text, info.language if text else None
+
+    return run
+
+
+def load_openai():
+    import torch
+    import whisper
+
+    torch.set_num_threads(WHISPER_THREADS)
+    log("loading whisper model", MODEL, "threads", WHISPER_THREADS)
+    model = whisper.load_model(MODEL)
+
+    def run(audio, language):
+        result = model.transcribe(audio, fp16=False, language=language)
+        return (result.get("text") or "").strip(), result.get("language")
+
+    return run
+
+
+def load_audio(path):
+    """16 kHz mono samples. faster-whisper reads files itself, without loading
+    PyTorch."""
+    if engine() == "faster-whisper":
+        try:
+            from faster_whisper import decode_audio
+
+            return decode_audio(path, sampling_rate=SAMPLE_RATE)
+        except Exception as exc:  # a mismatched audio library: ffmpeg reads it too
+            log("decode failed, using ffmpeg:", exc)
+    import whisper
+
+    return whisper.load_audio(path)
 
 
 def cache_path(video_id):
@@ -159,6 +325,98 @@ def write_cache(video_id, record):
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(record, fh, ensure_ascii=False)
     os.replace(tmp, cache_path(video_id))
+
+
+def stage(msg_id, name, percent=None):
+    out = {"type": "stage", "id": msg_id, "stage": name}
+    if percent is not None:
+        out["percent"] = percent
+    send(out)
+
+
+# --- One heavy job at a time, on the whole computer ---------------------------
+# Two browsers (or two courses) each start their own helper; without this they
+# would run two Whisper jobs at once and freeze the machine.
+@contextmanager
+def one_at_a_time(kind, msg_id):
+    fh = open(os.path.join(HERE, kind + ".lock"), "a+b")
+    try:
+        while True:
+            try:
+                fh.seek(0)
+                if os.name == "nt":
+                    import msvcrt
+
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                stage(msg_id, "waiting", 0)
+                time.sleep(5)
+        yield
+    finally:
+        fh.close()  # closing the file releases the lock
+
+
+# --- Saved progress of an unfinished job --------------------------------------
+def read_part(item_id):
+    return read_cache(str(item_id) + "_part") or {}
+
+
+def write_part(item_id, record):
+    write_cache(str(item_id) + "_part", record)
+
+
+def drop_part(item_id):
+    try:
+        os.remove(cache_path(str(item_id) + "_part"))
+    except OSError:
+        pass
+
+
+def split_points(audio):
+    """(start, end) sample ranges of about CHUNK_SECONDS, cut at the quietest
+    moment near each boundary so words are not split."""
+    size, look, frame = CHUNK_SECONDS * SAMPLE_RATE, 15 * SAMPLE_RATE, SAMPLE_RATE // 5
+    start, total = 0, len(audio)
+    while start < total:
+        end = start + size
+        if end + look >= total:
+            yield start, total
+            return
+        window = audio[end - look:end]
+        loud = [float(abs(window[i:i + frame]).mean()) for i in range(0, len(window) - frame + 1, frame)]
+        end = end - look + loud.index(min(loud)) * frame + frame // 2
+        yield start, end
+        start = end
+
+
+def whisper_text(path, item_id, msg_id):
+    """Transcribes piece by piece; resumes after the last finished piece."""
+    audio = load_audio(path)
+    part = read_part(item_id)
+    if part.get("samples") != len(audio):
+        part = {"samples": len(audio), "done": 0, "texts": [], "language": None}
+    for start, end in split_points(audio):
+        if end <= part["done"]:
+            continue
+        stage(msg_id, "transcribe", int(100 * start / max(len(audio), 1)))
+        with one_at_a_time("whisper", msg_id):
+            run = get_model()  # loading (and the first download) is not timed
+            began = time.time()
+            text, language = run(audio[start:end], part["language"])
+            took = time.time() - began
+        if text:  # silence is skipped quickly and says nothing about speed
+            judge_speed((end - start) / SAMPLE_RATE, took)
+        part["language"] = part["language"] or language
+        part["texts"].append(text.strip())
+        part["done"] = end
+        write_part(item_id, part)
+    drop_part(item_id)
+    return " ".join(t for t in part["texts"] if t).strip()
 
 
 # --- Files the extension streams in (video/audio uploaded to eLearning) -------
@@ -230,10 +488,8 @@ def transcribe_upload(msg, video_id):
     if not up or not up["done"]:
         return {"id": msg.get("id"), "ok": False, "error": "need_upload"}
     try:
-        send({"type": "stage", "id": msg.get("id"), "stage": "transcribe"})
         # Whisper reads any video or audio container through ffmpeg.
-        result = get_model().transcribe(up["path"], fp16=False)
-        text = (result.get("text") or "").strip()
+        text = whisper_text(up["path"], video_id, msg.get("id"))
     finally:
         _drop_upload(_safe_id(video_id))
     if not text:
@@ -266,7 +522,10 @@ def get_reader():
     if _reader is None:
         import easyocr
 
-        log("loading OCR models", OCR_LANGS)
+        import torch
+
+        torch.set_num_threads(OCR_THREADS)
+        log("loading OCR models", OCR_LANGS, "threads", OCR_THREADS)
         _reader = easyocr.Reader(OCR_LANGS, gpu=False, verbose=False)
     return _reader
 
@@ -318,25 +577,35 @@ def ocr_image(path):
         return _ocr_array(np.array(rgb))
 
 
-def ocr_pdf(path, pages):
+def ocr_pdf(path, pages, item_id, msg_id):
     import fitz
     import numpy as np
 
     out = []
     with fitz.open(path) as doc:
         wanted = [p for p in (pages or range(1, doc.page_count + 1)) if 1 <= p <= doc.page_count][:OCR_MAX_PAGES]
-        for n in wanted:
+        done = read_part(item_id).get("pages") or {}
+        for i, n in enumerate(wanted):
+            if str(n) in done:
+                if done[str(n)]:
+                    out.append("Page " + str(n) + ":\n" + done[str(n)])
+                continue
+            stage(msg_id, "ocr", int(100 * i / len(wanted)))
             page = doc[n - 1]
             # A page with real text (a PDF the browser failed to read) needs no OCR.
             text = page.get_text().strip()
             if len(text) < 80:
-                pix = page.get_pixmap(dpi=200)
+                pix = page.get_pixmap(dpi=150)
                 img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
                 if pix.n == 4:
                     img = img[:, :, :3]
-                text = _ocr_array(img)
+                with one_at_a_time("ocr", msg_id):
+                    text = _ocr_array(img)
             if text:
                 out.append("Page " + str(n) + ":\n" + text)
+            done[str(n)] = text
+            write_part(item_id, {"pages": done})
+    drop_part(item_id)
     return "\n\n".join(out)
 
 
@@ -355,9 +624,13 @@ def ocr(msg):
     if not up or not up["done"]:
         return {"id": msg.get("id"), "ok": False, "error": "need_upload"}
     try:
-        send({"type": "stage", "id": msg.get("id"), "stage": "ocr"})
+        stage(msg.get("id"), "ocr", 0)
         pages = [int(p) for p in (f.get("pages") or []) if str(p).isdigit()]
-        text = ocr_pdf(up["path"], pages) if f.get("kind") == "pdf" else ocr_image(up["path"])
+        if f.get("kind") == "pdf":
+            text = ocr_pdf(up["path"], pages, file_id, msg.get("id"))
+        else:
+            with one_at_a_time("ocr", msg.get("id")):
+                text = ocr_image(up["path"])
     finally:
         _drop_upload(_safe_id(file_id))
     source = "ocr:easyocr"
@@ -397,9 +670,7 @@ def transcribe(msg):
             audio = fetch_audio(url, workdir)
             if not audio:
                 return {"id": msg.get("id"), "ok": False, "error": "could not download audio"}
-            send({"type": "stage", "id": msg.get("id"), "stage": "transcribe"})
-            result = get_model().transcribe(audio, fp16=False)
-            text = (result.get("text") or "").strip()
+            text = whisper_text(audio, video_id, msg.get("id"))
             source = "whisper:" + MODEL
 
     if not text:
@@ -416,14 +687,16 @@ def ping(msg):
     except Exception:
         ytdlp_ok = False
     try:
-        import whisper  # noqa: F401
+        if engine() != "faster-whisper":
+            import whisper  # noqa: F401
         whisper_ok = True
     except Exception:
         whisper_ok = False
-    return {"id": msg.get("id"), "ok": True, "ytdlp": ytdlp_ok, "whisper": whisper_ok, "model": MODEL, "ocr": ocr_ready(), "version": HELPER_VERSION}
+    return {"id": msg.get("id"), "ok": True, "ytdlp": ytdlp_ok, "whisper": whisper_ok, "model": MODEL, "engine": engine(), "ocr": ocr_ready(), "version": HELPER_VERSION}
 
 
 def main():
+    be_gentle()
     while True:
         try:
             msg = read_message()

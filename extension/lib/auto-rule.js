@@ -17,6 +17,9 @@
     if (!enabled) return false;
     if (!status) return true;
     if (isStale(status, now)) return true;
+    // A failed capture (network blip, signed out) is tried again the next time
+    // the student opens the page; a minute apart, so it never loops.
+    if (status.status === "error") return now - (Date.parse(status.updatedAt || "") || 0) > 60 * 1000;
     if (status.status !== "done") return false;
     if (version && status.extVersion !== version) return true;
     const hours = Number(skipHours || 0);

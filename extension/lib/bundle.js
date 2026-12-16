@@ -322,16 +322,23 @@
     // Videos: the transcript is the content; a link is only kept when there is no text.
     const used = new Set();
     const noText = [];
+    // On the course page (or with several videos) say which video the words belong to.
+    const named = page.type === "course_home" || (page.videos || []).length > 1;
+    const nameOf = (v) => {
+      const file = /\/([^/?#]+\.(?:mp4|m4v|webm|mov|mkv|avi|mp3|m4a|wav|ogg|oga|aac|flac))(?:[?#]|$)/i.exec(String((v && v.url) || ""));
+      if (!named || !file) return "";
+      try { return oneLine(decodeURIComponent(file[1])); } catch (e) { return oneLine(file[1]); }
+    };
     (page.videos || []).forEach((v) => {
       const id = videoId(v && v.url);
       const rec = id && transcripts ? transcripts[id] : null;
       if (!rec || !rec.text) { if (v && v.url) noText.push(v); return; }
       if (used.has(id)) return;
       used.add(id);
-      out.push("#### Transcript" + (rec.source ? " (" + oneLine(rec.source) + ")" : ""), "");
+      out.push("#### Transcript" + (nameOf(v) ? ": " + nameOf(v) : "") + (rec.source ? " (" + oneLine(rec.source) + ")" : ""), "");
       out.push(String(rec.text).trim(), "");
     });
-    noText.forEach(() => out.push("- Video (no transcript yet): its words are not in this file."));
+    noText.forEach((v) => out.push("- Video" + (nameOf(v) ? " " + nameOf(v) : "") + " (no transcript yet): its words are not in this file."));
     if (noText.length) out.push("");
 
     // The resource itself is already the source link; list only other files.
@@ -368,7 +375,10 @@
       const pick = (re, max) => cell((re.exec(md) || [])[1] || "", max);
       const due = pick(/\b(?:Due|Closed|Closes):\*{0,2}[ \t]*([^\n]+)/);
       const similarity = pick(/Turnitin similarity: (\d{1,3}%)/);
-      const state = pick(/^\|\s*Submission status\s*\|\s*([^|\n]+)\|/m) + (similarity ? " (Turnitin similarity " + similarity + ")" : "");
+      const timing = pick(/^\|\s*Time remaining\s*\|\s*([^|\n]+)\|/m);
+      const late = /submitted (.+?) late/i.exec(timing);
+      const overdue = /overdue/i.test(timing) ? " (OVERDUE)" : late ? " (LATE by " + late[1] + ")" : "";
+      const state = pick(/^\|\s*Submission status\s*\|\s*([^|\n]+)\|/m) + overdue + (similarity ? " (Turnitin similarity " + similarity + ")" : "");
       const grade = pick(/^\|\s*Grade\s*\|\s*([^|\n]+)\|/m) || pick(/final grade for this quiz is ([\d.]+\/[\d.]+)/i);
       const feedback = pick(/^\|\s*Feedback comments\s*\|\s*([^|\n]+)\|/m, 800);
       if (due || state || grade) rows.push("| §" + (i + 1) + " " + cell(p.title) + " | " + (due || "-") + " | " + (state || "-") + " | " + (grade || "-") + " | " + (feedback || "-") + " |");
@@ -389,16 +399,57 @@
   const isEmptyHome = (p) => p && p.type === "course_home" && !stripVideoPlaceholders(p.markdown) &&
     !(p.videos || []).length && !(p.attachments || []).length && !(p.deadlines || []).length;
 
+  const fileOf = (url) => {
+    const m = /\/([^/?#]+\.(?:mp4|m4v|webm|mov|mkv|avi|mp3|m4a|wav|ogg|oga|aac|flac))(?:[?#]|$)/i.exec(String(url || ""));
+    if (!m) return "";
+    try { return oneLine(decodeURIComponent(m[1])); } catch (e) { return oneLine(m[1]); }
+  };
+
+  // A video file posted on the course page belongs to a week, but its words
+  // would sit inside section 1, far from that week, where nobody finds them.
+  // Give each its own section, after the item listed above it on the course page.
+  function liftHomeVideos(pages, transcripts) {
+    const home = pages.find((p) => p && p.type === "course_home");
+    if (!home) return pages;
+    const lifted = (home.videos || []).filter((v) => {
+      const rec = transcripts[videoId(v && v.url)];
+      return fileOf(v && v.url) && rec && rec.text;
+    });
+    if (!lifted.length) return pages;
+    const out = pages.map((p) => (p === home ? Object.assign({}, p, { videos: p.videos.filter((v) => !lifted.includes(v)) }) : p));
+    const lines = stripLinks(home.markdown).split("\n").map(oneLine);
+    const after = new Map();
+    lifted.forEach((v) => {
+      const name = fileOf(v.url);
+      let section = "";
+      let anchor = out.findIndex((p) => p.type === "course_home");
+      let anchored = false;
+      for (let i = lines.indexOf("- " + name) - 1; i >= 0 && !section; i--) {
+        const heading = /^#{1,6} (.+)$/.exec(lines[i]);
+        if (heading) { section = heading[1]; continue; }
+        const at = anchored ? -1 : out.findIndex((p) => p.type !== "course_home" && lines[i] === "- " + oneLine(p.title));
+        if (at >= 0) { anchor = at; anchored = true; }
+      }
+      const key = out[anchor];
+      if (!after.has(key)) after.set(key, []);
+      after.get(key).push({ type: "video", title: "Video: " + name, section, markdown: "", videos: [v] });
+    });
+    return out.reduce((list, p) => list.concat(p, after.get(p) || []), []);
+  }
+
   function bundleMarkdown(crawl, opts) {
     opts = opts || {};
     const all = (crawl && crawl.pages) || [];
     const home = all.find((p) => p && p.type === "course_home");
-    const pages = all.filter((p) => !isEmptyHome(p));
     const transcripts = opts.transcripts || {};
-    const capturedAt = opts.capturedAt || new Date().toISOString();
+    const captured = all.filter((p) => !isEmptyHome(p));
+    const pages = liftHomeVideos(captured, transcripts);
+    // When the course was read, not when the file is built: the AI counts days from it.
+    const read = all.map((p) => (p && p.captured_at) || "").sort().pop();
+    const capturedAt = opts.capturedAt || read || new Date().toISOString();
     const title = oneLine((crawl && crawl.courseTitle) || "Course " + ((crawl && crawl.courseId) || ""));
     const used = pages.reduce((n, p) => n + (p.videos || []).filter((v) => transcripts[videoId(v && v.url)]).length, 0);
-    const fmCrawl = Object.assign({}, crawl || {}, { pages, homeUrl: (crawl && crawl.homeUrl) || (home && home.source_url) || "" });
+    const fmCrawl = Object.assign({}, crawl || {}, { pages: captured, homeUrl: (crawl && crawl.homeUrl) || (home && home.source_url) || "" });
 
     const out = [frontMatter(fmCrawl, capturedAt, { transcripts: used }), ""];
     if (opts.pack && opts.pack.trim()) out.push("<!-- CONTEXT PACK -->", dedupePack(opts.pack.trim(), pages), "");
@@ -411,7 +462,7 @@
     out.push("## Contents", "");
     pages.forEach((p, i) => {
       const tags = [];
-      if ((p.videos || []).some((v) => transcripts[videoId(v && v.url)])) tags.push("transcript");
+      if ((p.videos || []).some((v) => transcripts[videoId(v && v.url)])) tags.push("video transcript");
       if (/^PDF text \(/.test(p.markdown || "")) tags.push("PDF");
       if (/^File text \(/.test(p.markdown || "")) tags.push("file text");
       if ((p.files || []).length) tags.push(p.files.length + " attached file" + (p.files.length > 1 ? "s" : ""));

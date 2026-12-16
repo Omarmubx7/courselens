@@ -66,10 +66,6 @@ button.row:first-child{border-top:0}
 #progtxt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #progressbar{height:6px;background:#fff;border-radius:6px;overflow:hidden}
 #progfill{display:block;height:100%;width:0;background:var(--a);transition:width .25s ease}
-#txbox{border-top:1px solid rgba(120,90,100,.1)}
-#txbox summary{margin:0;padding:10px 11px}
-#txbox:has(#tx[style*="display: none"]){display:none}
-#videopick{max-height:130px;overflow:auto;padding:8px 11px;font-size:12px;border-top:1px solid rgba(120,90,100,.1)}
 .check{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;margin:12px 2px 0;cursor:pointer}
 .check input{margin:0;accent-color:var(--a)}
 #setup{width:auto;min-height:0;padding:0;margin:8px 2px 0;border:0;background:none;box-shadow:none;color:var(--a);font-weight:500;font-size:12px}
@@ -120,11 +116,6 @@ body:not(.elearning) #setup,body.other .check{display:none}
       <button id="txgo" class="row" data-desc="Turn lecture videos into text" style="--i:var(--i-video);display:none">Get video transcripts</button>
       <button id="crawl" class="row" style="--i:var(--i-again)" data-desc="Pick up new lectures and files">Read course</button>
       <button id="bundle" hidden>Download course</button>
-      <details id="txbox">
-      <summary>Download video transcripts</summary>
-      <div id="videopick" style="display:none"></div>
-      <button id="tx" class="row" style="--i:var(--i-down);display:none" data-desc="Only the videos ticked above">Download transcripts</button>
-      </details>
     </div>
   </section>
 

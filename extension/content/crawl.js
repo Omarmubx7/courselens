@@ -3,7 +3,13 @@
 // Pure orchestration is exposed as HTUBridge.crawlCourse for tests.
 (function () {
   const BASE = (location.origin && /https?:/.test(location.origin)) ? location.origin : "https://elearning.htu.edu.jo";
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // In a hidden tab the browser slows page timers to about one a minute, which
+  // looks frozen: there the background does the waiting.
+  const sleep = (ms) => {
+    const timer = () => new Promise((r) => setTimeout(r, ms));
+    if (!ms || typeof document === "undefined" || document.visibilityState !== "hidden") return timer();
+    return chrome.runtime.sendMessage({ action: "wait", ms }).then((r) => (r && r.ok ? undefined : timer()), timer);
+  };
   // Firefox runs content-script fetch() as the extension; content.fetch() runs
   // it as the page, so the student's own session applies exactly as in Chrome.
   // Moodle "URL" activities redirect to outside sites; fetching that redirect
@@ -250,8 +256,30 @@
   }
 
   // The progress card is shared with Teams (lib/pagebar.js).
-  const showBar = (percent, title, detail) => HTPageBar.show(percent, title, detail);
-  const endBar = (percent, title, detail) => HTPageBar.end(percent, title, detail);
+  const showBar = (percent, title, detail, rows) => HTPageBar.show(percent, title, detail, rows);
+  const endBar = (percent, title, detail, rows) => HTPageBar.end(percent, title, detail, rows);
+
+  // The background transcribes videos while this tab reads: the card shows its
+  // bars too, and stays until that work is finished.
+  let watched = null; // { courseId, crawl, after: true once reading has ended }
+  const videoRows = (crawl) => (globalThis.HTProgress ? HTProgress.bars(crawl).slice(1) : []);
+  function afterReading() {
+    const c = watched.crawl;
+    if (c && c.status === "transcribing") {
+      showBar(100, "Pages read", "Copy opens when videos and pictures finish.", videoRows(c));
+    } else {
+      endBar(100, "Course ready", "Click the HTU Bridge icon to copy it.", videoRows(c));
+      watched = null;
+    }
+  }
+  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      const change = watched && area === "local" && changes["crawl:" + watched.courseId];
+      if (!change || !change.newValue) return;
+      watched.crawl = change.newValue;
+      if (watched.after) afterReading();
+    });
+  }
 
   async function startCrawl(msg) {
     if (crawling) throw new Error("A crawl is already running");
@@ -262,6 +290,8 @@
     crawling = true; cancelled = false;
     const startedAt = Date.now();
     let percent = 0;
+    let detail = "";
+    watched = { courseId: String(courseId), crawl: null, after: false };
     try {
       // Await the reset so no page write can land before it.
       await send({ action: "crawlReset", courseId, resume: !!msg.resume, courseTitle: msg.courseTitle || "" });
@@ -275,15 +305,21 @@
         onProgress: (done, total, current) => {
           percent = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
           const eta = globalThis.HTProgress ? ", " + HTProgress.label(HTProgress.secondsLeft(startedAt, done, total)) : "";
-          showBar(percent, "HTU Bridge is reading", "Page " + done + " of " + total + eta);
+          detail = "Page " + done + " of " + total + eta;
+          showBar(percent, "HTU Bridge is reading", detail, videoRows(watched && watched.crawl));
           return notify({ action: "crawlProgress", courseId, done, total, current });
         },
       });
-      await send({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
-      if (result.cancelled) endBar(percent, "Capture stopped", "Open HTU Bridge to continue.");
-      else endBar(100, "Course ready", "Click the HTU Bridge icon to copy it.");
+      const saved = await send({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
+      if (result.cancelled) { watched = null; endBar(percent, "Capture stopped", "Open HTU Bridge to continue."); }
+      else if (watched) {
+        watched.after = true;
+        watched.crawl = (saved && saved.status && saved) || watched.crawl;
+        afterReading();
+      }
       return result;
     } catch (e) {
+      watched = null;
       endBar(percent, "Capture stopped", "Open HTU Bridge to see why.");
       await notify({ action: "crawlError", courseId, error: e && e.message ? e.message : String(e) });
       throw e;

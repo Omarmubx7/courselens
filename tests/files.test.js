@@ -43,6 +43,21 @@ test("Word: headings, split runs, entities and table rows", async () => {
   assert.equal(markdown, "File text (docx):\n\n#### Research Ethics\nConsent & privacy matter.\n| Name | Role |");
 });
 
+test("PowerPoint: a picture-only slide is named, and SmartArt words are read", async () => {
+  const slide = '<p:sld><p:cSld></p:cSld></p:sld>';
+  const { markdown } = await extractFile(zip({
+    "ppt/presentation.xml": '<p:presentation><p:sldIdLst><p:sldId id="1" r:id="rId1"/><p:sldId id="2" r:id="rId2"/></p:sldIdLst></p:presentation>',
+    "ppt/_rels/presentation.xml.rels": '<Relationships><Relationship Id="rId1" Target="slides/slide1.xml"/><Relationship Id="rId2" Target="slides/slide2.xml"/></Relationships>',
+    "ppt/slides/slide1.xml": slide,
+    "ppt/slides/slide2.xml": slide,
+    "ppt/slides/_rels/slide1.xml.rels": '<Relationships><Relationship Id="p" Target="../media/image1.png"/></Relationships>',
+    "ppt/slides/_rels/slide2.xml.rels": '<Relationships><Relationship Id="d" Target="../diagrams/data1.xml"/></Relationships>',
+    "ppt/diagrams/data1.xml": "<dgm:dataModel><a:p><a:r><a:t>Case study</a:t></a:r></a:p></dgm:dataModel>",
+  }), "pptx");
+  assert.match(markdown, /\*\*Slide 1\*\*\n_\(only a picture or diagram/);
+  assert.match(markdown, /\*\*Slide 2\*\*\nCase study/);
+});
+
 test("PowerPoint: slides in presentation order with speaker notes", async () => {
   const slide = (t) => "<p:sld><a:p><a:r><a:t>" + t + "</a:t></a:r></a:p></p:sld>";
   const { markdown } = await extractFile(zip({

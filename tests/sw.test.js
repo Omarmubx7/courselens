@@ -66,6 +66,7 @@ function harness(opts) {
   const sandbox = {
     chrome, Promise, Date, console, String, Object, Array, JSON, Math, URL, setTimeout, clearTimeout, btoa,
     HT_AUTO_UPDATE_DISABLED: true,
+    ...o.sandbox,
     fetch: o.fetch || (async () => ({ ok: false, status: 503, json: async () => ({}) })),
   };
   const context = vm.createContext(sandbox);
@@ -199,7 +200,7 @@ test("finished crawl asks the local host for transcripts and bundles the text", 
   await h.send({ action: "crawlPage", courseId: "7", page: videoPage() });
   await h.send({ action: "crawlDone", courseId: "7" });
 
-  await until(() => h.store["bundle:7"] && h.store["tx:1098115072"]);
+  await until(() => h.store["tx:1098115072"] && h.store["crawl:7"].status === "done");
   const crawl = await h.send({ action: "crawlGet", courseId: "7" });
   assert.equal(crawl.status, "done");
   assert.equal(crawl.transcriptCount, 1);
@@ -321,7 +322,7 @@ test("a helper without the picture reader: pictures skipped once, videos still t
 
 for (const [name, pong, expectOpen, expectFlag] of [
   ["an older helper (no version) gets the update page", { ok: true, ytdlp: true, whisper: true }, true, true],
-  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 2 }, false, false],
+  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 5 }, false, false],
   ["no helper installed gets nothing", null, false, false],
 ]) {
   test("after an extension update, " + name, async () => {
@@ -631,4 +632,111 @@ test("recording: nothing drawn in the background tab is tried once more in front
     assert.deepEqual(v.created.map((c) => c.active), [false, true]);
     assert.deepEqual(v.removed, [7, 7]);
   });
+});
+
+test("a running transcript pass is not marked done by a rebuild, and another course cannot stop it", async () => {
+  const h = harness({ onNative: () => {} }); // the helper never answers
+  const video = (id) => ({ type: "lecture", title: "L", source_url: "u" + id, videos: [{ url: "https://player.vimeo.com/video/" + id }] });
+  h.store["crawl:1"] = { courseId: "1", status: "done", pages: [video(111)] };
+  h.store["crawl:2"] = { courseId: "2", status: "transcribing", pages: [video(222)] };
+  await h.send({ action: "transcribeStart", courseId: "1" });
+  await new Promise((r) => setTimeout(r, 50));
+  const rebuilt = await h.send({ action: "bundleRebuild", courseId: "1" });
+  assert.equal(rebuilt.status, "transcribing");
+  await h.send({ action: "transcribeCancel", courseId: "2" });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(h.store["crawl:1"].status, "transcribing");
+  await h.send({ action: "transcribeCancel", courseId: "1" });
+});
+
+// Fake helper: answers uploads and pictures, and records what was asked.
+function laneHelper(log) {
+  return (msg, reply) => {
+    log.push(msg.cmd);
+    if (msg.cmd === "ocr") return setTimeout(() => reply({ id: msg.id, ok: true, text: "words" }), 5);
+    // The long video is still running; pictures must not wait for it.
+    if (msg.cmd === "transcript") return setTimeout(() => reply({ id: msg.id, ok: true, text: "talk" }), 80);
+  };
+}
+const mixedCrawl = () => ({
+  courseId: "7", status: "transcribing", pages: [Object.assign(page("https://elearning.htu.edu.jo/mod/page/view.php?id=1", "Lecture"), {
+    videos: [{ url: "https://player.vimeo.com/video/111" }],
+    attachments: [{ name: "a.png", url: "https://elearning.htu.edu.jo/pluginfile.php/1/a.png" }],
+  })],
+});
+
+test("a roomy computer reads pictures beside the video, each in its own helper", async () => {
+  const log = [];
+  const h = harness({ onNative: laneHelper(log), sandbox: { navigator: { hardwareConcurrency: 12 } } });
+  h.store["crawl:7"] = mixedCrawl();
+  await h.send({ action: "bundleRebuild", courseId: "7" }); // cut-off pass: carries on
+  await until(() => h.store["crawl:7"].status === "done");
+  assert.equal(h.nativeName.length, 2);
+  assert.ok(h.store["tx:111"]);
+  assert.ok(!Object.keys(h.store).some((k) => k.startsWith("try:")));
+});
+
+test("a job that was cut off three times is skipped until the student asks again", async () => {
+  const log = [];
+  const h = harness({ onNative: laneHelper(log) });
+  h.store["crawl:7"] = mixedCrawl();
+  h.store["try:111"] = 3;
+  await h.send({ action: "bundleRebuild", courseId: "7" });
+  await until(() => h.store["crawl:7"].status === "done");
+  assert.ok(!log.includes("transcript"));
+  assert.match(h.store["crawl:7"].transcribeNote, /skipped/);
+  await h.send({ action: "transcribeStart", courseId: "7", manual: true });
+  await until(() => !!h.store["tx:111"]);
+});
+
+test("a failed capture is tried again on the next visit, not at once", () => {
+  const { shouldAutoStart } = require("../extension/lib/auto-rule.js");
+  const now = Date.parse("2026-01-01T10:00:00Z");
+  const failed = (secondsAgo) => ({ status: "error", updatedAt: new Date(now - secondsAgo * 1000).toISOString() });
+  assert.equal(shouldAutoStart(failed(300), true, 24, now, "1"), true);
+  assert.equal(shouldAutoStart(failed(5), true, 24, now, "1"), false);
+  assert.equal(shouldAutoStart({ status: "cancelled" }, true, 24, now, "1"), false);
+});
+
+test("videos are transcribed while the course is still being read; eLearning files wait", async () => {
+  const asked = [];
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd !== "transcript") return;
+      asked.push(msg.video.id);
+      reply({ id: msg.id, ok: true, text: "Said early.", source: "whisper:small" });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "50" });
+  await h.send({ action: "crawlPage", courseId: "50", page: videoPage() });
+  await until(() => h.store["tx:1098115072"]);
+  let crawl = await h.send({ action: "crawlGet", courseId: "50" });
+  assert.equal(crawl.status, "running", "still reading");
+  assert.equal(crawl.tr.video.pct, 100);
+  await h.send({ action: "crawlDone", courseId: "50" });
+  await until(() => h.store["crawl:50"].status === "done" && h.store["bundle:50"]);
+  assert.deepEqual(asked, ["1098115072"]);
+  assert.match(h.store["bundle:50"].markdown, /Said early\./);
+});
+
+test("cancelling the reading also stops the pass that was running beside it", async () => {
+  const h = harness({ onNative: () => {} });
+  await h.send({ action: "crawlReset", courseId: "51" });
+  await h.send({ action: "crawlPage", courseId: "51", page: videoPage() });
+  await until(() => h.store["crawl:51"].tr);
+  await h.send({ action: "crawlCancel", courseId: "51" });
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(h.store["crawl:51"].status, "cancelled");
+});
+
+test("the videos bar is recorded even when every video was transcribed before", async () => {
+  const h = harness({ onNative: () => {} });
+  h.store["tx:1098115072"] = { id: "1098115072", text: "Cached.", source: "vimeo-captions" };
+  await h.send({ action: "crawlReset", courseId: "52" });
+  await h.send({ action: "crawlPage", courseId: "52", page: videoPage() });
+  assert.equal(h.store["crawl:52"].tr.video.done, 1);
+  await h.send({ action: "crawlDone", courseId: "52" });
+  await until(() => h.store["crawl:52"].status === "done" && h.store["bundle:52"]);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(h.store["crawl:52"].tr.video.total, 1);
 });

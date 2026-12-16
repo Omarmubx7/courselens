@@ -152,8 +152,14 @@
     const out = [];
     for (let i = 0; i < slides.length; i++) {
       const lines = xmlLines(await zip.text(slides[i]));
-      const notesPath = Object.values(await rels(zip, slides[i])).find((t) => /notesSlides\//.test(t));
+      const targets = Object.values(await rels(zip, slides[i]));
+      // SmartArt keeps its words in a separate file, not in the slide.
+      for (const t of targets.filter((n) => /diagrams\/data\d*\.xml$/.test(n))) lines.push(...xmlLines(await zip.text(t)));
+      // A slide that is only a picture or chart must not vanish silently.
+      const visual = targets.some((t) => /media\/[^/]+\.(png|jpe?g|gif|bmp|tiff?|svg|emf|wmf|webp)$|charts\/|diagrams\/|embeddings\//i.test(t));
+      const notesPath = targets.find((t) => /notesSlides\//.test(t));
       const notes = notesPath ? xmlLines(await zip.text(notesPath)).filter((l) => !/^\d+$/.test(l)) : [];
+      if (!lines.length && visual) lines.push("_(only a picture or diagram: not readable here; ask the student what it shows)_");
       if (!lines.length && !notes.length) continue;
       out.push("**Slide " + (i + 1) + "**\n" + lines.join("\n") + (notes.length ? "\n_Speaker notes:_ " + notes.join(" ") : ""));
     }

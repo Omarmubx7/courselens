@@ -95,6 +95,24 @@ function save(crawl) {
   return run;
 }
 
+// The transcript pass runs while pages are still being added: it changes only
+// its own fields of the latest copy, never writes back an older one.
+function patch(courseId, change) {
+  const run = saveChain.then(async () => {
+    const crawl = await readCrawl(courseId);
+    if (!crawl) return null;
+    change(crawl);
+    // While reading, "updatedAt" says the course tab is alive: leave it to it.
+    if (crawl.status !== "running") crawl.updatedAt = new Date().toISOString();
+    await chrome.storage.local.set({ [keyFor(courseId)]: crawl });
+    const badge = badgeFor(crawl);
+    await setBadge(badge.text, badge.title, badge.color);
+    return crawl;
+  });
+  saveChain = run.catch(() => {});
+  return run;
+}
+
 async function clearBadge() {
   await setBadge("", "HTU Bridge", "#b92433");
 }
@@ -174,14 +192,35 @@ async function buildBundle(crawl) {
 }
 
 // --- Native transcript host ------------------------------------------------
-// One long-lived port per transcription pass so the Whisper model loads once.
+// One long-lived port per lane so each model loads once.
+// A helper that reports progress and then says nothing this long is stuck.
+const STALL_MS = 15 * 60 * 1000;
 function openSession() {
   let port = null;
   let seq = 0;
   const waiters = new Map();
   const stages = new Map();
 
+  let watchdog = null;
+  // Armed only once the helper has sent a percent (older helpers are silent).
+  function kick(arm) {
+    if (!arm && !watchdog) return;
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      watchdog = null;
+      const stuck = port;
+      port = null;
+      try { if (stuck) stuck.disconnect(); } catch (e) { /* already gone */ }
+      failAll("stalled: the helper stopped answering");
+    }, STALL_MS);
+  }
+  function quiet() {
+    clearTimeout(watchdog);
+    watchdog = null;
+  }
+
   function failAll(message) {
+    quiet();
     waiters.forEach((w) => w.reject(new Error(message)));
     waiters.clear();
     stages.clear();
@@ -193,10 +232,12 @@ function openSession() {
     port.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === "stage") {
+        kick(typeof msg.percent === "number");
         const cb = stages.get(msg.id);
-        if (cb) cb(msg.stage);
+        if (cb) cb(msg.stage, msg.percent);
         return;
       }
+      quiet();
       const waiter = waiters.get(msg.id);
       if (!waiter) return;
       waiters.delete(msg.id);
@@ -243,10 +284,18 @@ function openSession() {
   };
 }
 
-let activeSession = null;
+const activeSessions = new Set();
+function closeSessions() {
+  activeSessions.forEach((s) => s.close());
+  activeSessions.clear();
+}
 let transcribingCourse = "";
 let transcribeCancelled = false;
 let transcriptionQueue = [];
+// Lanes with nothing to do yet sleep here while the course is still being read.
+let sleepers = [];
+let passAgain = false;
+const wakeLanes = () => sleepers.splice(0).forEach((resolve) => resolve());
 
 // Process the next queued course's transcription. Only one course transcribes
 // at a time; the rest wait in the queue so no course is silently skipped.
@@ -254,19 +303,28 @@ async function processTranscriptionQueue() {
   if (transcribingCourse) return;
   const next = transcriptionQueue.shift();
   if (!next) return;
-  // Re-read so a queued course picks up pages saved after it was queued.
-  const fresh = (await readCrawl(String(next.courseId))) || next;
-  await transcribeCourse(fresh);
+  await transcribeCourse(next);
 }
 
 // Queue a course for transcription unless it is already running or queued.
+// The running pass is told there may be something new for it.
 function queueTranscription(crawl) {
   if (!crawl || !(crawl.pages || []).length) return false;
   const id = String(crawl.courseId);
-  if (transcribingCourse === id || transcriptionQueue.some((c) => String(c.courseId) === id)) return false;
+  if (transcribingCourse === id) { passAgain = true; wakeLanes(); return false; }
+  if (transcriptionQueue.some((c) => String(c.courseId) === id)) return false;
   transcriptionQueue.push(crawl);
   processTranscriptionQueue();
   return true;
+}
+
+// Stop the running pass without touching the course's own state.
+function stopPass(courseId) {
+  transcriptionQueue = transcriptionQueue.filter((c) => String(c.courseId) !== String(courseId));
+  if (transcribingCourse !== String(courseId)) return;
+  transcribeCancelled = true;
+  closeSessions();
+  wakeLanes();
 }
 
 // Videos without a transcript plus pictures not yet read (unless the helper
@@ -386,140 +444,270 @@ async function ocrOne(session, job, onStage, fetchImpl) {
 // asking for the rest of this pass; videos are not affected.
 const isOcrMissing = (message) => /ocr_missing|unknown command ocr/i.test(message || "");
 
-function stageLabel(stage) {
-  if (stage === "ocr") return "reading text in pictures";
+function stageLabel(stage, percent) {
+  const at = percent ? " " + percent + "%" : "";
+  if (stage === "ocr") return "reading text in pictures" + at;
   if (stage === "upload") return "sending the file to the helper";
   if (stage === "captions") return "checking captions";
   if (stage === "download") return "downloading audio";
-  if (stage === "transcribe") return "transcribing";
+  if (stage === "transcribe") return "transcribing" + at;
+  if (stage === "waiting") return "waiting for another job on this computer";
   return "";
 }
 
-async function transcribeCourse(crawl) {
-  transcribingCourse = String(crawl.courseId);
+// How many times a job may be cut off without moving forward before it is
+// left alone, so resuming never freezes the computer again and again.
+const MAX_TRIES = 3;
+const tryKeyFor = (id) => "try:" + id;
+async function triesOf(id) {
+  const key = tryKeyFor(id);
+  return Number((await chrome.storage.local.get(key))[key]) || 0;
+}
+
+// Videos and pictures of the course as it is now, with what is already read.
+async function courseJobs(crawl) {
+  const videos = HTTranscripts.collect(crawl.pages || []);
+  const jobs = HTOcr.collect(crawl.pages || []).map((j) => Object.assign({ ocr: true }, j));
+  return { videos, jobs, have: await readTranscripts(videos), read: await readOcr(jobs) };
+}
+
+// What a lane may do now. While the course is still being read only videos
+// hosted elsewhere (Vimeo): eLearning itself gets one request at a time, so its
+// own video files and pictures wait until reading ends.
+function nextJobs(kind, crawl, s, handled) {
+  const reading = crawl.status === "running";
+  const videos = s.videos.filter((v) => !s.have[v.id] && !handled.has(v.id));
+  const quick = videos.filter((v) => !v.file);
+  const long = reading ? [] : videos.filter((v) => v.file);
+  const pictures = reading || crawl.ocrOff ? [] : s.jobs.filter((j) => !s.read[j.id] && !handled.has(j.id));
+  if (kind === "video") return quick.concat(long);
+  if (kind === "pictures") return pictures;
+  return quick.concat(pictures, long);
+}
+
+// One progress line per kind of work, for the popup and the card on the page.
+function lineFor(items, got, handled, current) {
+  const total = items.length;
+  const done = items.filter((x) => got[x.id] || handled.has(x.id)).length;
+  const part = current && done < total ? current.percent / 100 : 0;
+  return { total, done, pct: total ? Math.min(100, Math.floor(((done + part) / total) * 100)) : 0, current: current ? current.text : "" };
+}
+
+// The card on the page has a videos bar whenever the course has videos, also
+// when every one of them was transcribed before and there is nothing to do.
+async function noteLines(id) {
+  const crawl = await readCrawl(id);
+  if (!crawl) return null;
+  if (transcribingCourse === String(id)) return crawl; // the running pass reports them
+  const s = await courseJobs(crawl);
+  if (!s.videos.length && !s.jobs.length) return crawl;
+  const none = new Set();
+  return patch(id, (c) => {
+    c.tr = Object.assign({ done: 0, total: 0, current: "" }, c.tr, {
+      video: lineFor(s.videos, s.have, none, null),
+      pictures: lineFor(c.ocrOff ? [] : s.jobs, s.read, none, null),
+    });
+  });
+}
+
+async function transcribeCourse(first) {
+  const id = String(first.courseId);
+  transcribingCourse = id;
   transcribeCancelled = false;
+  passAgain = false;
+  const handled = new Set(); // done, failed or skipped in this pass
+  let fatal = "";
 
   try {
-    const videos = HTTranscripts.collect(crawl.pages);
-    const existing = await readTranscripts(videos);
-    // Vimeo first (captions are often ready in seconds); uploaded files need a
-    // full download + Whisper, so they go last.
-    const waiting = videos.filter((v) => !existing[v.id]);
-    // Pictures take seconds: after Vimeo, before long uploaded videos.
-    const jobs = HTOcr.collect(crawl.pages);
-    const haveOcr = await readOcr(jobs);
-    const ocrPending = crawl.ocrOff ? [] : jobs.filter((j) => !haveOcr[j.id]).map((j) => Object.assign({ ocr: true }, j));
-    const pending = waiting.filter((v) => !v.file).concat(ocrPending, waiting.filter((v) => v.file));
-    if (!pending.length) {
-      crawl.status = "done";
-      await buildBundle(crawl);
-      return save(crawl);
-    }
-
-    crawl.status = "transcribing";
-    crawl.tr = { done: 0, total: pending.length, current: "" };
-    crawl.transcribeAt = new Date().toISOString();
-    delete crawl.transcribeError;
-    delete crawl.transcribeNote;
-    await save(crawl);
-
-    activeSession = openSession();
+    let crawl = (await readCrawl(id)) || first;
+    let state = await courseJobs(crawl);
+    // Two lanes on a computer with room for them: a long video never holds back
+    // the files. Small computers do one thing at a time.
+    const roomy = typeof navigator !== "undefined" && navigator.hardwareConcurrency >= 8;
+    const kinds = roomy ? ["video", "pictures"] : ["all"];
     let failed = 0;
     let ocrFailed = 0;
-    let ocrOff = false;
+    let stuck = 0;
     let lastError = "";
-    for (let i = 0; i < pending.length; i++) {
-      if (transcribeCancelled) break;
-      const video = pending[i];
-      crawl.tr = { done: i, total: pending.length, current: video.title };
-      if (video.ocr) {
-        if (ocrOff) { crawl.tr.done = i + 1; continue; }
-        crawl.tr.current = "reading text in pictures — " + video.name;
-        await save(crawl);
-        try {
-          const res = await ocrOne(activeSession, video, (stage) => {
-            crawl.tr.current = stageLabel(stage) + " — " + video.name;
-            save(crawl);
-          });
-          await chrome.storage.local.set({ [ocrKeyFor(video.id)]: { id: video.id, text: res.text || "", source: res.source || "ocr", at: new Date().toISOString() } });
-          crawl.tr.done = i + 1;
-          try { await buildBundle(crawl); } catch (e) { console.error("bundle refresh failed:", e); }
-          await save(crawl);
-        } catch (e) {
-          if (transcribeCancelled) break;
-          const msg = (e && e.message) || "picture reading failed";
-          if (isOcrMissing(msg)) {
-            ocrOff = true;
-            crawl.ocrOff = true;
-            // An older helper (no OCR command at all): the popup offers the update.
-            if (/unknown command/i.test(msg)) await chrome.storage.local.set({ helperOutdated: true });
-          }
-          else if (isFatalHostError(msg)) { crawl.transcribeError = msg; break; }
-          else { ocrFailed += 1; lastError = msg; }
-          crawl.tr.done = i + 1;
-        }
-        continue;
-      }
-      await save(crawl);
-      try {
-        const res = await transcribeOne(activeSession, video, (stage) => {
-          crawl.tr.current = stageLabel(stage) + " — " + video.title;
-          save(crawl);
-        });
-        await chrome.storage.local.set({
-          [txKeyFor(video.id)]: {
-            id: video.id,
-            title: video.title,
-            text: res.text,
-            source: res.source || "",
-            at: new Date().toISOString(),
-          },
-        });
-        crawl.tr.done = i + 1;
-        // The course file gains each transcript as it lands, so a long video
-        // never holds back the rest.
-        try { await buildBundle(crawl); } catch (e) { console.error("bundle refresh failed:", e); }
-        await save(crawl);
-      } catch (e) {
-        if (transcribeCancelled) break;
-        console.error("transcribe failed for video " + video.id + ":", e);
-        lastError = (e && e.message) || "transcription failed";
-        if (isFatalHostError(lastError)) {
-          crawl.transcribeError = lastError;
-          break; // helper missing or broken: the bundle keeps the links
-        }
-        failed += 1; // one bad video: skip it, transcribe the rest
-        crawl.tr.done = i + 1;
-      }
-    }
-    const notes = [];
-    if (failed && !crawl.transcribeError) notes.push(failed + " video(s) could not be transcribed (" + lastError + ").");
-    if (ocrFailed && !crawl.transcribeError) notes.push(ocrFailed + " picture(s) could not be read.");
-    if (ocrOff && ocrPending.length) notes.push("Pictures were not read: run the helper setup again to add the picture reader.");
-    if (notes.length) crawl.transcribeNote = notes.join(" ");
+    let started = false;
+    const now = { video: null, pictures: null };
 
-    const done = await readTranscripts(videos);
-    crawl.transcriptCount = Object.keys(done).length;
-    crawl.status = "done";
-    crawl.tr = { done: crawl.transcriptCount, total: videos.length, current: "" };
-    if (transcribeCancelled) crawl.transcribeNote = "Stopped by you; re-crawl to finish the rest.";
-    await buildBundle(crawl);
-    return save(crawl);
+    const report = () => {
+      if (transcribeCancelled) return Promise.resolve();
+      const left = state.videos.filter((v) => !state.have[v.id] && !handled.has(v.id)).length +
+        (crawl.ocrOff ? 0 : state.jobs.filter((j) => !state.read[j.id] && !handled.has(j.id)).length);
+      const tr = {
+        done: handled.size,
+        total: handled.size + left,
+        current: [now.video, now.pictures].filter(Boolean).map((x) => x.text).join(" | "),
+        video: lineFor(state.videos, state.have, handled, now.video),
+        pictures: lineFor(crawl.ocrOff ? [] : state.jobs, state.read, handled, now.pictures),
+      };
+      const begin = !started;
+      started = true;
+      return patch(id, (c) => {
+        if (begin) {
+          c.transcribeAt = new Date().toISOString();
+          delete c.transcribeError;
+          delete c.transcribeNote;
+        }
+        c.tr = tr;
+        if (c.status !== "running" && c.status !== "error") c.status = "transcribing";
+      });
+    };
+    // The course file gains each result as it lands. One build at a time, so
+    // the two lanes can't overwrite each other with an older copy. While the
+    // course is still being read it is built when reading ends.
+    let building = Promise.resolve();
+    const refresh = () => {
+      building = building.then(async () => {
+        const fresh = await readCrawl(id);
+        if (!fresh || fresh.status === "running") return;
+        await buildBundle(fresh);
+        await patch(id, (c) => { c.bundle = fresh.bundle; c.transcriptCount = fresh.transcriptCount; });
+      }).catch((e) => console.error("bundle refresh failed:", e));
+      return building;
+    };
+
+    let awake = kinds.length;
+    const runLane = async (kind) => {
+      const session = openSession();
+      activeSessions.add(session);
+      try {
+        while (!transcribeCancelled && !fatal) {
+          crawl = (await readCrawl(id)) || crawl;
+          state = await courseJobs(crawl);
+          const item = nextJobs(kind, crawl, state, handled)[0];
+          if (!item) {
+            // Reading goes on and another lane is busy: more may show up.
+            if (crawl.status !== "running" || awake < 2) break;
+            awake -= 1;
+            await new Promise((resolve) => sleepers.push(resolve));
+            awake += 1;
+            continue;
+          }
+          let tries = await triesOf(item.id);
+          if (tries >= MAX_TRIES) { stuck += 1; handled.add(item.id); continue; }
+          await chrome.storage.local.set({ [tryKeyFor(item.id)]: tries + 1 });
+          const line = item.ocr ? "pictures" : "video";
+          const name = item.ocr ? item.name : item.title;
+          now[line] = { text: name, percent: 0 };
+          await report();
+          let best = 0;
+          const onStage = (stage, percent) => {
+            // Moving forward: not the job that keeps cutting us off.
+            if (percent > best) { best = percent; chrome.storage.local.set({ [tryKeyFor(item.id)]: 1 }); }
+            const label = stageLabel(stage, percent);
+            now[line] = { text: (label ? label + " — " : "") + name, percent: best };
+            report();
+          };
+          const run = () => (item.ocr ? ocrOne : transcribeOne)(session, item, onStage);
+          try {
+            let res;
+            try { res = await run(); } catch (e) {
+              // Stuck helper: start it again once; it carries on from the last piece.
+              if (!/^stalled/.test((e && e.message) || "")) throw e;
+              res = await run();
+            }
+            await chrome.storage.local.set(item.ocr
+              ? { [ocrKeyFor(item.id)]: { id: item.id, text: res.text || "", source: res.source || "ocr", at: new Date().toISOString() } }
+              : { [txKeyFor(item.id)]: { id: item.id, title: item.title, text: res.text, source: res.source || "", at: new Date().toISOString() } });
+            await chrome.storage.local.remove(tryKeyFor(item.id));
+            handled.add(item.id);
+            now[line] = null;
+            state = await courseJobs(crawl);
+            await refresh();
+            await report();
+          } catch (e) {
+            now[line] = null;
+            if (transcribeCancelled) { await chrome.storage.local.remove(tryKeyFor(item.id)); break; }
+            const msg = (e && e.message) || (item.ocr ? "picture reading failed" : "transcription failed");
+            if (item.ocr && isOcrMissing(msg)) {
+              await chrome.storage.local.remove(tryKeyFor(item.id));
+              state.jobs.forEach((j) => handled.add(j.id));
+              await patch(id, (c) => { c.ocrOff = true; });
+              // An older helper (no OCR command at all): the popup offers the update.
+              if (/unknown command/i.test(msg)) await chrome.storage.local.set({ helperOutdated: true });
+              continue;
+            }
+            console.error("could not read " + item.id + ":", e);
+            if (isFatalHostError(msg)) {
+              fatal = msg; // helper missing or broken: the bundle keeps the links
+              closeSessions();
+              break;
+            }
+            // One bad file: skip it, do the rest. A stall keeps its count.
+            if (!/^stalled/.test(msg)) await chrome.storage.local.remove(tryKeyFor(item.id));
+            if (item.ocr) ocrFailed += 1; else failed += 1;
+            lastError = msg;
+            handled.add(item.id);
+            await report();
+          }
+        }
+      } finally {
+        now[kind === "pictures" ? "pictures" : "video"] = null;
+        session.close();
+        activeSessions.delete(session);
+        awake -= 1;
+        wakeLanes();
+      }
+    };
+    await Promise.all(kinds.map(runLane));
+    await building;
+
+    crawl = await readCrawl(id);
+    if (!crawl) return null;
+    state = await courseJobs(crawl);
+    const notes = [];
+    if (failed && !fatal) notes.push(failed + " video(s) could not be transcribed (" + lastError + ").");
+    if (ocrFailed && !fatal) notes.push(ocrFailed + " picture(s) could not be read.");
+    if (stuck) notes.push(stuck + " file(s) were skipped: they stopped the computer " + MAX_TRIES + " times. Press Get video transcripts to try again.");
+    if (crawl.ocrOff && state.jobs.some((j) => !state.read[j.id])) notes.push("Pictures were not read: run the helper setup again to add the picture reader.");
+    if (transcribeCancelled) notes.splice(0, notes.length, "Stopped by you; re-crawl to finish the rest.");
+
+    const reading = crawl.status === "running";
+    if (!reading) await buildBundle(crawl);
+    const count = Object.keys(state.have).length;
+    return await patch(id, (c) => {
+      if (!reading) { c.bundle = crawl.bundle; c.transcriptCount = crawl.transcriptCount; }
+      if (fatal) c.transcribeError = fatal;
+      if (notes.length) c.transcribeNote = notes.join(" ");
+      if (c.status === "running") return;
+      if (c.status === "transcribing") c.status = "done";
+      const all = lineFor(state.videos, state.have, handled, null);
+      const read = lineFor(c.ocrOff ? [] : state.jobs, state.read, handled, null);
+      c.tr = { done: count, total: state.videos.length, current: "", video: all, pictures: read };
+    });
   } finally {
-    if (activeSession) {
-      activeSession.close();
-      activeSession = null;
-    }
+    closeSessions();
     transcribingCourse = "";
+    // Something new arrived while the lanes were finishing.
+    if (passAgain && !transcribeCancelled && !fatal) {
+      const fresh = await readCrawl(id);
+      const state = fresh && (await courseJobs(fresh));
+      if (state && (fresh.status === "transcribing" || nextJobs("all", fresh, state, handled).length)) queueTranscription(fresh);
+    }
     await processTranscriptionQueue();
   }
 }
 
+const isTranscribing = (id) => transcribingCourse === String(id) || transcriptionQueue.some((c) => String(c.courseId) === String(id));
+
+// A browser restart or update cuts a pass short and leaves it "transcribing".
+async function resumeInterrupted() {
+  const all = await chrome.storage.local.get(null);
+  Object.keys(all).forEach((k) => {
+    if (k.startsWith("crawl:") && all[k] && all[k].status === "transcribing") queueTranscription(all[k]);
+  });
+}
+
 async function cancelTranscription(crawl) {
-  transcribeCancelled = true;
-  if (activeSession) {
-    activeSession.close();
-    activeSession = null;
+  // Stopping one course must not stop the pass that is running for another.
+  if (crawl) transcriptionQueue = transcriptionQueue.filter((c) => String(c.courseId) !== String(crawl.courseId));
+  if (!crawl || !transcribingCourse || transcribingCourse === String(crawl.courseId)) {
+    transcribeCancelled = true;
+    closeSessions();
+    wakeLanes();
   }
   if (!crawl) return null;
   crawl.status = "done";
@@ -532,6 +720,10 @@ async function cancelTranscription(crawl) {
 // Rebuild after a cancelled/failed pass or a recycled service worker.
 async function rebuild(crawl) {
   if (!crawl) return null;
+  // A long video can be silent for a long time; it is still being transcribed.
+  if (isTranscribing(crawl.courseId)) return crawl;
+  // Left "transcribing" with nothing running: carry on where it stopped.
+  if (crawl.status === "transcribing" && queueTranscription(crawl)) return crawl;
   crawl.status = "done";
   crawl.tr = { done: 0, total: 0, current: "" };
   await buildBundle(crawl);
@@ -565,6 +757,11 @@ async function handle(msg) {
     const crawl = await readCrawl(courseId);
     if (!crawl) return { ok: false, error: "Crawl the course first." };
     if (crawl.status === "running") return { ok: false, error: "Crawl still running; transcripts start when it ends." };
+    // The student asked: give files that were skipped as stuck another chance.
+    if (msg.manual) {
+      const ids = HTTranscripts.collect(crawl.pages).concat(HTOcr.collect(crawl.pages)).map((x) => tryKeyFor(x.id));
+      if (ids.length) await chrome.storage.local.remove(ids);
+    }
     const missing = await missingTranscripts(crawl);
     if (!missing) return { ok: true, queued: false, missing: 0 };
     return { ok: true, queued: queueTranscription(crawl), missing };
@@ -620,7 +817,13 @@ async function handle(msg) {
       if (page.type === "course_home" && page.title && !crawl.courseTitle) crawl.courseTitle = page.title;
       crawl.status = "running";
       crawl.error = "";
-      return save(crawl);
+      crawl = await save(crawl);
+      if ((page.videos || []).length) crawl = (await noteLines(courseId)) || crawl;
+      // Videos hosted elsewhere are transcribed while the reading goes on.
+      if (!crawl.transcribeError && HTTranscripts.collect([page]).some((v) => !v.file)) {
+        if ((await autoConfig()).transcribe !== false) queueTranscription(crawl);
+      }
+      return crawl;
     }
     case "crawlProgress": {
       if (!crawl) crawl = blankCrawl(courseId);
@@ -639,6 +842,11 @@ async function handle(msg) {
       crawl.extVersion = chrome.runtime.getManifest ? chrome.runtime.getManifest().version : "";
       crawl.error = msg.action === "crawlError" ? msg.error || "unknown error" : "";
       crawl.current = "";
+      if (msg.action !== "crawlDone") stopPass(courseId);
+      // Say at once that work is left, so the card on the page does not end early.
+      const auto = msg.action === "crawlDone" && (crawl.pages || []).length ? await autoConfig() : null;
+      const more = !!auto && auto.transcribe !== false;
+      if (more && (await missingTranscripts(crawl))) crawl.status = "transcribing";
       crawl = await save(crawl);
 
       // Build the unified bundle as soon as the course is captured (also for
@@ -656,14 +864,8 @@ async function handle(msg) {
       // course gets its own transcription instead of being silently skipped
       // when another course is already being transcribed. crawlDone returns
       // immediately; the queue processor runs transcription in the background.
-      if (crawl.status === "done" && (crawl.pages || []).length) {
-        try {
-          const auto = await autoConfig();
-          if (auto.transcribe !== false) queueTranscription(crawl);
-        } catch (e) {
-          console.error("transcription config check failed:", e);
-        }
-      }
+      crawl = (await noteLines(courseId)) || crawl;
+      if (more) queueTranscription(crawl);
       return crawl;
     }
     default:
@@ -919,7 +1121,11 @@ if (chrome.permissions && chrome.permissions.onAdded) {
   chrome.permissions.onAdded.addListener(syncTeamsQuietly);
   chrome.permissions.onRemoved.addListener(syncTeamsQuietly);
 }
-if (chrome.runtime.onStartup) chrome.runtime.onStartup.addListener(syncTeamsQuietly);
+const resumeQuietly = () => { resumeInterrupted().catch((e) => console.warn("Resume transcripts:", e)); };
+if (chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(syncTeamsQuietly);
+  chrome.runtime.onStartup.addListener(resumeQuietly);
+}
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || typeof msg.action !== "string") return;
@@ -950,6 +1156,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   if (msg.action === "teamsSync") {
     syncTeamsScripts().then(sendResponse, (e) => sendResponse({ error: (e && e.message) || String(e) }));
+    return true;
+  }
+  // A hidden tab's timers slow to one a minute; the reader waits here instead.
+  if (msg.action === "wait") {
+    setTimeout(() => sendResponse({ ok: true }), Math.min(5000, Math.max(0, Number(msg.ms) || 0)));
     return true;
   }
   // transcribeCancel must run outside the enqueue chain: if a transcription
@@ -983,7 +1194,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 });
 
 // The helper version this extension needs (host.py HELPER_VERSION).
-const HELPER_REQUIRED = 2;
+const HELPER_REQUIRED = 5;
 
 // Asks the installed helper which version it is. Resolves "none" (not
 // installed or not starting), "old" or "current"; never rejects.
@@ -1031,7 +1242,11 @@ chrome.runtime.onInstalled.addListener((details) => {
     if (d[mcpKey] === undefined) chrome.storage.local.set({ [mcpKey]: false });
   });
   syncTeamsQuietly(); // keeps the Teams reader in step with a new version's files
+  resumeQuietly();
 });
+
+// Every time the background wakes up, pick up work that was cut off.
+resumeQuietly();
 
 // Auto-update: periodically fetch hosted config and apply if newer.
 if (!globalThis.HT_AUTO_UPDATE_DISABLED) {

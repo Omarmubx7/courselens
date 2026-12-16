@@ -65,7 +65,7 @@ test("bundle drops repeated links, empty course home and video placeholders", ()
   assert.match(md, /^pages: 1$/m);
   assert.doesNotMatch(md, /embeds video content|Embedded video|player\.vimeo\.com/);
   assert.match(md, /#### Transcript \(vimeo-captions\)\n\nLecture words\./);
-  assert.match(md, /^1\. L _\(transcript\)_$/m);
+  assert.match(md, /^1\. L _\(video transcript\)_$/m);
 });
 
 test("PDF text loses repeated page headers, duplicate pages and spaced hyphens", () => {
@@ -285,4 +285,31 @@ test("Where you stand: keeps long tutor feedback and shows Turnitin similarity",
   const row = out.split("\n").find((l) => l.startsWith("| §1 Lab"));
   assert.ok(row.includes(feedback), row);
   assert.match(row, /Submitted for grading \(Turnitin similarity 59%\)/);
+});
+
+test("captured_at is when the course was read, and late work is marked", () => {
+  const md = bundleMarkdown({ courseId: "1", courseTitle: "CRP", pages: [
+    { type: "assignment", title: "Task 4", captured_at: "2026-11-30T10:00:00.000Z", markdown: "| Submission status | Submitted for grading |\n| Time remaining | Assignment was submitted 13 hours 42 mins late |" },
+    { type: "assignment", title: "Task 5", captured_at: "2026-11-30T10:00:02.000Z", markdown: "| Submission status | No submissions have been made yet |\n| Time remaining | Assignment is overdue by: 2 days |" },
+    { type: "course_home", title: "CRP", captured_at: "2026-11-30T09:59:00.000Z", markdown: "- Onion Model.mp4", videos: [{ url: "https://elearning.htu.edu.jo/pluginfile.php/1/Onion%20Model.mp4" }] },
+  ] });
+  assert.match(md, /^captured_at: 2026-11-30T10:00:02\.000Z$/m);
+  assert.match(md, /Submitted for grading \(LATE by 13 hours 42 mins\)/);
+  assert.match(md, /No submissions have been made yet \(OVERDUE\)/);
+  assert.match(md, /- Video Onion Model\.mp4 \(no transcript yet\)/);
+});
+
+test("a course-page video file gets its own section, next to its week", () => {
+  const url = "https://elearning.htu.edu.jo/pluginfile.php/1/Onion%20Model.mp4";
+  const id = require("../extension/lib/transcripts").idFromUrl(url);
+  const home = "#### Chapter 4\n\n- Chapter 4 -  Research Onion\n- Onion Model.mp4\n- Task 3\n\n#### Chapter 5\n\n- Slides";
+  const md = bundleMarkdown({ courseId: "1", courseTitle: "CRP", pages: [
+    { type: "course_home", title: "CRP", markdown: home, videos: [{ url }] },
+    { type: "resource", title: "Chapter 4 -  Research Onion", markdown: "Layers." },
+    { type: "assignment", title: "Task 3", section: "Chapter 4", markdown: "Do it." },
+  ] }, { transcripts: { [id]: { text: "Peel the onion.", source: "whisper:small" } } });
+  assert.match(md, /^3\. Video: Onion Model\.mp4 _\(video transcript\)_$/m);
+  assert.match(md, /## 3\. Video: Onion Model\.mp4\n\n_video · Chapter 4_\n\n#### Transcript \(whisper:small\)\n\nPeel the onion\./);
+  assert.match(md, /^pages: 3$/m);
+  assert.match(md, /^transcripts: 1$/m);
 });

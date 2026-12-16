@@ -43,6 +43,9 @@ if [ "$(uname)" = "Linux" ] && ! python3 -c "import torch" >/dev/null 2>&1; then
   python3 -m pip install --user torch --index-url https://download.pytorch.org/whl/cpu
 fi
 python3 -m pip install --user yt-dlp openai-whisper
+# Optional: same Whisper models, faster and lighter. openai-whisper stays as the fallback.
+# av 19 broke faster-whisper's file reading, so it is held below that.
+python3 -m pip install --user faster-whisper "av<19" || echo "  Faster speech engine not installed (videos still work, only slower)."
 
 # Picture reader (optional): EasyOCR (Arabic + English) + PyMuPDF. Pin the torch
 # Whisper uses so torchvision cannot pull a new (and on Linux ~2 GB) one.
