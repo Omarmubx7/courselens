@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CourseLens",
   "version": "0.15.0",
-  "description": "Your AI sees your Moodle course, with no copy-paste. Works with HTU and other Moodle universities.",
+  "description": "Let your AI see your Moodle course: pages, files and video transcripts, then a tutor brief. Nothing is uploaded.",
   "permissions": [
     "storage",
     "unlimitedStorage",

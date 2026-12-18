@@ -1,4 +1,4 @@
-# Store listings — HTU Bridge
+# Store listings — CourseLens
 
 ## Which store, which file, what it costs
 `npm run package` builds both files in `dist/`.
@@ -20,61 +20,98 @@ Copy each block into the matching field of the Chrome Web Store Developer Dashbo
 
 ## Store listing tab
 
-**Name**: HTU Bridge
+**Name** (comes from the package, `manifest.json`): CourseLens
+**Summary** (comes from the package, max 132 characters): Let your AI see your Moodle course: pages, files and video transcripts, then a tutor brief. Nothing is uploaded.
 **Category**: Education
-**Language**: English (add Arabic as a second listing language if you want; text below)
+**Language**: English. Add Arabic as a second listing language (text below).
 
-### Short description (max 132 characters)
-Turn your HTU eLearning course into one study file for your own AI: lectures, PDFs, briefs and criteria. Local only, nothing uploaded.
+### Full description (English)
+CourseLens lets your AI see your university course.
 
-### Full description
-HTU Bridge is a free study tool for HTU students. It turns the course content you can already see into one clean file that you paste into the AI chat you already use.
+Your lectures, slides, PDFs and videos sit behind a login on your university's Moodle eLearning site, so ChatGPT, Claude and Gemini can't open them. CourseLens reads the course pages you can already see, in your own signed-in browser, and gives your AI everything it needs to act as your tutor.
 
 HOW IT WORKS
-1. Sign in to HTU eLearning and open a course.
-2. HTU Bridge reads every lecture page, PDF, assignment brief and video link, one page at a time.
-3. Press "Copy course for AI" and paste it into your AI.
+1. Sign in to your eLearning site and open a course.
+2. Click the CourseLens icon. It reads the whole course by itself, slowly, one page at a time.
+3. Press "Copy course for AI" (or save it as a file) and paste it into the AI you already use.
 
-WHAT YOU GET
-• Your whole course in one file, in week order, with the text of PDF, Word, PowerPoint and Excel files included.
-• A "where you stand" table: what you handed in, grades and tutor feedback.
-• Every Pass / Merit / Distinction criterion from your assignment briefs, in one table at the top.
-• A built-in study prompt: your AI acts as a coach that plans every criterion with you, and as a strict examiner that checks your draft against the brief, criterion by criterion.
-• Lecture video transcripts (uses a free one-time helper that runs on your own computer).
-• Semester planner: every deadline from all your courses in date order, with days left.
-• SIS helper: copy any SIS page (schedule, study plan, marks) for your AI, and look up the offered sections for a list of course numbers in one go, so your AI can help you build a timetable.
+WHAT YOUR AI RECEIVES
+• Your whole course in week order: lecture pages, and the text inside PDF, Word, PowerPoint and Excel files.
+• Video transcripts, so your AI knows what was said in the lectures (uses a free one-time helper that runs on your own computer).
+• Every Pass, Merit and Distinction criterion from your assignment briefs, in one table.
+• A "where you stand" list: what you handed in and what is still due.
+• A tutor brief: your AI plays your tutor, explains every lecture, quizzes you, and checks your drafts like a strict examiner.
+• A semester plan with every deadline from all your courses, in date order.
+
+WORKS AT YOUR UNIVERSITY
+CourseLens works on Moodle eLearning sites. Tested at Al Hussein Technical University (HTU), the University of Jordan and Zarqa University. Add your own university once: type your eLearning address and approve that one site in your browser. Nothing is granted silently.
+HTU students also get HTU and Pearson study rules in the file, a read-only SIS section search, and Microsoft Teams class notes.
 
 STUDY AID, NOT A CHEAT TOOL
-The prompt tells the AI to explain, plan, quiz and give feedback, and never to write work you will submit for a grade.
+The brief tells your AI to explain, plan, quiz and give feedback, and never to write work you will submit for a grade. Your course's AI rules still apply.
 
 PRIVATE BY DESIGN
-• No account, no server, no analytics, no ads.
-• Never reads, stores or sends your password or session cookies. It works inside your own signed-in browser.
+• No account, no server, no analytics, no ads. Free.
+• Never reads, stores or sends your password or session cookies.
 • Everything is saved in your browser on your computer. Nothing is uploaded.
-• Works only on elearning.htu.edu.jo and sis.htu.edu.jo.
-• Read-only on the SIS: it never registers, drops or changes anything.
+• It only reads sites you approve.
 
-Not affiliated with or endorsed by HTU, Moodle, Pearson or Vimeo. AI answers can be wrong: always check them against your course material.
+CourseLens is an independent student project. It is not affiliated with or endorsed by any university, Moodle, Pearson, Vimeo, Google, OpenAI or Anthropic. AI answers can be wrong: always check them against your course material.
 
-### Arabic summary (optional second language)
-HTU Bridge أداة دراسة مجانية لطلاب جامعة الحسين التقنية. تحوّل محتوى مساقك على eLearning (المحاضرات، ملفات PDF، وصف الواجب ومعايير Pass / Merit / Distinction) إلى ملف واحد تلصقه في أداة الذكاء الاصطناعي التي تستخدمها. لا تقرأ كلمة المرور ولا ترسل أي بيانات؛ كل شيء يبقى على جهازك. وعلى نظام SIS تقرأ فقط ولا تسجّل أي مساق.
+### Full description (Arabic, second listing language)
+يجعل CourseLens ذكاءك الاصطناعي يرى مساقك الجامعي.
 
-### Pictures (in `docs/store/`, made by `node tools/store/shots.js`)
-| Field | File |
-|---|---|
-| Screenshots (1280×800, upload in this order) | `1-course-ready.png`, `2-criteria-examiner.png`, `3-sis-sections.png`, `4-semester-plan.png`, `5-private.png` |
-| Small promo tile (440×280) | `tile-440x280.png` |
-| Store icon (128×128) | `extension/icons/icon128.png` |
+محاضراتك وشرائحك وملفات PDF والفيديوهات موجودة خلف تسجيل الدخول في موقع eLearning (Moodle) لجامعتك، ولذلك لا يستطيع ChatGPT أو Claude أو Gemini فتحها. يقرأ CourseLens صفحات المساق التي تراها أنت أصلًا، داخل متصفحك وأنت مسجّل الدخول، ويعطي ذكاءك الاصطناعي كل ما يحتاجه ليكون معلّمك.
+
+كيف يعمل
+١. سجّل الدخول إلى موقع eLearning وافتح مساقًا.
+٢. اضغط أيقونة CourseLens. يقرأ المساق كله وحده، ببطء، صفحة بعد صفحة.
+٣. اضغط "نسخ المساق للذكاء الاصطناعي" (أو احفظه كملف) والصقه في الأداة التي تستخدمها.
+
+ما الذي يصل إلى ذكائك الاصطناعي
+• مساقك كله بترتيب الأسابيع، مع نص ملفات PDF وWord وPowerPoint وExcel.
+• تفريغ نصي للفيديوهات، ليعرف ذكاؤك ما قيل في المحاضرات (يستعمل مساعدًا مجانيًا يُثبَّت مرة واحدة ويعمل على جهازك).
+• كل معايير Pass وMerit وDistinction من وصف الواجب في جدول واحد.
+• قائمة "أين وصلت": ما سلّمته وما بقي عليك.
+• تعليمات معلّم: يلعب ذكاؤك دور معلّمك، فيشرح كل محاضرة، ويختبرك، ويفحص مسوداتك كممتحن صارم.
+• خطة الفصل بكل المواعيد من كل مساقاتك مرتبة بالتاريخ.
+
+يعمل في جامعتك
+يعمل CourseLens على مواقع eLearning المبنية على Moodle. جُرّب في جامعة الحسين التقنية (HTU) والجامعة الأردنية وجامعة الزرقاء. أضف جامعتك مرة واحدة: اكتب عنوان موقع eLearning ووافق على هذا الموقع وحده في المتصفح. لا يُمنح أي إذن بصمت.
+
+أداة دراسة وليست أداة غش
+تطلب التعليمات من الذكاء الاصطناعي أن يشرح ويخطط ويختبر ويعطي ملاحظات، وألّا يكتب أبدًا عملًا ستسلّمه للتقييم. وتبقى قواعد جامعتك بشأن الذكاء الاصطناعي سارية.
+
+الخصوصية أولًا
+• بلا حساب، بلا خادم، بلا تحليلات، بلا إعلانات. مجاني.
+• لا يقرأ كلمة مرورك ولا ملفات تعريف الارتباط ولا يخزّنها ولا يرسلها.
+• كل شيء يُحفظ في متصفحك على جهازك. لا يُرفع أي شيء.
+• يقرأ المواقع التي توافق عليها فقط.
+
+CourseLens مشروع طلابي مستقل، وغير تابع لأي جامعة أو لـ Moodle أو Pearson أو Vimeo أو Google أو OpenAI أو Anthropic. قد يخطئ الذكاء الاصطناعي، فتحقّق من إجاباته في مادة مساقك.
+
+### Pictures (in `docs/store/`, made by `node tools/store/shots.js` and `python tools/icon/make_store_icon.py`)
+| Field | File | Size |
+|---|---|---|
+| Store icon | `docs/store/store-icon-128.png` (artwork 96x96 with 16px padding, as the store asks) | 128x128 |
+| Screenshots (upload in this order) | `docs/store/1-course-ready.png`, `2-criteria-examiner.png`, `3-sis-sections.png`, `4-semester-plan.png`, `5-private.png` | 1280x800, no alpha |
+| Small promo tile | `docs/store/tile-440x280.png` | 440x280 |
+| Marquee promo tile (optional) | `docs/store/marquee-1400x560.png` | 1400x560 |
+| Global promo video (optional) | YouTube link, after the new promo video exists | |
+
+The extension's own icons (used by the browser toolbar and the add-on pages) are in `extension/icons/`: `icon16.png`, `icon32.png`, `icon48.png`, `icon128.png`, plus the source `logo.svg` and `logo-small.svg`. Regenerate with `python tools/icon/make_icon.py`.
 
 ### Links
-- Homepage: https://github.com/Omarmubx7/htu-bridge
-- Support: https://github.com/Omarmubx7/htu-bridge/issues
-- Privacy policy: the public URL of `docs/PRIVACY.md` (see "Host the privacy policy" below)
+- Official URL: leave empty until `courselens.mubx.dev` is verified in Google Search Console, then pick it.
+- Homepage URL: https://courselens.mubx.dev/
+- Support URL: https://courselens.mubx.dev/feedback.html
+- Privacy policy: https://courselens.mubx.dev/privacy.html
+- Mature content: none. Google Analytics: leave off (the project promises no analytics).
 
 ## Privacy practices tab
 
 ### Single purpose
-Help HTU students study by exporting the course content they can already see on HTU eLearning and the HTU SIS as Markdown for the AI assistant they choose, with an HTU/Pearson study prompt attached.
+Help university students study by letting the AI assistant they choose see their Moodle eLearning course. CourseLens reads the course content the student can already see, in their own signed-in browser, and exports it as Markdown with a tutor brief. For HTU it also reads the HTU SIS and class teams, read-only.
 
 ### Permission justifications
 | Permission | Justification |
@@ -83,6 +120,7 @@ Help HTU students study by exporting the course content they can already see on 
 | `scripting` | If a course tab was open before the extension was installed or updated, the popup injects the extension's own bundled content scripts into that HTU eLearning tab so the capture can start without a reload. Only files packaged in the extension; only on elearning.htu.edu.jo, and on Teams/SharePoint only for the sites listed below (the Teams reader is registered with `scripting.registerContentScripts` for exactly those sites). |
 | `nativeMessaging` | Transcript helper the student installs from the extension's setup page. It turns lecture audio into text on the student's own computer. Talks only to the host `com.htu.bridge.transcriber` (and, if the student enables it, the local read-only MCP bridge). Everything except lecture-video text works without it. |
 | Host `https://elearning.htu.edu.jo/*` | Reads the student's own course pages (in their signed-in browser) to build the study file. One page at a time, at least 1.5 s apart, started by the student. |
+| Optional hosts `https://*/*` (optional_host_permissions) | Not granted at install. When a student at another university types their own eLearning address, the browser asks them to approve that one site, and only then does CourseLens read it. Used for the same read-only course reading as above. Nothing else is requested without asking. |
 | Hosts `https://teams.microsoft.com/*`, `https://teams.cloud.microsoft/*`, `https://hatuniversity.sharepoint.com/*`, `https://hatuniversity-my.sharepoint.com/*` | Granted at install, like the HTU sites, so class teams are read automatically (the owner asked for no manual step). The extension reads, read-only, the Teams channel the student has open (posts and replies on screen) and the files of that team's SharePoint site (the channel's folder, Class Files with the assignment files, Class Materials), read through SharePoint's own file address in the student's own session, one request every 1.5 s. Never opens the Student Work library (students' submissions) or any library not on that list. Copied only when the student clicks; stored locally. Never posts, replies, reacts or uploads; never reads cookies or tokens. The student can switch the sites off in the browser's extension settings. The last one is only the page of a meeting recording shared in a post: the extension opens it in a background tab, reads the transcript panel Microsoft already made, and closes the tab (no download, no token or cookie read). |
 | Host `https://sis.htu.edu.jo/*` | Read-only: copies the SIS page the student is on when they click, and, when they ask, runs the course-list page's own Search for each course number they paste (one every 2 s, at most 40). Never registers, drops or changes anything; never reads the login page. |
 

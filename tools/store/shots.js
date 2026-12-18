@@ -54,6 +54,7 @@ const shots = [
   ["5-private", 1280, 800],
   ["tile-440x280", 440, 280],
   ["og-1200x630", 1200, 630],
+  ["marquee-1400x560", 1400, 560],
   ["icon-180", 180, 180],
 ];
 fs.mkdirSync(OUT, { recursive: true });
