@@ -3,7 +3,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const screen = $("screen");
-  const WIZARD = ["name", "major", "ai", "lang", "install", "done"];
+  const WIZARD = ["name", "major", "site", "ai", "lang", "install", "done"];
 
   let ui = "en";
   let profile = {};
@@ -199,7 +199,40 @@
     };
   }
 
-  function openElearning() { chrome.tabs.create({ url: "https://elearning.htu.edu.jo/my/" }); }
+  // The student's own eLearning (added in the "site" step) wins; HTU is the default.
+  async function openElearning() {
+    let url = "https://elearning.htu.edu.jo/my/";
+    try {
+      const v = (await chrome.storage.local.get(HTSite.KEY))[HTSite.KEY];
+      if (Array.isArray(v) && v[0] && v[0].origin) url = v[0].origin + "/my/";
+    } catch (e) { /* keep HTU */ }
+    chrome.tabs.create({ url });
+  }
+
+  function siteScreen() {
+    const input = h("input", { class: "ask", id: "answer", dir: "ltr", autocomplete: "off", "aria-labelledby": "q", placeholder: t("siteHint") });
+    chrome.storage.local.get(HTSite.KEY, (d) => { const v = d && d[HTSite.KEY]; if (Array.isArray(v) && v[0] && !input.value) input.value = v[0].origin; });
+    const submit = h("button", { type: "submit", id: "next" }, t(single ? "save" : "next"));
+    const msg = h("p", { class: "problem", role: "alert" });
+    const form = h("form", {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        msg.textContent = "";
+        const raw = input.value.trim();
+        if (!raw) return next(); // HTU stays the default
+        const origin = HTSite.normalizeOrigin(raw);
+        if (!origin) { msg.textContent = t("siteBad"); return; }
+        if (HTSite.isHtu(origin)) { await chrome.storage.local.set({ [HTSite.KEY]: [] }); return next(); }
+        let ok = false;
+        try { ok = await chrome.permissions.request({ origins: [HTSite.matchPattern(origin)] }); } catch (err) { ok = false; }
+        if (!ok) { msg.textContent = t("siteNo"); return; }
+        await chrome.storage.local.set({ [HTSite.KEY]: [{ origin, name: HTSite.displayName(origin) }] });
+        try { await chrome.runtime.sendMessage({ action: "sitesSync" }); } catch (err) { /* background wakes on next use */ }
+        next();
+      },
+    }, h("h1", { id: "q" }, t("siteQ")), h("p", { class: "lead" }, t("siteP")), input, msg, nav(submit));
+    return { nodes: [form], focus: input };
+  }
 
   function doneScreen() {
     const el = btn("openEl", openElearning, "", "openElearning");
@@ -230,6 +263,7 @@
   const SCREENS = {
     name: () => textScreen("name", "nameQ", "nameP"),
     major: () => textScreen("major", "majorQ", "majorP", t("majorHint")),
+    site: siteScreen,
     ai: aiScreen,
     lang: () => choiceScreen("language", "langQ", "", [{ value: "English", label: t("langEn") }, { value: "Arabic", label: t("langAr") }, { value: "Arabic + English", label: t("langBoth") }]),
     install: installScreen,
