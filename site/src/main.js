@@ -56,7 +56,7 @@ $$("[data-scroll]").forEach((a) => a.addEventListener("click", (e) => {
 
 const nav = $(".nav");
 ScrollTrigger.create({ start: 60, end: "max", onToggle: (s) => nav.classList.toggle("solid", s.isActive) });
-ScrollTrigger.create({ trigger: "#crossing", endTrigger: "#ask", start: "top 40px", end: "bottom 40px", onToggle: (s) => nav.classList.toggle("dark", s.isActive) });
+ScrollTrigger.create({ trigger: "#crossing", endTrigger: ".ask", start: "top 40px", end: "bottom 40px", onToggle: (s) => nav.classList.toggle("dark", s.isActive) });
 
 // ---------- Intro and hero ----------
 function splitHero() {

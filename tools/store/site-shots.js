@@ -30,6 +30,7 @@ const out = path.join(ROOT, "site", "public", "img");
 fs.mkdirSync(out, { recursive: true });
 for (const [state, height] of [["course", 360], ["running", 290]]) {
   const file = path.join(out, "popup-" + state + ".png");
+  fs.rmSync(file, { force: true });
   execFileSync(browser, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
     "--force-device-scale-factor=2", "--user-data-dir=" + path.join(WORK, "profile"), "--window-size=340," + height,
     "--virtual-time-budget=3000", "--screenshot=" + file, "file:///" + html.replace(/\\/g, "/") + "#" + state],
