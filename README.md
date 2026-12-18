@@ -1,4 +1,4 @@
-# HTU Bridge
+# CourseLens
 
 **Turn your university's login-protected eLearning course into one clean file your own AI can study with you.**
 
@@ -24,13 +24,13 @@
 
 Your lectures, slides, PDFs and videos live behind a login on your university's eLearning site (a **Moodle** site). Your AI (ChatGPT, Claude, Gemini, ...) can't open it, so it can't help you study it.
 
-**HTU Bridge is a free browser extension that fixes that.** While you are signed in, it reads the course pages *you can already see*, and builds **one Markdown file** with all your course text, the text inside your PDFs and Office files, and the spoken text of your lecture videos. You paste that file into your AI and ask it to explain, quiz you, or help you revise.
+**CourseLens is a free browser extension that fixes that.** While you are signed in, it reads the course pages *you can already see*, and builds **one Markdown file** with all your course text, the text inside your PDFs and Office files, and the spoken text of your lecture videos. You paste that file into your AI and ask it to explain, quiz you, or help you revise.
 
-- Built first for students of Hashemite University (HTU, Jordan), who also get HTU and Pearson study rules in the file.
+- Built first for students of Al Hussein Technical University (HTU, Jordan), who also get HTU and Pearson study rules in the file. Also tested at the University of Jordan and Zarqa University.
 - **Works at any university that uses Moodle.** Add your own site once; everyone else gets a neutral study guide (a strict, no-nonsense "Doctor" who makes sure you really understand).
 - A **study aid, not a chatbot**: no AI inside, no API keys, no cost, no servers. It never writes your graded work.
 
-> HTU Bridge is an independent open-source project. It is not affiliated with HTU, any university, Moodle, Pearson, Google or Vimeo. See [NOTICE](NOTICE). License: [MIT](LICENSE).
+> CourseLens is an independent open-source project. It is not affiliated with HTU, any university, Moodle, Pearson, Google or Vimeo. See [NOTICE](NOTICE). License: [MIT](LICENSE).
 
 ---
 
@@ -84,7 +84,7 @@ All versions and release notes: **[Releases](https://github.com/Omarmubx7/htu-br
 
 1. **Install** from the store link above (or the manual zip, see below).
 2. **Sign in** to your eLearning site in a normal tab and open a course.
-3. Click the HTU Bridge icon. It **reads the whole course by itself**, slowly, one request at a time.
+3. Click the CourseLens icon. It **reads the whole course by itself**, slowly, one request at a time.
 4. Press **Copy course for AI** and paste into your AI chat. Very long courses are copied in parts: press the button again for the next part.
 
 ### Manual install (no store)
@@ -116,7 +116,7 @@ Reading **lecture videos** (transcripts) and **picture-only slides** (OCR) uses 
 **HTU students:** nothing to set up.
 
 **Any other Moodle university:**
-1. Open the HTU Bridge popup. In **Another university**, paste your eLearning address (for example `https://elearning.your-university.edu`) and press **Add my university**.
+1. Open the CourseLens popup. In **Another university**, paste your eLearning address (for example `https://elearning.your-university.edu`) and press **Add my university**.
 2. Your browser asks you to allow **that one site**. Say yes. (Nothing is allowed silently, and you can remove a site any time.)
 3. Sign in to eLearning, open a course (reload the tab if it was already open) and the course is read automatically.
 
@@ -310,7 +310,7 @@ _Source: vimeo-captions | whisper:small_
 
 ## Security and privacy model
 
-HTU Bridge is designed so that a student's credentials never leave the browser's own session handling.
+CourseLens is designed so that a student's credentials never leave the browser's own session handling.
 
 - **No credential handling.** Requests run in page context, so the browser attaches the session cookie itself. The extension never reads or copies `MoodleSession`.
 - **Minimal permissions.** `host_permissions` lists only the HTU sites. Any other university (and Google Drive) is an *optional* permission the student approves for one specific site in the browser prompt, and can remove at any time. `unlimitedStorage` only lets big courses be saved locally.
