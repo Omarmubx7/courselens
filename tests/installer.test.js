@@ -43,7 +43,7 @@ test("one-click installers embed the extension id and complete helper payload", 
   files["uninstall.sh"] = readText("extension/install/uninstall.sh");
   const id = "a".repeat(32);
   const windows = makeWindowsInstaller(files, id);
-  assert.match(windows, /HTU Bridge/);
+  assert.match(windows, /CourseLens/);
   assert.ok(windows.includes("###HTU_PAYLOAD###"));
   assert.ok(windows.split("\n").every((line) => line.length < 1000), "cmd command lines must stay short");
 

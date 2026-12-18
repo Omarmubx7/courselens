@@ -31,7 +31,7 @@
   const toPng = (canvas) => new Promise((ok, no) => canvas.toBlob((b) => (b ? b.arrayBuffer().then((x) => ok(new Uint8Array(x))) : no(new Error("could not make the picture"))), "image/png"));
 
   async function run() {
-    if (!courseId) return say("Open this from the HTU Bridge popup while on a course.");
+    if (!courseId) return say("Open this from the CourseLens popup while on a course.");
     const crawl = await chrome.runtime.sendMessage({ action: "crawlGet", courseId });
     const jobs = crawl && crawl.pages ? HTOcr.collect(crawl.pages) : [];
     if (!jobs.length) { bar(100); return say("This course has no picture-only pages. Nothing to save."); }
@@ -81,7 +81,7 @@
     entries.length = 0;
     files.forEach((f) => entries.push(f));
     entries.push({ name: "HOW-TO.txt", data: new TextEncoder().encode(
-      "HTU Bridge: picture pages\r\n\r\n" +
+      "CourseLens: picture pages\r\n\r\n" +
       "1. Paste the course text into your AI chat first (Copy course for AI).\r\n" +
       "2. Then attach the pictures from 'batch 01', then 'batch 02', and so on (one batch per message).\r\n" +
       "3. Each file is named '<section title> - page NNN': it is that page of that section's PDF in the course text.\r\n" +

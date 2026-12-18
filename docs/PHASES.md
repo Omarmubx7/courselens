@@ -1,5 +1,15 @@
 # Phases and Tasks (check off as you go)
 
+## Rename and relaunch (planned, not started)
+- [ ] Pick the new name and domain (see `docs/RENAME_PLAN.md`, section 1)
+- [ ] Extension display strings, version 0.15.0 (plan Phase 2)
+- [ ] Tests updated for the new name (Phase 3)
+- [ ] Docs, site and SEO, logo (Phases 4 to 5)
+- [ ] Feedback worker, packaging names (Phases 6 to 7)
+- [ ] External steps: domain, stores, GitHub repo, 301 redirect (Phase 8, owner)
+- [ ] Promo video in English and Arabic, naming only tested universities (Phase 9)
+- [ ] Portfolio update (Phase 10, separate repo)
+
 ## Phase 0: Recon
 - [x] Platform = Moodle, domain = elearning.htu.edu.jo (manifest + config updated)
 - [x] Save sanitized HTML to `samples/` (course home, lecture, forum, grades; resource = PDF)

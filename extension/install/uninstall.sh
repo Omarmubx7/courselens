@@ -1,5 +1,5 @@
 #!/bin/sh
-# Uninstalls the HTU Bridge transcript helper (host registration only).
+# Uninstalls the CourseLens transcript helper (host registration only).
 # Pass --purge to also uninstall the Python packages and delete Whisper models.
 set -eu
 

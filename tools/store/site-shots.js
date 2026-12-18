@@ -4,6 +4,16 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
+// New headless Edge returns before the picture is written, so wait for the file.
+function waitForFile(file, ms = 30000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (fs.existsSync(file) && fs.statSync(file).size > 0) return;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+  throw new Error("Browser did not write " + file);
+}
+
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "htu-site-"));
@@ -20,10 +30,12 @@ const out = path.join(ROOT, "site", "public", "img");
 fs.mkdirSync(out, { recursive: true });
 for (const [state, height] of [["course", 360], ["running", 290]]) {
   const file = path.join(out, "popup-" + state + ".png");
+  fs.rmSync(file, { force: true });
   execFileSync(browser, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
     "--force-device-scale-factor=2", "--user-data-dir=" + path.join(WORK, "profile"), "--window-size=340," + height,
     "--virtual-time-budget=3000", "--screenshot=" + file, "file:///" + html.replace(/\\/g, "/") + "#" + state],
     { stdio: "ignore", timeout: 60000 });
+  waitForFile(file);
   console.log("wrote", path.relative(ROOT, file));
 }
 // The setup page in Arabic, with a tiny chrome.* stub so it runs outside the extension.
@@ -34,14 +46,16 @@ const stubSetup = "<script>window.chrome={runtime:{id:'" + "a".repeat(32) + "',s
   "storage:{local:{get:(k,cb)=>cb({welcomeLang:'ar'}),set(){}},sync:{get:(k,cb)=>cb({profile:{}}),set:(v,cb)=>cb&&cb()}}};</script>";
 fs.writeFileSync(welcome, fs.readFileSync(welcome, "utf8").replace("<head>", "<head>" + stubSetup));
 const arFile = path.join(out, "welcome-ar.png");
+fs.rmSync(arFile, { force: true });
 execFileSync(browser, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
   "--force-device-scale-factor=1", "--user-data-dir=" + path.join(WORK, "profile"), "--window-size=1100,760",
   "--virtual-time-budget=3000", "--screenshot=" + arFile, "file:///" + welcome.replace(/\\/g, "/") + "#ai"],
   { stdio: "ignore", timeout: 60000 });
+waitForFile(arFile);
 console.log("wrote", path.relative(ROOT, arFile));
 
 // Store pictures that already show real screens.
 for (const name of ["2-criteria-examiner", "3-sis-sections", "4-semester-plan"]) {
   fs.copyFileSync(path.join(ROOT, "docs", "store", name + ".png"), path.join(out, name + ".png"));
 }
-fs.rmSync(WORK, { recursive: true, force: true });
+try { fs.rmSync(WORK, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch {} // Windows can still hold the browser profile

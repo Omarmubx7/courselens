@@ -124,7 +124,7 @@ test("the card shows the file count and time left while files are read", async (
     const c = t.w.document.getElementById("htu-bridge-progress");
     return c && /File 4 of 6, about/.test(c.textContent) && c.textContent;
   });
-  assert.match(text, /HTU Bridge is reading/);
+  assert.match(text, /CourseLens is reading/);
   assert.match(text, /%/);
   await t.send({ action: "teamsCancel" });
 });

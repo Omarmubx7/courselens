@@ -46,7 +46,7 @@ async function setBadge(text, title, color) {
     await Promise.all([
       chrome.action.setBadgeText({ text }),
       chrome.action.setBadgeBackgroundColor({ color: color || "#b92433" }),
-      chrome.action.setTitle({ title: title || "HTU Bridge" }),
+      chrome.action.setTitle({ title: title || "CourseLens" }),
     ]);
   } catch (e) {
     // Badge feedback is helpful, never a reason to lose a course update.
@@ -54,7 +54,7 @@ async function setBadge(text, title, color) {
 }
 
 function badgeFor(crawl) {
-  if (!crawl) return { text: "", title: "HTU Bridge", color: "#b92433" };
+  if (!crawl) return { text: "", title: "CourseLens", color: "#b92433" };
   if (crawl.status === "running") {
     const done = Math.max(0, Number(crawl.done) || 0);
     const total = Math.max(0, Number(crawl.total) || 0);
@@ -62,7 +62,7 @@ function badgeFor(crawl) {
     const detail = total ? done + "/" + total : "starting";
     return {
       text: pct + "%",
-      title: "HTU Bridge: crawling " + detail + (crawl.current ? " — " + crawl.current : ""),
+      title: "CourseLens: crawling " + detail + (crawl.current ? " — " + crawl.current : ""),
       color: "#b92433",
     };
   }
@@ -73,14 +73,14 @@ function badgeFor(crawl) {
     const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
     return {
       text: pct + "%",
-      title: "HTU Bridge: transcribing " + (total ? done + "/" + total : "…"),
+      title: "CourseLens: transcribing " + (total ? done + "/" + total : "…"),
       color: "#dc2d59",
     };
   }
   if (crawl.status === "error") {
-    return { text: "!", title: "HTU Bridge: crawl needs attention — open the popup", color: "#b91c1c" };
+    return { text: "!", title: "CourseLens: crawl needs attention — open the popup", color: "#b91c1c" };
   }
-  return { text: "", title: "HTU Bridge", color: "#b92433" };
+  return { text: "", title: "CourseLens", color: "#b92433" };
 }
 
 function save(crawl) {
@@ -114,7 +114,7 @@ function patch(courseId, change) {
 }
 
 async function clearBadge() {
-  await setBadge("", "HTU Bridge", "#b92433");
+  await setBadge("", "CourseLens", "#b92433");
 }
 
 async function readText(path) {
@@ -974,7 +974,7 @@ async function answerMcpRequest(msg) {
   const args = (msg && msg.args) || {};
   try {
     const approved = await mcpIsApproved();
-    if (!approved) throw new Error("MCP bridge not approved. Enable it in HTU Bridge options.");
+    if (!approved) throw new Error("MCP bridge not approved. Enable it in CourseLens options.");
     const result = await handleMcp({ action: "mcp", tool, args });
     return { id, ok: true, result };
   } catch (e) {
@@ -1215,9 +1215,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   // like the course crawl does (the badge is only the percent, never content).
   if (msg.action === "teamsBadge") {
     const pct = Math.max(0, Math.min(100, Number(msg.percent) || 0));
-    const badge = msg.status === "running" ? { text: pct + "%", title: "HTU Bridge: reading Teams " + pct + "%" + (msg.team ? " — " + msg.team : ""), color: "#b92433" }
-      : msg.status === "error" ? { text: "!", title: "HTU Bridge: Teams capture needs attention — open the popup", color: "#b91c1c" }
-      : { text: "", title: "HTU Bridge", color: "#b92433" };
+    const badge = msg.status === "running" ? { text: pct + "%", title: "CourseLens: reading Teams " + pct + "%" + (msg.team ? " — " + msg.team : ""), color: "#b92433" }
+      : msg.status === "error" ? { text: "!", title: "CourseLens: Teams capture needs attention — open the popup", color: "#b91c1c" }
+      : { text: "", title: "CourseLens", color: "#b92433" };
     setBadge(badge.text, badge.title, badge.color).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: true }));
     return true;
   }

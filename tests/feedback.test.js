@@ -26,7 +26,7 @@ test("the pretty email shows stars and keeps typed markup as plain text", async 
   const { handle } = await load();
   let raw = "";
   await handle(post({ rating: "4 - Good", want: "<img src=x onerror=alert(1)>" }), env, async (f, t, r) => { raw = r; });
-  assert.match(raw, /Subject: HTU Bridge feedback \(4\/5\)/);
+  assert.match(raw, /Subject: CourseLens feedback \(4\/5\)/);
   const html = decode(raw)[1];
   assert.match(html, /★★★★☆/);
   assert.match(html, /&lt;img src=x/);

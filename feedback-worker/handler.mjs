@@ -5,7 +5,8 @@ import { htmlEmail, textEmail } from "./email.mjs";
 export const FIELDS = ["major", "rating", "useful", "broken", "want", "version"];
 const MAX_BODY = 20000;
 const MAX_FIELD = 4000;
-export const ORIGIN = "https://bridge.mubx.dev";
+export const ORIGINS = ["https://courselens.mubx.dev", "https://bridge.mubx.dev"]; // old host stays until the redirect is retired
+export const ORIGIN = ORIGINS[0];
 export const FROM = "feedback@mubx.dev";
 
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -23,9 +24,9 @@ export function mime(to, values, id) {
   const boundary = "b-" + id;
   const rating = (/^[1-5]/.exec(values.rating || "") || [""])[0];
   return [
-    "From: HTU Bridge <" + FROM + ">",
+    "From: CourseLens <" + FROM + ">",
     "To: " + to,
-    "Subject: HTU Bridge feedback" + (rating ? " (" + rating + "/5)" : ""),
+    "Subject: CourseLens feedback" + (rating ? " (" + rating + "/5)" : ""),
     "Date: " + new Date().toUTCString(),
     "Message-ID: <" + id + "@mubx.dev>",
     "MIME-Version: 1.0",
@@ -41,7 +42,7 @@ export function mime(to, values, id) {
 export async function handle(request, env, send) {
   if (request.method !== "POST") return reply(405, { ok: false, error: "POST only" });
   const origin = request.headers.get("Origin");
-  if (origin && origin !== ORIGIN) return reply(403, { ok: false, error: "Wrong origin" });
+  if (origin && !ORIGINS.includes(origin)) return reply(403, { ok: false, error: "Wrong origin" });
   if (env.LIMIT) {
     const { success } = await env.LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" });
     if (!success) return reply(429, { ok: false, error: "Too many messages. Wait a minute." });

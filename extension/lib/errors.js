@@ -5,7 +5,7 @@
     {
       match: /native messaging|native application|native host|host has exited/i,
       title: "Transcript helper not installed for this extension ID",
-      fix: "Click 'Install the video reader…' in the HTU Bridge popup, and open the installer it downloads; transcripts start by themselves.",
+      fix: "Click 'Install the video reader…' in the CourseLens popup, and open the installer it downloads; transcripts start by themselves.",
     },
     {
       match: /whisper|yt[_-]?dlp|torch|model/i,
@@ -45,7 +45,7 @@
     {
       match: /quota/i,
       title: "Chrome's local storage is full",
-      fix: "Browser storage is full (crawls + transcripts share ~10 MB). Clear this extension's site data at chrome://extensions → HTU Bridge, or ask your helper to shrink tools/transcriber/cache, then retry. See docs/RISKS.md.",
+      fix: "Browser storage is full (crawls + transcripts share ~10 MB). Clear this extension's site data at chrome://extensions → CourseLens, or ask your helper to shrink tools/transcriber/cache, then retry. See docs/RISKS.md.",
     },
     {
       match: /failed to fetch|networkerror|network request failed|load failed|err[_ ]?internet|err[_ ]?connection|timed? ?out/i,

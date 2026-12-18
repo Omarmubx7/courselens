@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-click installer for the HTU Bridge transcript helper (macOS / Linux).
+# One-click installer for the CourseLens transcript helper (macOS / Linux).
 # What this does, top to bottom:
 #   1. Checks python3 and pip are present.
 #   2. pip installs yt-dlp and openai-whisper (plus PyTorch, ~200 MB).
@@ -23,7 +23,7 @@ fi
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 echo ""
-echo "HTU Bridge - transcript helper setup"
+echo "CourseLens - transcript helper setup"
 echo "Installs: yt-dlp, openai-whisper (+ PyTorch, ~200 MB). Nothing leaves your machine."
 
 echo ""
@@ -80,9 +80,9 @@ HOST_NAME="com.htu.bridge.transcriber"
 HOST_PATH="$HERE/host.sh"
 chmod +x "$HERE/host.sh" "$HERE/host.py"
 if [ "$ID" = "$FIREFOX_ID" ]; then
-  MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge local transcriber (yt-dlp + Whisper)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_extensions": ["%s"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
+  MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "CourseLens local transcriber (yt-dlp + Whisper)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_extensions": ["%s"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
 else
-  MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge local transcriber (yt-dlp + Whisper)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_origins": ["chrome-extension://%s/"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
+  MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "CourseLens local transcriber (yt-dlp + Whisper)",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_origins": ["chrome-extension://%s/"]\n}\n' "$HOST_NAME" "$HOST_PATH" "$ID")
 fi
 
 install_manifest() {
@@ -116,6 +116,6 @@ echo "[5/5] Self-test"
 python3 "$HERE/selftest.py" ping || echo "    Self-test failed - the extension will tell you what is missing."
 
 echo ""
-echo "Done. The HTU Bridge setup tab will say Ready, and transcripts start by themselves."
+echo "Done. The CourseLens setup tab will say Ready, and transcripts start by themselves."
 echo "First transcription downloads the Whisper 'small' model (~460 MB, one time)."
 echo "To remove everything later: ./uninstall.sh"
