@@ -49,7 +49,7 @@ fs.copyFileSync(path.join(FONTS, "jetbrains-mono", "files", "jetbrains-mono-lati
 const shots = [
   ["1-course-ready", 1280, 800],
   ["2-criteria-examiner", 1280, 800],
-  ["3-sis-sections", 1280, 800],
+  ["3-video-transcripts", 1280, 800],
   ["4-semester-plan", 1280, 800],
   ["5-private", 1280, 800],
   ["tile-440x280", 440, 280],

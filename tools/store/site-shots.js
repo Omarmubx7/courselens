@@ -55,7 +55,7 @@ waitForFile(arFile);
 console.log("wrote", path.relative(ROOT, arFile));
 
 // Store pictures that already show real screens.
-for (const name of ["2-criteria-examiner", "3-sis-sections", "4-semester-plan"]) {
+for (const name of ["2-criteria-examiner", "3-video-transcripts", "4-semester-plan"]) {
   fs.copyFileSync(path.join(ROOT, "docs", "store", name + ".png"), path.join(out, name + ".png"));
 }
 try { fs.rmSync(WORK, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch {} // Windows can still hold the browser profile
