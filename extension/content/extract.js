@@ -5,7 +5,7 @@
   const DEFAULTS = {
     breadcrumb: ".breadcrumb li",
     strip: ["script", "style", "noscript", "nav", "header", "footer"],
-    video_pattern: "youtube|youtu\\.be|vimeo|\\.mp4|\\.m3u8|\\.webm|kaltura|panopto|zoom|hvp|h5p|stream|video",
+    video_pattern: "youtube|youtu\\.be|vimeo|\\.mp4|\\.m3u8|\\.webm|kaltura|panopto|zoom|hvp|h5p|stream|video|drive\\.google\\.com/(?:file|open|uc)|docs\\.google\\.com/file",
     attachment_pattern: "pluginfile\\.php|\\.(pdf|docx?|pptx?|xlsx?|zip|txt|rtf|csv)($|\\?)",
   };
   let CFG = null;
@@ -36,10 +36,26 @@
     return "other";
   }
 
+  // Themes differ, so the configured selectors are tried first and then checked:
+  // an area with almost no text is passed over for the fullest standard Moodle
+  // area on the page (navigation and menus never count).
+  const MAIN_FALLBACKS = ["#region-main", "[role=main]", "main", "#maincontent", "#page-content", ".course-content", "#content", "#page"];
+  const textLen = (el) => (el.textContent || "").replace(/\s+/g, " ").trim().length;
   function pickContent(doc, cfg, type) {
-    const sels = ((cfg.pages || {})[type] || {}).content || ["#region-main", "main", "[role=main]"];
-    for (const s of sels) { const el = doc.querySelector(s); if (el) return el; }
-    return doc.body;
+    const sels = ((cfg.pages || {})[type] || {}).content || MAIN_FALLBACKS;
+    let first = null;
+    for (const s of sels) {
+      const el = doc.querySelector(s);
+      if (!el) continue;
+      if (!first) first = el;
+      if (textLen(el) >= 40 || el.querySelector("iframe, video, a[href]")) return el;
+    }
+    let best = first, bestLen = first ? textLen(first) : 0;
+    for (const s of MAIN_FALLBACKS) {
+      const el = doc.querySelector(s);
+      if (el && textLen(el) > bestLen) { best = el; bestLen = textLen(el); }
+    }
+    return best || doc.body;
   }
 
   // Breadcrumb items look like "My courses / ►", "Course name / ►", "Section / ►", "Page".
@@ -59,7 +75,7 @@
   }
 
   function slug(s) {
-    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   }
 
   // Section/cohort suffixes do not belong in the course-pack lookup key.
@@ -87,7 +103,7 @@
   }
 
   function cleanTitle(raw, type) {
-    let t = (raw || "").replace(/\s*\|\s*HTU eLearning\s*$/i, "").replace(/^Course:\s*/i, "").trim();
+    let t = (raw || "").replace(/\s*\|\s*[^|]*e-?learning[^|]*$/i, "").replace(/^Course:\s*/i, "").trim();
     if (type === "grades") {
       const parts = t.split("|").map((s) => s.trim());
       return parts.find((p) => /grade/i.test(p)) || parts[0] || t;
@@ -150,6 +166,10 @@
     const actSel = page.activities || ".activity-item";
     const linkSel = page.activity_link || ".activityname a, a.aalink, a";
     const out = [];
+    const found = Array.from(root.querySelectorAll(secSel)).filter((sec) => sec.querySelector(actSel));
+    // A theme or course format the selectors do not know: read the page the way a
+    // person does: every activity link, under the heading above it.
+    if (!found.length) return outlineByLinks(root, base);
     root.querySelectorAll(secSel).forEach((sec) => {
       const titleEl = sec.querySelector(titleSel);
       const title = titleEl ? titleEl.textContent.trim() : "";
@@ -172,6 +192,56 @@
       if (title || lines.length) out.push(`## ${title || "Section"}`, "", ...lines, "");
     });
     return out.join("\n").trim();
+  }
+
+  const ACTIVITY_HREF = /\/mod\/(\w+)\/view\.php\?(?:[^#]*&)?id=\d+/;
+  const HIDDEN_LABEL = ".accesshide, .sr-only, .visually-hidden, .instancename .accesshide";
+  function linkName(a) {
+    const c = a.cloneNode(true);
+    c.querySelectorAll(HIDDEN_LABEL).forEach((n) => n.remove());
+    return decodeEntities((c.textContent || "").replace(/\s+/g, " ").trim());
+  }
+  // Group the activity links of a page under the nearest heading before each one.
+  function outlineByLinks(root, base) {
+    const nodes = root.querySelectorAll("h1, h2, h3, h4, h5, a[href]");
+    const groups = [];
+    let cur = { title: "", lines: [] };
+    const seen = new Set();
+    nodes.forEach((n) => {
+      if (/^H[1-5]$/.test(n.tagName)) {
+        const t = (n.textContent || "").replace(/\s+/g, " ").trim();
+        if (!t) return;
+        if (cur.lines.length || cur.title) groups.push(cur);
+        cur = { title: t, lines: [] };
+        return;
+      }
+      const href = abs(n.getAttribute("href"), base);
+      if (!ACTIVITY_HREF.test(href) || seen.has(href)) return;
+      const name = linkName(n);
+      if (!name) return;
+      seen.add(href);
+      cur.lines.push("- [" + name + "](" + href + ")");
+    });
+    if (cur.lines.length || cur.title) groups.push(cur);
+    return groups.filter((g) => g.lines.length)
+      .map((g) => ["## " + (g.title || "Section"), "", ...g.lines, ""].join("\n")).join("\n").trim();
+  }
+
+  // Activities of a course page without any Moodle service call: used when the
+  // course index request is refused or the Moodle is too old for it.
+  function activityLinks(doc, base, modules) {
+    const out = [];
+    const seen = new Set();
+    doc.querySelectorAll("a[href]").forEach((a) => {
+      const href = abs(a.getAttribute("href"), base);
+      const m = ACTIVITY_HREF.exec(href);
+      if (!m || !modules.includes(m[1]) || seen.has(href)) return;
+      const name = linkName(a);
+      if (!name) return;
+      seen.add(href);
+      out.push({ name, url: href, module: m[1] });
+    });
+    return out;
   }
 
   function extractFrom(doc, cfg, url, htmlToMd, opts) {
@@ -221,7 +291,7 @@
 
   globalThis.HTUBridge = {
     detectType, pickContent, readBreadcrumb, metaFromBreadcrumb,
-    cleanTitle, findVideos, findAttachments, findDeadlines, courseOutline, extractFrom,
+    cleanTitle, findVideos, findAttachments, findDeadlines, courseOutline, outlineByLinks, activityLinks, extractFrom,
     loadConfig, slug, courseCode, courseInfo, courseIdFromDoc,
   };
 

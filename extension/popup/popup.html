@@ -71,6 +71,15 @@ button.row:first-child{border-top:0}
 #setup{width:auto;min-height:0;padding:0;margin:8px 2px 0;border:0;background:none;box-shadow:none;color:var(--a);font-weight:500;font-size:12px}
 #setup.attn{font-weight:700;text-decoration:underline}
 body:not(.elearning) #setup,body.other .check{display:none}
+body:not(.other) #uni{display:none}
+#uniinfo,#uniMsg{font-size:12px;color:var(--muted);padding:9px 11px;overflow-wrap:anywhere}
+#uniMsg:empty{display:none}
+#unifield{padding:0 11px 9px}
+#uniUrl{width:100%;min-height:36px;padding:7px 10px;font:13px system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.8);border:1px solid rgba(120,90,100,.18);border-radius:10px}
+#uniList{list-style:none;margin:0;padding:0}
+#uniList li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;font-size:12px;border-top:1px solid rgba(120,90,100,.1)}
+#uniList button{width:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:500 12px system-ui,sans-serif;color:var(--a)}
+#uniList button:hover:not(:disabled){background:none;text-decoration:underline}
 .footer{display:flex;justify-content:space-between;margin-top:12px;padding:0 2px;font-size:12px}
 .footer a{color:var(--muted);text-decoration:none}
 .footer a:hover{color:var(--a);text-decoration:underline}
@@ -115,6 +124,8 @@ body:not(.elearning) #setup,body.other .check{display:none}
       </div>
       <button id="txgo" class="row" data-desc="Turn lecture videos into text" style="--i:var(--i-video);display:none">Get video transcripts</button>
       <button id="crawl" class="row" style="--i:var(--i-again)" data-desc="Pick up new lectures and files">Read course</button>
+      <button id="imgs" class="row" style="--i:var(--i-page);display:none" data-desc="Slides that are only pictures, as images to attach">Save picture pages</button>
+      <button id="drivego" class="row" style="--i:var(--i-video);display:none" data-desc="Private Drive videos and Google Docs (browser asks first)">Allow Google Drive</button>
       <button id="bundle" hidden>Download course</button>
     </div>
   </section>
@@ -147,10 +158,21 @@ body:not(.elearning) #setup,body.other .check{display:none}
     </div>
   </section>
 
-  <label class="check"><input type="checkbox" id="pack" checked> Add HTU and Pearson rules to what you copy</label>
+  <label class="check"><input type="checkbox" id="pack" checked> <span id="packLabel">Add HTU and Pearson rules to what you copy</span></label>
+  <section id="uni" aria-labelledby="uni-title">
+    <h2 id="uni-title">Another university</h2>
+    <div class="group">
+      <div id="uniinfo">Works on any Moodle site. Paste your eLearning address; your browser asks once, for that site only.</div>
+      <div id="unifield"><input id="uniUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://elearning.your-university.edu" aria-label="Your university's eLearning address"></div>
+      <button id="uniAdd" class="row" style="--i:var(--i-book)" data-desc="Your browser will ask first">Add my university</button>
+      <ul id="uniList"></ul>
+      <div id="uniMsg" role="status" aria-live="polite"></div>
+    </div>
+  </section>
   <button id="setup">Install the video reader…</button>
 </main>
 <footer class="footer"><a href="#" id="help">How to use</a><a href="#" id="fb">Feedback</a><a href="#" id="rate">Rate HTU Bridge</a><a href="#" id="opt">Settings</a></footer>
+<script src="../lib/site.js"></script>
 <script src="../lib/video-list.js"></script>
 <script src="../lib/transcripts.js"></script>
 <script src="../lib/ocr.js"></script>

@@ -322,7 +322,7 @@ test("a helper without the picture reader: pictures skipped once, videos still t
 
 for (const [name, pong, expectOpen, expectFlag] of [
   ["an older helper (no version) gets the update page", { ok: true, ytdlp: true, whisper: true }, true, true],
-  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 5 }, false, false],
+  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 7 }, false, false],
   ["no helper installed gets nothing", null, false, false],
 ]) {
   test("after an extension update, " + name, async () => {

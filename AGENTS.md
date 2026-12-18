@@ -10,7 +10,7 @@ It is NOT a chatbot. Do not add any AI/LLM calls, API keys, or a backend that co
 
 ## Hard rules
 1. NEVER read, store, log, or transmit cookies, tokens, or passwords. Requests run in page context so the browser attaches the session itself.
-2. `host_permissions` only for the HTU eLearning domain. Request no extra permissions without asking.
+2. `host_permissions` only for the HTU domains. Other universities (any Moodle site) use `optional_host_permissions` only: the student types their own eLearning address and approves that one site in the browser; nothing is granted silently, nothing else is requested without asking. Google Drive/Docs (`drive.google.com`, `docs.google.com`, `drive.usercontent.google.com`) is the same kind of optional, student-approved access, used only to read private lecture videos and Google Docs the student can already open. `unlimitedStorage` is also allowed so big courses fit. (Owner approved, 2026-12-18.) Context packs for HTU/Pearson load only on HTU sites; other universities get `packs/generic-core.md`.
 3. No remote code execution. Remote config (phase 5) is data only (JSON selectors/packs), validated and version-checked.
 4. Crawling must be slow and human-like (>= 1.5 s between requests, concurrency 1) and user-initiated.
 5. Student data stays local (`chrome.storage`, IndexedDB). No analytics without explicit approval.

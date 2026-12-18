@@ -75,7 +75,21 @@ else { Ok "faster speech engine installed" }
 # EasyOCR (Arabic + English) and PyMuPDF read pictures and scanned PDF pages.
 # Keep the PyTorch Whisper already uses: a newer torchvision would pull a new torch.
 Step "2b" "Installing the picture reader (EasyOCR + PyMuPDF, optional, ~150 MB)"
-$torchVer = (& $python -c "import torch; print(torch.__version__.split('+')[0])" 2>$null)
+# Importing torch can fail on a PC (missing Visual C++ runtime, a broken copy). Windows
+# PowerShell turns that Python traceback into a fatal error under "Stop", so look at it
+# with errors relaxed and treat any failure as "no torch version to keep".
+$torchVer = ""
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+  $probe = & $python -c "import torch; print(torch.__version__.split('+')[0])" 2>&1
+  if ($LASTEXITCODE -eq 0) {
+    $m = [regex]::Match(($probe | Out-String), '^\s*(\d+(\.\d+)+)')
+    if ($m.Success) { $torchVer = $m.Groups[1].Value }
+  }
+} catch { $torchVer = "" }
+$ErrorActionPreference = $prevEap
+if (-not $torchVer) { Warn "PyTorch could not be loaded on this PC. Videos still work with the faster engine. If they do not, install the Microsoft Visual C++ Redistributable (https://aka.ms/vs/17/release/vc_redist.x64.exe) and re-run this setup." }
 $cons = Join-Path $env:TEMP "htu-bridge-torch.txt"
 if ($torchVer) { "torch==$torchVer" | Set-Content -Encoding ascii $cons } else { "" | Set-Content -Encoding ascii $cons }
 & $python -m pip install --user easyocr pymupdf -c $cons

@@ -25,12 +25,12 @@
     {
       match: /session (has )?expired|sesskey/i,
       title: "Your eLearning session expired while crawling",
-      fix: "Sign in at elearning.htu.edu.jo, open the course page, then press Re-crawl. Pages already captured are kept.",
+      fix: "Sign in at your eLearning site, open the course page, then press Re-crawl. Pages already captured are kept.",
     },
     {
       match: /HTTP (401|403)/i,
       title: "eLearning refused the request (HTTP 401/403)",
-      fix: "Sign out and back in at elearning.htu.edu.jo, then retry. If it persists, your account may not have access to this course — contact HTU IT.",
+      fix: "Sign out and back in at your eLearning site, then retry. If it persists, your account may not have access to this course — contact your university IT.",
     },
     {
       match: /HTTP 404/,
@@ -49,7 +49,7 @@
     },
     {
       match: /failed to fetch|networkerror|network request failed|load failed|err[_ ]?internet|err[_ ]?connection|timed? ?out/i,
-      title: "Cannot reach elearning.htu.edu.jo",
+      title: "Cannot reach your eLearning site",
       fix: "Check your connection/VPN, make sure the site opens in a normal tab, then retry. If the site is down for everyone, wait for HTU to fix it.",
     },
     {
@@ -60,7 +60,7 @@
     {
       match: /not a course/i,
       title: "This is not a course page",
-      fix: "Open a course home page (course/view.php?id=…) on elearning.htu.edu.jo, then try again.",
+      fix: "Open a course home page (course/view.php?id=…) on your eLearning site, then try again.",
     },
   ];
 

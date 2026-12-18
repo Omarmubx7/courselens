@@ -3,7 +3,7 @@
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
 // Chrome runs this as a service worker; Firefox loads the libs first via
 // background.scripts (see tools/store/package.js), where importScripts is absent.
-if (typeof importScripts === "function") importScripts("../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js");
+if (typeof importScripts === "function") importScripts("../lib/site.js", "../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js");
 
 const HOST = "com.htu.bridge.transcriber";
 const MCP_HOST = "com.htu.bridge.mcp";
@@ -136,9 +136,10 @@ async function autoConfig() {
 }
 
 // Same composition as the popup: base packs + one pack per profile course + profile.
-async function packText(courseCode) {
+async function packText(courseCode, homeUrl) {
   const { profile = {} } = await chrome.storage.sync.get("profile");
-  const base = await Promise.all(["packs/htu-core.md", "packs/pearson-criteria.md"].map(readText));
+  // HTU's rules and Pearson criteria go only into HTU exports; other universities get the neutral pack.
+  const base = await Promise.all(HTSite.packsFor(homeUrl).map(readText));
   // Only the course being exported: other courses' notes would mislead the AI.
   const code = String(courseCode || "").toLowerCase();
   const own = code ? await readText("packs/courses/" + code + ".md") : "";
@@ -175,7 +176,7 @@ async function buildBundle(crawl) {
   const videos = HTTranscripts.collect(crawl.pages);
   const transcripts = await readTranscripts(videos);
   const ocr = await readOcr(HTOcr.collect(crawl.pages));
-  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || "")), transcripts, ocr });
+  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || ""), crawl.homeUrl), transcripts, ocr });
   const record = {
     courseId: String(crawl.courseId),
     builtAt: new Date().toISOString(),
@@ -366,7 +367,8 @@ async function uploadMedia(session, video, onStage, fetchImpl) {
 
 // Downloads one eLearning file with the student's session and streams it to the helper.
 async function uploadFile(session, file, onStage, fetchImpl, max) {
-  if (!/^https:\/\/elearning\.htu\.edu\.jo\/(?:webservice\/)?pluginfile\.php\//.test(file.url)) throw new Error("not an eLearning file");
+  // Any Moodle site the student allowed; the browser refuses sites it was not given.
+  if (!/^https:\/\/[^\/?#]+\/(?:webservice\/)?pluginfile\.php\//.test(file.url) && !/^https:\/\/drive\.usercontent\.google\.com\/download\?/.test(file.url)) throw new Error("not an eLearning file");
   const MAX = max || MEDIA_MAX;
   const tooBig = file.what + " larger than " + Math.round(MAX / 1048576) + " MB";
   const res = await (fetchImpl || fetch)(file.url, { credentials: "include" });
@@ -377,7 +379,7 @@ async function uploadFile(session, file, onStage, fetchImpl, max) {
   if (Number(res.headers.get("content-length") || 0) > MAX) throw new Error(tooBig);
   onStage("upload");
   const video = { id: file.id };
-  const name = file.url.split("/").pop();
+  const name = /google\.com/.test(file.url) ? "drive-video.mp4" : file.url.split("/").pop();
   await session.request({ cmd: "file_begin", file: { id: video.id, name } });
   const reader = res.body.getReader();
   const buf = new Uint8Array(MEDIA_CHUNK);
@@ -408,8 +410,39 @@ async function uploadFile(session, file, onStage, fetchImpl, max) {
 
 // Vimeo: the helper fetches it. eLearning files: ask first (the helper may have
 // it cached), upload only when it says so.
+const DRIVE_ORIGINS = ["https://drive.google.com/*", "https://docs.google.com/*", "https://drive.usercontent.google.com/*"];
+const driveAllowed = async () => { try { return !!chrome.permissions && (await chrome.permissions.contains({ origins: DRIVE_ORIGINS })); } catch (e) { return false; } };
+
+// A Drive video shared by link: the helper fetches it. A private one: the browser downloads
+// it with the student's own Google sign-in (only if they allowed Drive) and hands the bytes to the helper.
+async function transcribeDrive(session, video, ask, onStage, fetchImpl) {
+  try { return await ask(); }
+  catch (e) {
+    const msg = (e && e.message) || "";
+    if (!/Google Drive/.test(msg)) throw e;
+    if (!(await driveAllowed())) throw new Error(msg + ". If it is private, press 'Allow Google Drive' in the popup, then read the course again.");
+    const id = String(video.id).slice(3);
+    await uploadFile(session, { id: video.id, url: "https://drive.usercontent.google.com/download?id=" + encodeURIComponent(id) + "&export=download&confirm=t", what: "video" }, onStage, fetchImpl, MEDIA_MAX);
+    return session.request({ cmd: "transcript", video: { id: video.id, title: video.title, file: true, drive: false, referer: "" } }, onStage);
+  }
+}
+
+// Text of a Google Doc / Slides / Sheet the student can open (their own sign-in; only if they allowed Drive).
+async function readGoogleDoc(url) {
+  const m = /docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]{10,})/.exec(String(url || ""));
+  if (!m) return { ok: false, error: "not a Google Docs link" };
+  if (!(await driveAllowed())) return { ok: false, needPermission: true };
+  const fmt = m[1] === "spreadsheets" ? "csv" : "txt";
+  const res = await fetch("https://docs.google.com/" + m[1] + "/d/" + m[2] + "/export?format=" + fmt, { credentials: "include" });
+  const type = res.headers.get("content-type") || "";
+  if (!res.ok || /text\/html/i.test(type) || /accounts\.google\.com/.test(res.url)) return { ok: false, error: "not shared with this Google account, or sign-in needed" };
+  const text = (await res.text()).replace(/^\uFEFF/, "").trim();
+  return { ok: true, kind: m[1], text: text.slice(0, 60000), truncated: text.length > 60000 };
+}
+
 async function transcribeOne(session, video, onStage, fetchImpl) {
-  const ask = () => session.request({ cmd: "transcript", video: { id: video.id, hash: video.hash, title: video.title, file: !!video.file } }, onStage);
+  const ask = () => session.request({ cmd: "transcript", video: { id: video.id, hash: video.hash, title: video.title, file: !!video.file, drive: !!video.drive, yt: !!video.yt, page: video.page || "", referer: video.referer || "" } }, onStage);
+  if (video.drive) return transcribeDrive(session, video, ask, onStage, fetchImpl);
   if (!video.file) return ask();
   try {
     return await ask();
@@ -466,8 +499,13 @@ async function triesOf(id) {
 
 // Videos and pictures of the course as it is now, with what is already read.
 async function courseJobs(crawl) {
-  const videos = HTTranscripts.collect(crawl.pages || []);
-  const jobs = HTOcr.collect(crawl.pages || []).map((j) => Object.assign({ ocr: true }, j));
+  // Vimeo only plays when asked from the university's own page, so the helper needs its address.
+  const referer = HTSite.originOf(crawl.homeUrl) ? HTSite.originOf(crawl.homeUrl) + "/" : "";
+  // Files are fetched with the student's session, so only from the course's own site.
+  const home = HTSite.originOf(crawl.homeUrl) || "https://elearning.htu.edu.jo";
+  const mine = (x) => HTSite.originOf(x.url) === home;
+  const videos = HTTranscripts.collect(crawl.pages || []).filter((v) => !v.file || mine(v)).map((v) => Object.assign({ referer }, v));
+  const jobs = HTOcr.collect(crawl.pages || []).filter(mine).map((j) => Object.assign({ ocr: true }, j));
   return { videos, jobs, have: await readTranscripts(videos), read: await readOcr(jobs) };
 }
 
@@ -1116,7 +1154,43 @@ async function readRecording(url, active) {
   }
 }
 
-const syncTeamsQuietly = () => { syncTeamsScripts().catch((e) => console.warn("Teams scripts:", e)); };
+// --- Other universities ----------------------------------------------------
+// A student adds their own Moodle site (setup page or popup); the page saves it
+// to storage, asks the browser for that one site, and this registers the same
+// course reader there. Allowed in the browser = reader runs; removed = reader goes.
+async function syncSiteScripts() {
+  if (!chrome.scripting || !chrome.scripting.registerContentScripts || !chrome.permissions) return {};
+  const stored = (await chrome.storage.local.get(HTSite.KEY))[HTSite.KEY];
+  const sites = Array.isArray(stored) ? stored : [];
+  const reader = ((chrome.runtime.getManifest().content_scripts || [])[0] || {}).js || [];
+  const have = new Map((await chrome.scripting.getRegisteredContentScripts()).filter((s) => s.id.indexOf("site:") === 0).map((s) => [s.id, s]));
+  const out = {};
+  const wanted = new Set();
+  for (const site of sites) {
+    const origin = HTSite.normalizeOrigin(site && site.origin);
+    if (!origin || HTSite.isHtu(origin)) continue; // HTU is already in the manifest
+    const id = "site:" + origin;
+    const matches = [HTSite.matchPattern(origin)];
+    const allowed = await chrome.permissions.contains({ origins: matches });
+    const had = have.get(id);
+    const same = had && JSON.stringify(had.matches) === JSON.stringify(matches) && JSON.stringify(had.js) === JSON.stringify(reader);
+    if (allowed) wanted.add(id);
+    if (had && (!allowed || !same)) await chrome.scripting.unregisterContentScripts({ ids: [id] });
+    if (allowed && !same) {
+      await chrome.scripting.registerContentScripts([{ id, matches, js: reader, runAt: "document_idle", persistAcrossSessions: true }]);
+    }
+    out[origin] = allowed;
+  }
+  // A site the student removed: take its reader away too.
+  const gone = [...have.keys()].filter((id) => !wanted.has(id) && !sites.some((s) => "site:" + HTSite.normalizeOrigin(s && s.origin) === id));
+  if (gone.length) await chrome.scripting.unregisterContentScripts({ ids: gone });
+  return out;
+}
+
+const syncTeamsQuietly = () => {
+  syncTeamsScripts().catch((e) => console.warn("Teams scripts:", e));
+  syncSiteScripts().catch((e) => console.warn("University sites:", e));
+};
 if (chrome.permissions && chrome.permissions.onAdded) {
   chrome.permissions.onAdded.addListener(syncTeamsQuietly);
   chrome.permissions.onRemoved.addListener(syncTeamsQuietly);
@@ -1129,6 +1203,10 @@ if (chrome.runtime.onStartup) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || typeof msg.action !== "string") return;
+  if (msg.action === "gdocRead") {
+    readGoogleDoc(msg.url).then(sendResponse, (e) => sendResponse({ ok: false, error: (e && e.message) || String(e) }));
+    return true;
+  }
   if (msg.action === "configGet") {
     currentConfig().then(sendResponse, () => sendResponse(null));
     return true;
@@ -1152,6 +1230,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     });
     videoChain = run.catch(() => {});
     run.then(sendResponse, (e) => sendResponse({ ok: false, error: (e && e.message) || String(e) }));
+    return true;
+  }
+  if (msg.action === "sitesSync") {
+    syncSiteScripts().then(sendResponse, (e) => sendResponse({ error: (e && e.message) || String(e) }));
     return true;
   }
   if (msg.action === "teamsSync") {
@@ -1194,7 +1276,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 });
 
 // The helper version this extension needs (host.py HELPER_VERSION).
-const HELPER_REQUIRED = 5;
+const HELPER_REQUIRED = 7;
 
 // Asks the installed helper which version it is. Resolves "none" (not
 // installed or not starting), "old" or "current"; never rejects.

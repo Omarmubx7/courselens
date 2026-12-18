@@ -79,7 +79,7 @@ function popup(opts) {
       onChanged: { addListener: (fn) => storageListeners.push(fn) },
     },
   };
-  ["extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  ["extension/lib/site.js", "extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };

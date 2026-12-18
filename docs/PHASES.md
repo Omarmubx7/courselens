@@ -213,3 +213,17 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [ ] Optional signature check for remote config (Phase 5 leftover)
 - [ ] Phase 7 registration assistant stays parked until the owner decides (see Phase 7 limits)
 
+## Phase 6: Other universities (Moodle)
+- [x] `lib/site.js`: HTU built in; other universities added by the student (address typed once, one site approved in the browser), reader registered for that origin by the service worker
+- [x] Neutral `packs/generic-core.md` for non-HTU exports; HTU/Pearson packs only on HTU
+- [x] HTU-only checks made generic (file reads, picture reader, video referer, link cleanup, page titles, error messages)
+- [x] Zarqa and University of Jordan sample pages (`uni-pages/`) run through the extractor: course home, sections, activities (incl. folders) and sesskey found on both
+- [x] Self-adapting reading: content area picked by checking text (not only fixed selectors), course outline rebuilt from activity links under headings, course index falls back to page links
+- [ ] Try it live on a real non-HTU Moodle account (Zarqa) and fix what differs
+- [ ] Course ids are not namespaced by site yet: two universities with the same course id would collide in the cache
+- [ ] Per-university selector overrides (options page) and non-Vimeo video hosts (YouTube/Panopto/Kaltura transcripts)
+- [ ] Landing page and README wording for "any Moodle university"
+- [x] 0.13.0: YouTube and Panopto/Kaltura/Echo360/Zoom (public) transcripts; Google Drive (shared by link) transcripts; old .doc/.ppt/.xls rough text; password-protected PDF note; sign-out mid-crawl stops cleanly; long courses copy in parts
+- [x] 0.14.0: "Save picture pages" (images + zip, no PyTorch needed); private Drive videos and Google Docs/Slides/Sheets via the student's own sign-in (optional permission); forum discussions (10 per forum); `unlimitedStorage`; files up to 200 MB
+- [ ] Quiz questions: not read on purpose (opening an attempt starts a graded attempt)
+

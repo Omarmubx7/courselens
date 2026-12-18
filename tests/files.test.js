@@ -32,7 +32,8 @@ test("file kinds: Office, PDF and text are readable; others are not", () => {
   assert.equal(kind("https://x/data.csv"), "text");
   assert.equal(kind("https://x/y", "application/pdf"), "pdf");
   assert.equal(kind("https://x/a.zip"), "zip"); // read since 0.9.32
-  for (const u of ["https://x/lab.pka", "https://x/AI%20Policy.png", "https://x/old.doc"]) assert.equal(kind(u), "", u);
+  assert.equal(kind("https://x/old.doc"), "legacy"); // rough text since 0.13.0
+  for (const u of ["https://x/lab.pka", "https://x/AI%20Policy.png"]) assert.equal(kind(u), "", u);
 });
 
 test("Word: headings, split runs, entities and table rows", async () => {

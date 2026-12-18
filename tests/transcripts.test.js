@@ -15,7 +15,8 @@ test("video files uploaded to eLearning get a stable id and their file name", ()
   const id = idFromUrl(mp4);
   assert.match(id, /^file_[0-9a-f]{8}$/);
   assert.equal(idFromUrl(mp4 + "?forcedownload=1"), id);
-  assert.equal(idFromUrl("https://other.site/pluginfile.php/1/x.mp4"), "");
+  // any Moodle site is read; the background only fetches files from the course's own site
+  assert.match(idFromUrl("https://elearning.zu.edu.jo/pluginfile.php/1/x.mp4"), /^file_/);
   assert.equal(idFromUrl("https://elearning.htu.edu.jo/pluginfile.php/1/x.pdf"), "");
   assert.equal(isVimeo(mp4), false);
   const out = collect([{ title: "Course home", videos: [{ url: mp4 }, { url: mp4 }] }]);

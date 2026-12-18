@@ -125,7 +125,7 @@
     ".dropdown-menu",
     ".search-input"
   ],
-  "video_pattern": "youtube|youtu\\.be|vimeo|\\.mp4|\\.m3u8|\\.webm|kaltura|panopto|zoom|hvp|h5p|stream|video",
+  "video_pattern": "youtube|youtu\\.be|vimeo|\\.mp4|\\.m3u8|\\.webm|kaltura|panopto|zoom|hvp|h5p|stream|video|drive\\.google\\.com/(?:file|open|uc)|docs\\.google\\.com/file",
   "attachment_pattern": "pluginfile\\.php|\\.(pdf|docx?|pptx?|xlsx?|zip|txt|rtf|csv)($|\\?)",
   "moodle": {
     "sesskey_regex": "\"sesskey\":\"([^\"]+)\"",
@@ -146,7 +146,16 @@
       "assign",
       "quiz",
       "book",
-      "forum"
+      "forum",
+      "lti",
+      "hvp",
+      "h5pactivity",
+      "lesson",
+      "zoom",
+      "bigbluebuttonbn",
+      "videotime",
+      "kalvidres",
+      "panopto"
     ],
     "delay_ms": 1500
   },
@@ -242,6 +251,7 @@
   },
   "packs": {
     "htu-core": "0.7.0",
+    "generic-core": "0.3.1",
     "pearson-criteria": "0.4.0",
     "networking-fall-27": "0.2.0",
     "semester-planner": "0.1.0"

@@ -24,6 +24,7 @@
     if (e === "xlsx" || t.includes("spreadsheetml")) return "xlsx";
     if (/^(odt|odp|ods)$/.test(e) || t.includes("opendocument")) return "odf";
     if (e === "rtf" || t.includes("rtf")) return "rtf";
+    if (/^(doc|ppt|pps|xls)$/.test(e) || t.includes("application/msword") || t.includes("ms-powerpoint") || t.includes("ms-excel")) return "legacy";
     if (e === "epub" || t.includes("epub")) return "epub";
     if (e === "zip" || t.includes("application/zip") || t.includes("x-zip")) return "zip";
     if (e === "html" || e === "htm" || e === "xhtml") return "html";
@@ -283,11 +284,52 @@
   }
 
   // Returns { markdown, truncated }; markdown starts "File text (<kind>…):".
+  // Old Word/PowerPoint/Excel files (.doc .ppt .xls) have no clean text layer. Pull out the
+  // readable runs of characters (8-bit and 16-bit, Latin and Arabic). Rough, so it is labelled.
+  function legacyText(data) {
+    const found = [];
+    const ok16 = (c) => (c >= 0x20 && c < 0x7f) || c === 0x0a || c === 0x0d || c === 0x09 || (c >= 0x0600 && c <= 0x06ff) || (c >= 0xa0 && c <= 0x24f);
+    // 8-bit runs
+    let start = -1;
+    for (let i = 0; i <= data.length; i++) {
+      const c = i < data.length ? data[i] : 0;
+      const printable = (c >= 0x20 && c < 0x7f) || c === 0x0d || c === 0x0a || c === 0x09;
+      if (printable && start < 0) start = i;
+      if (!printable && start >= 0) {
+        if (i - start >= 16) found.push({ at: start, s: String.fromCharCode(...data.subarray(start, i)) });
+        start = -1;
+      }
+    }
+    // 16-bit little-endian runs, at both alignments
+    for (const phase of [0, 1]) {
+      let from = -1, buf = [];
+      const end = () => { if (buf.length >= 8) found.push({ at: from, s: String.fromCharCode(...buf) }); buf = []; from = -1; };
+      for (let i = phase; i + 1 < data.length; i += 2) {
+        const c = data[i] | (data[i + 1] << 8);
+        if (ok16(c)) { if (from < 0) from = i; buf.push(c); } else end();
+      }
+      end();
+    }
+    found.sort((a, b) => a.at - b.at);
+    const seen = new Set();
+    const lines = [];
+    found.forEach(({ s }) => {
+      const t = s.replace(/[\r\t]+/g, " ").replace(/\s+/g, " ").trim();
+      // Real sentences have spaces and mostly letters; skip codes, paths and binary look-alikes.
+      const letters = (t.match(/[A-Za-z\u0600-\u06ff]/g) || []).length;
+      if (t.length < 8 || letters < t.length * 0.6 || !/\s/.test(t) || seen.has(t)) return;
+      seen.add(t);
+      lines.push(t);
+    });
+    return lines.join("\n");
+  }
+
   async function extractFile(bytes, fileKind) {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     let result;
     const plain = () => new TextDecoder().decode(data.subarray(0, MAX_CHARS * 4));
-    if (fileKind === "text") result = { text: plain(), detail: "" };
+    if (fileKind === "legacy") result = { text: legacyText(data), detail: "rough text from an old file format: may contain noise or miss parts" };
+    else if (fileKind === "text") result = { text: plain(), detail: "" };
     else if (fileKind === "html") result = { text: htmlText(new TextDecoder().decode(data)), detail: "" };
     else if (fileKind === "rtf") result = { text: rtfText(new TextDecoder("latin1").decode(data)), detail: "" };
     else {

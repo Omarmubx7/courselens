@@ -21,7 +21,7 @@ from contextlib import contextmanager
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.path.join(HERE, "cache")
-REFERER = "https://elearning.htu.edu.jo/"
+REFERER = "https://elearning.htu.edu.jo/"  # default; a request may carry its own university's address
 # The ffmpeg the installer put next to us, used when the computer has none.
 os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + os.path.join(HERE, "bin")
 MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
@@ -29,7 +29,7 @@ MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
 # Helpers before 0.9.33 send no version at all; the extension then asks the
 # student to run the setup again. Keep in step with REQUIRED in setup/helper.js
 # and HELPER_REQUIRED in background/sw.js.
-HELPER_VERSION = 5
+HELPER_VERSION = 7
 
 # The student is using this computer while we work: take a share of the cores,
 # never all of them (two thirds stay free for Whisper, more for pictures).
@@ -189,41 +189,62 @@ def vtt_to_text(path):
     return " ".join(out)
 
 
+# Lecture platforms the helper may open by address (public recordings only).
+PAGE_OK = re.compile(r"^https://(?:[\w-]+\.)*(?:panopto\.(?:com|eu)|kaltura\.com|echo360\.(?:org|net)(?:\.\w+)?|zoom\.us)/[^\s\"'<>]*$", re.I)
+
+
 def player_url(video):
+    if video.get("yt"):
+        return "https://www.youtube.com/watch?v=" + re.sub(r"[^A-Za-z0-9_-]", "", str(video["id"])[3:])
+    if video.get("page") and PAGE_OK.match(str(video["page"])):
+        return str(video["page"])
+    if video.get("drive"):
+        # Google Drive file shared by link; the id carries a "gd_" prefix.
+        return "https://drive.google.com/file/d/" + re.sub(r"[^A-Za-z0-9_-]", "", str(video["id"])[3:]) + "/view"
     url = "https://player.vimeo.com/video/" + str(video["id"])
     if video.get("hash"):
         url += "?h=" + video["hash"]
     return url
 
 
+_referer = REFERER
+
+
+def set_referer(value):
+    # Only a plain https address: it goes to yt-dlp as the Referer header.
+    global _referer
+    v = str(value or "")
+    _referer = v if re.fullmatch(r"https://[A-Za-z0-9.-]+/", v) else REFERER
+
+
 def ytdlp(*args):
     return subprocess.run(
-        [sys.executable, "-m", "yt_dlp", "--referer", REFERER, "--no-playlist", *args],
+        [sys.executable, "-m", "yt_dlp", "--referer", _referer, "--no-playlist", *args],
         stdout=subprocess.DEVNULL,
         stderr=sys.stderr,
         check=False,
     )
 
 
-def fetch_captions(url, workdir):
+def fetch_captions(url, workdir, langs="all"):
     base = os.path.join(workdir, "cap")
     ytdlp(
         "--skip-download",
         "--write-subs",
         "--write-auto-subs",
         "--sub-langs",
-        "all",
+        langs,
         "--sub-format",
         "vtt",
         "-o",
         base,
         url,
     )
-    for name in os.listdir(workdir):
-        if name.startswith("cap") and name.endswith(".vtt"):
-            text = vtt_to_text(os.path.join(workdir, name))
-            if text:
-                return text
+    # The shortest name is the video's own language (cap.en.vtt before cap.en-ar.vtt).
+    for name in sorted((n for n in os.listdir(workdir) if n.startswith("cap") and n.endswith(".vtt")), key=lambda n: (len(n), n)):
+        text = vtt_to_text(os.path.join(workdir, name))
+        if text:
+            return text
     return ""
 
 
@@ -644,6 +665,7 @@ def transcribe(msg):
     video_id = str(video.get("id") or "")
     if not video_id:
         return {"id": msg.get("id"), "ok": False, "error": "video id missing"}
+    set_referer(video.get("referer"))
 
     cached = read_cache(video_id)
     if cached and cached.get("text"):
@@ -659,8 +681,9 @@ def transcribe(msg):
     send({"type": "stage", "id": msg.get("id"), "stage": "captions"})
     with tempfile.TemporaryDirectory() as workdir:
         try:
-            text = fetch_captions(url, workdir)
-            source = "vimeo-captions"
+            # YouTube offers dozens of machine translations: ask for Arabic and English only.
+            text = fetch_captions(url, workdir, "ar.*,en.*" if video.get("yt") else "all")
+            source = "youtube-captions" if video.get("yt") else "vimeo-captions"
         except Exception as exc:  # yt-dlp missing/broken: fall through to audio
             log("captions failed:", exc)
             text, source = "", ""
@@ -669,7 +692,12 @@ def transcribe(msg):
             send({"type": "stage", "id": msg.get("id"), "stage": "download"})
             audio = fetch_audio(url, workdir)
             if not audio:
-                return {"id": msg.get("id"), "ok": False, "error": "could not download audio"}
+                why = "could not download audio"
+                if video.get("drive"):
+                    why += " (Google Drive: the video must be shared as 'anyone with the link')"
+                elif video.get("page"):
+                    why += " (this lecture site needs a sign-in the helper does not have)"
+                return {"id": msg.get("id"), "ok": False, "error": why}
             text = whisper_text(audio, video_id, msg.get("id"))
             source = "whisper:" + MODEL
 

@@ -1,32 +1,48 @@
 # HTU Bridge
 
-**Give your own AI access to your university's login-protected eLearning content, with the course context already attached.**
+**Turn your university's login-protected eLearning course into one clean file your own AI can study with you.**
 
-HTU Bridge is a browser extension (Chrome and Firefox, Manifest V3) for students of Hashemite University (HTU, Jordan). It reads the course pages you can already see in your own logged-in browser, turns them into one clean Markdown file, and puts the HTU and Pearson context pack at the top. You paste or upload that file into the AI you already use (Claude, ChatGPT, OpenCode, and so on).
+## What is this?
 
-It is a study aid, not a chatbot:
+Your lectures, slides, PDFs and videos live behind a login on your university's eLearning site (a **Moodle** site). Your AI (ChatGPT, Claude, Gemini, ...) can't open it, so it can't help you study it.
 
-- **No AI backend.** The extension never calls an AI model and holds no API keys.
-- **No cost.** Everything runs on your computer.
-- **Your session only.** It works inside your logged-in browser tab. It never reads, stores, or sends your cookies, tokens, or passwords.
-- **Study-first.** It exports material for understanding. It does not submit or write graded work.
+**HTU Bridge is a free browser extension that fixes that.** While you are signed in, it reads the course pages *you can already see*, and builds **one Markdown file** with all your course text, the text inside your PDFs and Office files, and the spoken text of your lecture videos. You paste that file into your AI and ask it to explain, quiz you, or help you revise.
 
-> HTU Bridge is an independent open-source project. It is not affiliated with HTU, Moodle, Pearson, or Vimeo. See [NOTICE](NOTICE).
+- Built first for students of Hashemite University (HTU, Jordan), who also get HTU and Pearson study rules in the file.
+- **Works at any university that uses Moodle.** Add your own site once; everyone else gets a neutral study guide (a strict, no-nonsense "Doctor" who makes sure you really understand).
+- A **study aid, not a chatbot**: no AI inside, no API keys, no cost, no servers. It never writes your graded work.
 
-> **License:** [MIT](LICENSE). You may use, copy, change, and share this code, including in your own projects, as long as the copyright notice stays in place.
+> HTU Bridge is an independent open-source project. It is not affiliated with HTU, any university, Moodle, Pearson, Google or Vimeo. See [NOTICE](NOTICE). License: [MIT](LICENSE).
+
+---
+
+## Download
+
+| Browser | Get it | Updates |
+|---|---|---|
+| **Chrome, Edge, Brave, Opera** | [Chrome Web Store](https://chromewebstore.google.com/detail/dmpkllkbafggaonlcmbhojnbchcfmmgh) | automatic |
+| **Firefox** | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/htubridge/) | automatic |
+| Chrome family, manual install | [`htu-bridge-chrome.zip`](https://github.com/Omarmubx7/htu-bridge/releases/latest/download/htu-bridge-chrome.zip) | you download new versions |
+| Firefox, manual install | [`htu-bridge-firefox.xpi`](https://github.com/Omarmubx7/htu-bridge/releases/latest/download/htu-bridge-firefox.xpi) | you download new versions |
+
+All versions and release notes: **[Releases](https://github.com/Omarmubx7/htu-bridge/releases)**. Prefer the store links: they update themselves.
 
 ---
 
 ## Contents
 
+- [Quick start](#quick-start)
+- [Updating](#updating)
+- [Using it at your university](#using-it-at-your-university)
+- [What it can read](#what-it-can-read)
 - [Features](#features)
-- [For students: install and use](#for-students-install-and-use)
+- [FAQ](#faq)
 - [How it works (architecture)](#how-it-works-architecture)
 - [Security and privacy model](#security-and-privacy-model)
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
 - [Building and testing](#building-and-testing)
-- [Adapting it to your own university](#adapting-it-to-your-own-university)
+- [Adding or improving a university](#adding-or-improving-a-university)
 - [Transcripts (local helper)](#transcripts-local-helper)
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
@@ -34,44 +50,109 @@ It is a study aid, not a chatbot:
 
 ---
 
+## Quick start
+
+1. **Install** from the store link above (or the manual zip, see below).
+2. **Sign in** to your eLearning site in a normal tab and open a course.
+3. Click the HTU Bridge icon. It **reads the whole course by itself**, slowly, one request at a time.
+4. Press **Copy course for AI** and paste into your AI chat. Very long courses are copied in parts: press the button again for the next part.
+
+### Manual install (no store)
+
+**Chrome, Edge, Brave:** download `htu-bridge-chrome.zip`, unzip it to a folder you will keep, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick that folder.
+
+**Firefox:** open the downloaded `.xpi` in Firefox, or use `about:debugging#/runtime/this-firefox` > **Load Temporary Add-on** and pick `manifest.json` from the unzipped Firefox zip.
+
+**From source:** clone the repo and load the `extension/` folder as above.
+
+### Optional: videos and picture slides
+
+Reading **lecture videos** (transcripts) and **picture-only slides** (OCR) uses a small helper on your own computer. It is set up once from the popup (**Install the video reader**). Nothing is uploaded. See [Transcripts (local helper)](#transcripts-local-helper). Everything else works without it.
+
+---
+
+## Updating
+
+- **Store installs** (Chrome Web Store, Firefox Add-ons) update **automatically**. Nothing to do.
+- **Manual installs**: download the newest zip from [Releases](https://github.com/Omarmubx7/htu-bridge/releases), unzip over the old folder, then click **Reload** on `chrome://extensions`.
+- **Selectors and pack versions** can be refreshed as plain data (JSON, never code) without a new release.
+- **The video reader helper** is a separate piece. If a new version needs a newer helper, the popup tells you with an **Update your video reader** link; run the setup again.
+- Press **Read course** again after an update to pick up new fixes. Your older captures stay on your computer until you remove them.
+
+---
+
+## Using it at your university
+
+**HTU students:** nothing to set up.
+
+**Any other Moodle university:**
+1. Open the HTU Bridge popup. In **Another university**, paste your eLearning address (for example `https://elearning.your-university.edu`) and press **Add my university**.
+2. Your browser asks you to allow **that one site**. Say yes. (Nothing is allowed silently, and you can remove a site any time.)
+3. Sign in to eLearning, open a course (reload the tab if it was already open) and the course is read automatically.
+
+You get a neutral context pack: no HTU or Pearson rules, only a study guide that tells your AI to explain your course, quiz you, point at pictures, and never write graded work. Private Google Drive videos and Google Docs need one extra click, **Allow Google Drive**.
+
+Your university not Moodle (Blackboard, Canvas, ...)? Then it needs a new reader, see [Adding or improving a university](#adding-or-improving-a-university).
+
+---
+
+## What it can read
+
+| Content | Result |
+|---|---|
+| Course pages, labels, books, lessons, links, folders, forum discussions (up to 10 per forum) | Read as text |
+| PDF (up to 200 MB) | Text of every page; picture-only pages are named so you can attach them |
+| Word, PowerPoint (with speaker notes), Excel, OpenDocument, RTF, EPUB, zip, text and code | Read as text |
+| Old `.doc`, `.ppt`, `.xls` | Rough text, labelled as such |
+| Google Docs, Slides, Sheets | Text, if you allow Google Drive and the file is shared with you |
+| Videos: Vimeo, YouTube, Google Drive, files uploaded to Moodle, public Panopto/Kaltura/Echo360/Zoom | Transcript, with the optional local helper |
+| Picture-only slides and diagrams | **Save picture pages** makes a zip of images (in batches of 10) you attach to your AI chat |
+| Quizzes | Only the quiz info page. Quiz questions are never opened, because that would start a graded attempt |
+| Password-protected PDFs, restricted videos, files you cannot open | Named in the file, so your AI asks you for the text |
+
+Everything the extension cannot read is named in the file ("Activities not read", "not readable"), so nothing is silently missing. Lists of other students' IDs and marks are left out for privacy.
+
+---
+
 ## Features
 
 | Feature | What it does |
 |---|---|
-| **Copy for AI** | Copies the current eLearning page as Markdown, with the context pack and PDFs inlined as text. |
-| **Course crawl** | On a course home page it walks every activity one at a time (at least 1.5 s apart, cancellable and resumable). |
-| **Course bundle (.md)** | One Markdown file with the context pack, a table of contents, every page, and lecture transcripts. |
-| **Lecture transcripts** | Uses a local helper (`yt-dlp` plus Whisper) to get the spoken text of embedded videos. Results are cached. |
-| **Video list (.txt)** | A plain list of video links, compatible with the owner's Python transcription scripts. |
-| **SIS course list** | On the student information system, copies the visible course table as Markdown for semester planning. Read-only. |
-| **Context packs** | Course-independent and per-course notes in `extension/packs/`, added to every export. |
-| **Optional MCP bridge** | A local [Model Context Protocol](https://modelcontextprotocol.io) server so tools such as Claude Desktop or Claude Code can read course pages directly. You approve it in the popup. See [`mcp-server/README.md`](mcp-server/README.md). |
+| **Copy for AI** | One button: copies the current page, or the whole course once it is read, with the study guide on top. |
+| **Course crawl** | Reads every activity one at a time (at least 1.5 s apart), cancellable and resumable. Adapts to different Moodle themes and versions. |
+| **Course bundle (.md)** | One Markdown file: study guide, table of contents, every page, file text and transcripts. Copied in parts if it is too long for one chat message. |
+| **Lecture transcripts** | Local helper (`yt-dlp` plus Whisper) turns videos into text. Results are cached. |
+| **Save picture pages** | Saves picture-only slides as images, named after their section, in batches you can attach to an AI chat. |
+| **Another university** | Add any Moodle site yourself; one site at a time, browser-approved. |
+| **SIS course list (HTU)** | Copies the visible course table from the HTU student portal for semester planning. Read-only. |
+| **Microsoft Teams (HTU, optional)** | Reads a class team's posts and files. Read-only. |
+| **Context packs** | `extension/packs/`: HTU and Pearson packs for HTU, `generic-core.md` for everyone else. |
+| **Optional MCP bridge** | A local [Model Context Protocol](https://modelcontextprotocol.io) server so Claude Desktop or Claude Code can read your courses directly. You approve it in the popup. See [`mcp-server/README.md`](mcp-server/README.md). |
 
 ---
 
-## For students: install and use
+## FAQ
 
-### 1. Install the extension (developer mode)
+**Is it safe? Does it take my password?**
+No. It runs inside your already-signed-in tab; the browser attaches your login itself. It never reads, stores or sends cookies, tokens or passwords.
 
-**Chrome, Edge, Brave:**
-1. Download or clone this repository.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the `extension/` folder.
+**Does my course go to a server?**
+No. There are no servers. The file stays on your computer until *you* paste it into your AI.
 
-**Firefox:**
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on** and select `extension/manifest.json`.
+**Is it allowed?**
+It only reads what you can already see, slowly, and only when you ask. Check your university's rules about automated access. It exports study material and never submits or writes graded work.
 
-### 2. Use it
+**Why does it ask for permission to "all websites" (optional)?**
+It does not use it by itself. Chrome and Firefox require that to let you add *your* university site. You approve one site at a time, and the extension never asks for others.
 
-1. Sign in to your university eLearning site in a normal tab.
-2. Open any course page and click the HTU Bridge icon.
-3. Press **Copy for AI** for a single page, or open a course home page and let the crawl run.
-4. Paste the result into your AI, and ask it to help you study.
+**Videos are not transcribed.**
+Install the video reader helper once (popup > **Install the video reader**). YouTube, Vimeo, Google Drive and public lecture sites work; private ones may need **Allow Google Drive** or are listed as unread.
 
-### 3. Optional: lecture transcripts
+**Does it work with ChatGPT / Claude / Gemini?**
+Any AI that takes pasted text. For picture slides, also attach the saved images.
 
-Some lectures are embedded videos without captions. The transcript helper runs **on your computer** and is set up once. See [Transcripts (local helper)](#transcripts-local-helper).
+**My university isn't Moodle.**
+Not supported yet. See [Adding or improving a university](#adding-or-improving-a-university).
 
 ---
 
@@ -202,8 +283,8 @@ _Source: vimeo-captions | whisper:small_
 HTU Bridge is designed so that a student's credentials never leave the browser's own session handling.
 
 - **No credential handling.** Requests run in page context, so the browser attaches the session cookie itself. The extension never reads or copies `MoodleSession`.
-- **Minimal permissions.** `host_permissions` lists only the university sites the extension needs. Adding a site requires a manifest change and a review.
-- **No remote code.** Remote configuration (planned) is JSON data only: selectors and pack text. It is validated and version-checked, and the extension never executes it.
+- **Minimal permissions.** `host_permissions` lists only the HTU sites. Any other university (and Google Drive) is an *optional* permission the student approves for one specific site in the browser prompt, and can remove at any time. `unlimitedStorage` only lets big courses be saved locally.
+- **No remote code.** Remote configuration is JSON data only: selectors and pack text. It is validated and version-checked, and the extension never executes it.
 - **Local data.** Crawls, bundles, and transcripts stay in `chrome.storage.local`, the transcript cache on disk, or the file you download. There are no analytics and no network calls to our servers, because there are no servers.
 - **Polite crawling.** At least 1.5 s between requests, one request at a time, user-initiated, and cancellable.
 - **Local transcription.** Audio is processed on your machine. Nothing is uploaded.
@@ -233,8 +314,9 @@ htu-bridge/
 ├── extension/          The browser extension (load this folder)
 │   ├── background/     Service worker: crawl state, transcript pass
 │   ├── content/        Page readers: extract, crawl, SIS, Teams
-│   ├── lib/            Shared logic: html2md, bundle, transcripts, errors
-│   ├── packs/          Context packs added to every export
+│   ├── lib/            Shared logic: site (which university), html2md, bundle, office/pdf readers, transcripts, zip, errors
+│   ├── pics/           "Save picture pages" page (renders picture slides to images)
+│   ├── packs/          Context packs: htu-core + pearson (HTU), generic-core (everyone else)
 │   ├── popup/          Toolbar popup
 │   ├── setup/          Setup and options page
 │   ├── install/        Native host installers (one per OS)
@@ -290,73 +372,29 @@ For the full testing approach, see [`docs/TESTING.md`](docs/TESTING.md).
 
 ---
 
-## Adapting it to your own university
+## Adding or improving a university
 
-HTU Bridge is built for HTU's Moodle site. Another university can use it if its eLearning platform is also **Moodle** and its site uses the standard course pages. If it uses a different platform, the content readers need new extractors, which is a larger change.
+**Most Moodle universities already work** through the popup's **Another university** card (see above), with no code change. This section is for making a university work *better*, or for a platform that is not Moodle.
 
-Check your university's terms of use and your own institution's rules about automated access before you run a crawl. Keep your fork for personal study unless your institution has approved otherwise.
+### How the code decides what is HTU and what is not
 
-### Step 1: Replace the domains in `extension/manifest.json`
+- `extension/lib/site.js` knows which sites are HTU and which the student added. HTU gets `packs/htu-core.md` and `packs/pearson-criteria.md`; every other site gets `packs/generic-core.md`.
+- The student's added sites are registered as content scripts at runtime by the service worker (`syncSiteScripts` in `extension/background/sw.js`).
+- The readers adapt on their own: they try the configured selectors, check the result, and fall back to Moodle conventions (activity links under their headings, the fullest content area). If you can add a clean selector for a theme in `extension/config.json` (keep `extension/updates/config.json` and `updates/config.json` in sync), do.
 
-Every place that names an HTU domain needs your site instead:
+### Send us a university that does not work
 
-| Field | What to change |
-|---|---|
-| `host_permissions` | Your eLearning and student-portal domains, for example `https://elearning.youruni.edu/*`. |
-| `content_scripts[].matches` | The eLearning domain for the page readers, and the portal domain for the SIS reader. |
-| `web_accessible_resources[].matches` | Your eLearning domain. |
+1. Save a sanitized copy of a **course page** and an **activity page** into `samples/`. Remove names, IDs, `sesskey`, cookies and any `M.cfg` personal fields. Never commit real student data.
+2. Add or adjust selectors in the config files, and a test in `tests/` using your sample.
+3. Run `npm test`, then open a pull request that says which university and Moodle version it is.
 
-Remove the Teams and SharePoint entries unless your university uses those too. Each domain you list is a permission students see, so keep the list short.
+### A platform that is not Moodle
 
-### Step 2: Update the config files (keep both in sync)
+It needs its own page reader and course-index reader (what `content/extract.js` and `content/crawl.js` do for Moodle). Open an issue first so we agree on the design. Keep the rules below: no credential handling, slow polite crawling, no remote code, no AI inside.
 
-Make the same change in **both** `extension/config.json` and `extension/updates/config.json`.
+### Forking for your own project
 
-| Key | What it controls |
-|---|---|
-| `host` | The eLearning match pattern used by the readers. |
-| `video_referer` | The `Referer` sent when fetching video audio. Set it to your eLearning origin. |
-| `video_pattern` | The regex that finds video links. Add your video host if it is not listed. |
-| `sesskey_regex` | How the Moodle session key is read from the course HTML. Normally unchanged on Moodle. |
-| `pages.*.url_patterns` and `content` | The Moodle page types and selectors. Adjust them if your theme uses different markup. |
-
-### Step 3: Change the hardcoded domain references
-
-These files contain the HTU domain as a fallback or in a message. Update each one:
-
-| File | Where the domain appears |
-|---|---|
-| `extension/content/crawl.js` | The `BASE` fallback URL and the "Cannot reach" message. |
-| `extension/popup/popup.js` | `HTU_ORIGINS` (permission check) and the buttons that open the portal, eLearning, and Teams. |
-| `extension/setup/setup.js` | The button that opens eLearning. |
-| `extension/lib/errors.js` | Error messages that name the site, such as "Sign in at ...". |
-| `extension/install/host.py` and `tools/transcriber/host.py` | The `REFERER` constant. |
-| `tools/transcripts/transcribe.py` | The `REFERER` constant (only if you use the prototype). |
-| `tools/store/package.js` and `tools/store/firefox-check.js` | The permission filter and check lists, so packaging keeps your domains. |
-
-Search the repository for the old domain to confirm you have found them all:
-
-```powershell
-git grep -n "elearning.htu.edu.jo"
-```
-
-### Step 4: Decide what to keep from the HTU-specific features
-
-- **SIS reader** (`extension/content/sis.js`): remove its `content_scripts` entry and its permission if your university has no comparable portal, or rewrite it for your portal's table markup.
-- **Teams and SharePoint** (`extension/content/teams.js`, `stream.js`): HTU-specific. Remove them unless you need them.
-- **Context packs** (`extension/packs/`): replace `htu-core.md`, `pearson-criteria.md`, and the files in `packs/courses/` with your own notes. Only use facts from official documents. Mark anything you cannot verify as `[VERIFY]`. Do not keep HTU or Pearson text in a fork you publish under your university's name.
-
-### Step 5: Rename and re-brand
-
-- Change `name`, `description`, and `version` in `extension/manifest.json`.
-- Replace the icons in `extension/icons/` and the logos in `site/`.
-- Do not use HTU's name or logo in a way that suggests it endorses your fork.
-
-### Step 6: Test with your own pages
-
-1. Save a sanitized copy of a course page and an activity page from your site into `samples/`. Remove names, IDs, and session values first. Redact the `sesskey` and any cookie values.
-2. Update the test fixtures to point at your new pages, then run `npm test`.
-3. Load the extension, open a real course, and check the exported bundle.
+You may fork under the [MIT license](LICENSE). Do not use HTU's or Pearson's name or logo to suggest they endorse your fork, rename the extension and icons, and keep HTU/Pearson text out of packs you publish for another university. Check your institution's rules about automated access.
 
 ---
 
@@ -395,7 +433,10 @@ Every error says what broke and how to fix it. Hover over the status line or pro
 | Page not found (404) | The activity is hidden or moved. Tell your lecturer the link is broken |
 | HTTP 5xx | The eLearning site is down. Wait, then press **Resume**. If it persists, contact your university IT |
 | Cannot reach the eLearning site | Check your connection or VPN, and confirm the site opens in a normal tab |
-| Storage full | Crawls and transcripts share about 10 MB. Clear this extension's site data at `chrome://extensions` |
+| Storage full | Very rare (the extension asks for unlimited local storage). Remove old courses by clearing this extension's data at `chrome://extensions` |
+| The popup does not recognise my university | Add it under **Another university** and approve the site, then reload the eLearning tab |
+| A course is too long for my AI | It is copied in parts; press the button again for the next part |
+| Setup fails at the picture reader / PyTorch | Install the Microsoft Visual C++ Redistributable (`https://aka.ms/vs/17/release/vc_redist.x64.exe`) and run the setup again. Videos still work without it |
 | No speech was detected | There was nothing to transcribe in that video. Its link stays in the bundle |
 
 ---

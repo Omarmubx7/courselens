@@ -3,7 +3,7 @@
 // The worker may be blocked in the isolated world; pdf.js falls back to its
 // built-in fake worker, so extraction still works (just on this thread).
 (function () {
-  const DEFAULTS = { maxPages: 150, maxChars: 150000, maxFileBytes: 20 * 1024 * 1024 };
+  const DEFAULTS = { maxPages: 150, maxChars: 150000, maxFileBytes: 200 * 1024 * 1024 };
 
   // Pure: shape extracted page texts into a markdown body with caps. Exported for tests.
   function pdfMarkdown(pageTexts, opts) {

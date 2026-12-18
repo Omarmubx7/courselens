@@ -28,3 +28,6 @@ __pycache__/
 
 # Landing page build
 site/dist/
+
+# Real eLearning pages from other universities (contain live session values and personal data): never commit
+uni-pages/

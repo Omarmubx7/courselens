@@ -25,7 +25,7 @@
   }
 
   function slug(s) {
-    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   }
 
   // One place that assembles the context pack text (popup and service worker both use it).
@@ -232,13 +232,53 @@
 
   // An AI chat can't open links, and they bury the text. Keep the words; drop
   // the addresses. Code blocks are left exactly as written.
+  const MOODLE_PATH = "\\/(?:mod\\/\\w+\\/view\\.php|course\\/view\\.php|(?:webservice\\/)?pluginfile\\.php|my\\/|user\\/)";
+  const MOODLE_URL = new RegExp("^https?:\\/\\/[^\\/]+" + MOODLE_PATH, "i");
+  const MOODLE_URL_ANY = new RegExp("<?https?:\\/\\/[^\\s)>\\]|]+?" + MOODLE_PATH + "[^\\s)>\\]|]*>?", "gi");
+  // Several different 8 to 10 digit ID numbers in one file = a list of people, not course material.
+  function looksLikeClassList(text) {
+    const ids = new Set(String(text || "").match(/(?<![\d.])\d{8,10}(?![\d.])/g) || []);
+    return ids.size >= 5;
+  }
+
+  // A course can be longer than an AI chat accepts. Cut it between pages (never inside
+  // one unless one page alone is too long) and tell the AI how many parts to expect.
+  function splitParts(md, max) {
+    const text = String(md || "");
+    if (text.length <= max) return [text];
+    const pieces = text.split(/\n(?=---\n\n## \d+\. )/);
+    const chunks = [];
+    pieces.forEach((p) => {
+      if (p.length <= max) return chunks.push(p);
+      // One huge page: cut at line breaks.
+      let cur = "";
+      p.split("\n").forEach((line) => {
+        if (cur.length + line.length + 1 > max && cur) { chunks.push(cur); cur = ""; }
+        cur += (cur ? "\n" : "") + line.slice(0, max);
+      });
+      if (cur) chunks.push(cur);
+    });
+    const parts = [];
+    let cur = "";
+    chunks.forEach((c) => {
+      if (cur && cur.length + c.length + 1 > max) { parts.push(cur); cur = ""; }
+      cur += (cur ? "\n" : "") + c;
+    });
+    if (cur) parts.push(cur);
+    const n = parts.length;
+    return parts.map((p, i) => (i === 0
+      ? "> This course is sent in " + n + " parts because it is long. This is part 1 of " + n + ". Read it, but do not reply with your first answer until the LAST part arrives; just say \"Part 1 received\".\n\n"
+      : "> Part " + (i + 1) + " of " + n + " of the same course." + (i === n - 1 ? " This is the last part: now follow \"Your first reply\" from part 1." : " Just say \"Part " + (i + 1) + " received\".") + "\n\n") + p);
+  }
+
   function stripLinks(md) {
     const URL_PART = "\\(((?:[^()\\s]|\\([^()\\s]*\\))*)(?:\\s+\"[^\"]*\")?\\)";
     const image = new RegExp("!\\[([^\\]]*)\\]" + URL_PART, "g");
     const link = new RegExp("\\[((?:[^\\[\\]]|\\[[^\\]]*\\])*)\\]" + URL_PART, "g");
     const outside = (url) => {
       const m = /^https?:\/\/(?:www\.)?([^\/?#:]+)/i.exec(url);
-      return m && !/(^|\.)htu\.edu\.jo$/i.test(m[1]) ? m[1] : "";
+      // Moodle's own pages (any university) are not "outside" links.
+      return m && !/(^|\.)htu\.edu\.jo$/i.test(m[1]) && !MOODLE_URL.test(url) ? m[1] : "";
     };
     let fence = false;
     return String(md || "").split("\n").map((line) => {
@@ -252,7 +292,8 @@
           const site = outside(url) || outside(t);
           return site ? "(a page on " + site + ", not included)" : "";
         })
-        .replace(/<?https?:\/\/(?:elearning|sis)\.htu\.edu\.jo[^\s)>\]|]*>?/gi, "");
+        .replace(/<?https?:\/\/(?:elearning|sis)\.htu\.edu\.jo[^\s)>\]|]*>?/gi, "")
+        .replace(MOODLE_URL_ANY, "");
     }).join("\n");
   }
 
@@ -289,9 +330,15 @@
 
     const raw = String(page.markdown || "");
     let body = stripVideoPlaceholders(ocrNotes(page.markdown, done));
+    if (looksLikeClassList(body)) body = "> This file looks like a class list with other students' ID numbers and marks. It was left out to protect their privacy. If the student needs their own mark, they can type it in.";
     if (/^PDF text \(/.test(body)) body = cleanPdfText(thinNote(body, page.source_url));
     else if (!/^File text \(/.test(body)) body = demoteHeadings(cleanMoodleNoise(body));
     if (body) out.push(body, "");
+    // Picture-only slides carry real content (diagrams, algorithms, tables): point the AI at them.
+    const thinPages = /almost no text on pages? ([\d, ]+)/.exec(String(body).split("\n")[0]);
+    if (thinPages && !readByOcr(page.source_url)) {
+      out.push("_Picture pages " + thinPages[1].trim().replace(/,\s*$/, "") + " of this file are images with no text. If the student attached them, they are named “" + oneLine(page.title || "") + " - page NNN”: look at them, do not guess._", "");
+    }
     (page.files || []).forEach((f) => {
       const text = /^PDF text \(/.test(f.text) ? cleanPdfText(thinNote(f.text, f.url)) : f.text;
       out.push("#### Attached file: " + oneLine(f.name), "", text, "");
@@ -336,7 +383,7 @@
       if (used.has(id)) return;
       used.add(id);
       out.push("#### Transcript" + (nameOf(v) ? ": " + nameOf(v) : "") + (rec.source ? " (" + oneLine(rec.source) + ")" : ""), "");
-      out.push(String(rec.text).trim(), "");
+      out.push(globalThis.HTTranscripts ? globalThis.HTTranscripts.cleanText(rec.text) : String(rec.text).trim(), "");
     });
     noText.forEach((v) => out.push("- Video" + (nameOf(v) ? " " + nameOf(v) : "") + " (no transcript yet): its words are not in this file."));
     if (noText.length) out.push("");
@@ -507,7 +554,7 @@
     return stats;
   }
 
-  const api = { bundleMarkdown, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug, courseCode, assignmentChecklist, parseCriteria, criteriaTarget, commandVerb, cleanPdfText, cleanMoodleNoise, cleanDeadline, stripLinks };
+  const api = { splitParts, bundleMarkdown, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug, courseCode, assignmentChecklist, parseCriteria, criteriaTarget, commandVerb, cleanPdfText, cleanMoodleNoise, cleanDeadline, stripLinks };
   globalThis.HTBundle = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

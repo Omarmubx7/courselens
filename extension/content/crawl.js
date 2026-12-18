@@ -49,6 +49,8 @@
   }
   const fileKind = (url, type) => (globalThis.HTFiles ? HTFiles.kind(url, type) : (/\.pdf(\?|#|$)/i.test(url) || /application\/pdf/i.test(type || "") ? "pdf" : ""));
   const MAX_ATTACHMENTS = 10; // per page
+  // Lecture slides full of pictures are often 20 to 60 MB; text is all we keep.
+  const MAX_FILE_MB = 200;
 
   // Pages with hardly any words are usually diagrams: say which, so the AI asks.
   const pictureNote = (pages) => (pages && pages.length
@@ -57,8 +59,8 @@
   // File bytes -> bundle text ("PDF text (…)" or "File text (…)").
   async function readBody(opts, res, kind) {
     const label = kind === "pdf" ? "PDF" : "File";
-    if (res.tooBig) return "> " + label + " larger than 20 MB — open it on eLearning.";
-    const failed = "> " + label + " text could not be extracted; open it on eLearning.";
+    if (res.tooBig) return "> " + label + " larger than " + MAX_FILE_MB + " MB, so its text is not here. Ask the student to paste its text or the part they need.";
+    const failed = "> " + label + " text could not be extracted; ask the student to paste its text.";
     if (!res.bytes) return failed;
     try {
       if (kind === "pdf") {
@@ -70,7 +72,10 @@
       const ex = extract ? await extract(res.bytes, kind) : null;
       return ex && ex.markdown ? ex.markdown : failed;
     } catch (e) {
-      return "> " + label + " text extraction failed: " + ((e && e.message) || e) + " — open it on eLearning.";
+      if (/password/i.test((e && e.message) || "") || (e && e.name === "PasswordException")) {
+        return "> " + label + " is password-protected, so its text is not here. Ask the student to paste its text.";
+      }
+      return "> " + label + " text extraction failed: " + ((e && e.message) || e) + "; ask the student to paste its text.";
     }
   }
 
@@ -116,6 +121,49 @@
     return m ? m[1] : "";
   }
 
+  // Google Docs/Slides/Sheets linked from a page: the background reads their text with the
+  // student's own Google sign-in, only if they allowed Drive in the popup.
+  const GDOC = /https:\/\/docs\.google\.com\/(?:document|presentation|spreadsheets)\/d\/[\w-]{10,}/i;
+  async function readGoogleDocs(html, page) {
+    if (!html || typeof chrome === "undefined" || !chrome.runtime || !chrome.runtime.sendMessage) return;
+    const seen = new Set();
+    const links = [];
+    parseDoc(html).querySelectorAll("a[href]").forEach((a) => {
+      const m = GDOC.exec(a.getAttribute("href") || "");
+      if (m && !seen.has(m[0]) && links.length < 5) { seen.add(m[0]); links.push({ url: m[0], name: (a.textContent || "").replace(/\s+/g, " ").trim() || "Google document" }); }
+    });
+    for (const l of links) {
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ action: "gdocRead", url: l.url }); } catch (e) { r = null; }
+      const head = "\n\n#### Google " + (r && r.kind === "presentation" ? "Slides" : r && r.kind === "spreadsheets" ? "Sheet" : "Doc") + ": " + l.name + "\n\n";
+      if (r && r.ok && r.text) page.markdown = String(page.markdown || "") + head + r.text + (r.truncated ? "\n\n_(cut: the rest is not included)_" : "");
+      else page.markdown = String(page.markdown || "") + head + "> Not read" + (r && r.needPermission ? " (the student can press 'Allow Google Drive' in the HTU Bridge popup and read the course again)" : r && r.error ? " (" + r.error + ")" : "") + ". Ask the student to paste its text.";
+    }
+  }
+
+  // A forum's discussions: read-only, a few, one at a time (same delay as everything else).
+  const MAX_DISCUSSIONS = 10;
+  async function readForum(opts, html, forumUrl, page, wait) {
+    const seen = new Set();
+    const urls = [];
+    parseDoc(html).querySelectorAll('a[href*="/mod/forum/discuss.php"]').forEach((a) => {
+      const u = abso(a.getAttribute("href")).split("#")[0];
+      const m = /[?&]d=(\d+)/.exec(u);
+      if (m && !seen.has(m[1]) && urls.length < MAX_DISCUSSIONS) { seen.add(m[1]); urls.push({ url: u, name: (a.textContent || "").replace(/\s+/g, " ").trim() }); }
+    });
+    for (const d of urls) {
+      if (opts.shouldStop && opts.shouldStop()) break;
+      await sleep(wait);
+      try {
+        const r = await opts.fetchDoc(d.url);
+        if (!r.html) continue;
+        const sub = opts.extractFrom(parseDoc(r.html), opts.cfg, d.url, opts.htmlToMd, { baseUrl: r.url || d.url });
+        const text = String(sub.markdown || "").trim();
+        if (text) page.markdown = String(page.markdown || "") + "\n\n#### Discussion: " + (d.name || sub.title || "") + "\n\n" + text;
+      } catch (e) { /* a discussion that fails is simply left out */ }
+    }
+  }
+
   async function crawlCourse(opts) {
     const {
       cfg, htmlToMd, courseId, fetchDoc, postJson,
@@ -129,16 +177,37 @@
     const home = await fetchDoc(homeUrl);
     if (!home.html) {
       throw new Error("Session expired while loading the course page (HTTP " + (home.status || "?") +
-        ", no HTML — sign in again at elearning.htu.edu.jo)");
+        ", no HTML — sign in again at your eLearning site)");
     }
     const sesskey = readSesskey(home.html);
-    if (!sesskey) throw new Error("sesskey not found on the course page — the session expired; sign in and reopen the course");
 
-    const cms = await postJson(cfg, courseId, sesskey);
-    const state = Array.isArray(cms) ? cms : (cms && cms.cm) || [];
-    const targets = state
-      .filter((cm) => cm && cm.url && modules.includes(cm.module))
-      .map((cm) => ({ ...cm, url: abso(cm.url) }));
+    // First choice: Moodle's own course index. If that is missing or refused
+    // (older Moodle, another version, blocked), read the activity links off the
+    // course page itself, the way a person would.
+    let targets = [];
+    let skipped = [];
+    // A recording or lecture video can sit in any plugin (Zoom, BigBlueButton, H5P, LTI...):
+    // judge it by its name too, so "Stroke Record" is not lost to an unknown type.
+    const RECORDING_NAME = /record|video|lecture|session|تسجيل|مسجل|فيديو|محاضرة/i;
+    const wanted = (cm) => modules.includes(cm.module) || (cm.module !== "label" && RECORDING_NAME.test(cm.name || ""));
+    let indexError = sesskey ? null : new Error("sesskey not found on the course page — the session expired; sign in and reopen the course");
+    if (sesskey) {
+      try {
+        const cms = await postJson(cfg, courseId, sesskey);
+        const state = Array.isArray(cms) ? cms : (cms && cms.cm) || [];
+        // An answer shaped differently from what we know counts as "no index": read the links instead.
+        if (!Array.isArray(cms) && !(cms && Array.isArray(cms.cm))) indexError = new Error("The course index came back in an unknown shape");
+        targets = state
+          .filter((cm) => cm && cm.url && wanted(cm))
+          .map((cm) => ({ ...cm, url: abso(cm.url) }));
+        skipped = state.filter((cm) => cm && cm.url && cm.name && !wanted(cm));
+      } catch (e) { indexError = e; }
+    }
+    if (!targets.length && indexError) {
+      const found = (HTUBridge.activityLinks ? HTUBridge.activityLinks(parseDoc(home.html), homeUrl, modules) : []);
+      if (found.length) targets = found;
+      else throw indexError;
+    }
 
     const skipSet = new Set(skip || []);
     const total = 1 + targets.length;
@@ -148,6 +217,10 @@
     const wait = delay == null ? (crawlCfg.delay_ms || 1500) : delay;
     const seenFiles = new Set();
     const homePage = extractFrom(parseDoc(home.html), cfg, homeUrl, htmlToMd);
+    if (skipped.length) {
+      homePage.markdown = String(homePage.markdown || "").trim() + "\n\n## Activities not read (type not supported)\n" +
+        skipped.slice(0, 40).map((cm) => "- " + cm.name + " (" + cm.module + ")").join("\n");
+    }
     if (!skipSet.has(homeUrl)) await onPage(await readAttachments(opts, homePage, wait, seenFiles));
     done++; progress(homePage.title);
 
@@ -158,11 +231,20 @@
       await sleep(wait);
       let page;
       try {
-        const res = await fetchDoc(noRedirect(url));
+        // One quiet second try for a dropped connection before giving the page up.
+        let res;
+        try { res = await fetchDoc(noRedirect(url)); }
+        catch (first) {
+          if (isLink(url) || !/^Cannot reach/.test((first && first.message) || "")) throw first;
+          await sleep(wait * 3);
+          res = await fetchDoc(noRedirect(url));
+        }
         if (/text\/html/i.test(res.contentType || "") && res.html) {
           page = extractFrom(parseDoc(res.html), cfg, url, htmlToMd, { baseUrl: res.url || url });
           if (!page.title && cm.name) page.title = cm.name;
           await readAttachments(opts, page, wait, seenFiles);
+          if (cm.module === "forum") await readForum(opts, res.html, url, page, wait);
+          await readGoogleDocs(res.html, page);
         } else {
           const kind = fileKind(res.url || url, res.contentType) || (res.bytes || res.tooBig ? "pdf" : "");
           seenFiles.add((res.url || url).split("?")[0]);
@@ -180,6 +262,8 @@
           };
         }
       } catch (e) {
+        // Signed out partway: every page after this would be empty. Stop, keep what was read.
+        if (/^Session expired/.test((e && e.message) || "")) throw e;
         page = {
           type: "other",
           title: cm.name || url,
@@ -189,7 +273,7 @@
           captured_at: new Date().toISOString(),
           markdown: isLink(url)
             ? "> This is a link to another website (often a video or tutorial). HTU Bridge could not read it, so its content is not in this file."
-            : "> Could not fetch this page: " + (e && e.message ? e.message : e) + "\n> Its content is not in this file.",
+            : "> Could not fetch this page: " + (e && e.message ? e.message : e) + "\n> Its content is not in this file; ask the student to paste it.",
           videos: [], attachments: [], deadlines: [],
         };
       }
@@ -205,7 +289,7 @@
     try {
       res = await pageFetch(url, { credentials: "same-origin" });
     } catch (e) {
-      throw new Error("Cannot reach elearning.htu.edu.jo — " + ((e && e.message) || e));
+      throw new Error("Cannot reach your eLearning site — " + ((e && e.message) || e));
     }
     if (res.redirected && /\/login\//.test(res.url)) throw new Error("Session expired while fetching " + url);
     const contentType = res.headers.get("content-type") || "";
@@ -214,7 +298,7 @@
     const readable = isPdf || (!/text\/html/i.test(contentType) && !!fileKind(res.url || url, contentType));
     if (readable) {
       const len = Number(res.headers.get("content-length") || 0);
-      if (len && len > 20 * 1024 * 1024) return { contentType, url: res.url, status: res.status, tooBig: true };
+      if (len && len > MAX_FILE_MB * 1024 * 1024) return { contentType, url: res.url, status: res.status, tooBig: true };
       const bytes = await res.arrayBuffer();
       return { contentType, url: res.url, bytes, status: res.status };
     }

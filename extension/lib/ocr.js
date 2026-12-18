@@ -3,8 +3,7 @@
 // Pictures uploaded to eLearning, PDF pages that held almost no text, and PDFs
 // whose text could not be read at all. Never the student's own submissions.
 (function () {
-  const HTU = "https://elearning.htu.edu.jo/";
-  const FILE_RE = /https:\/\/elearning\.htu\.edu\.jo\/(?:webservice\/)?pluginfile\.php\/[^\s)"'<>\]|]+/gi;
+  const FILE_RE = /https:\/\/[^\/\s)"'<>\]|]+\/(?:webservice\/)?pluginfile\.php\/[^\s)"'<>\]|]+/gi;
   const IMAGE_RE = /\.(png|jpe?g|gif|bmp|webp)$/i;
   const OWN_RE = /\/(assignsubmission_\w+|submission_files)\//;
   const THIN_RE = /almost no text on pages? ([\d, ]+)/;
@@ -35,7 +34,7 @@
     return m ? m[1].split(/[ ,]+/).map(Number).filter((n) => n > 0) : null;
   }
 
-  const readable = (url) => path(url).startsWith(HTU) && /\/pluginfile\.php\//.test(url) && !OWN_RE.test(url);
+  const readable = (url) => /^https:\/\/[^\/]+\//.test(path(url)) && /\/pluginfile\.php\//.test(url) && !OWN_RE.test(url);
 
   // Jobs for one captured page, in the order they appear.
   function jobsFor(page) {

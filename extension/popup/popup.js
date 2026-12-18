@@ -34,9 +34,11 @@ function section(title, lines) {
   return "\n## " + title + "\n" + lines.map((l) => "- " + l).join("\n") + "\n";
 }
 
-async function packText(courseCode) {
+// HTU's rules and Pearson criteria go only into HTU exports; any other
+// university gets the neutral pack (no institution rules, no grading scheme).
+async function packText(courseCode, siteUrl) {
   const { profile = {} } = await chrome.storage.sync.get("profile");
-  const base = await Promise.all(["packs/htu-core.md", "packs/pearson-criteria.md"].map(loadPack));
+  const base = await Promise.all(HTSite.packsFor(siteUrl).map(loadPack));
   // Only the course being exported: other courses' notes would mislead the AI.
   const code = String(courseCode || "").toLowerCase();
   const own = code ? await loadPack("packs/courses/" + code + ".md") : "";
@@ -49,7 +51,7 @@ async function build(page, withPack) {
   if (page.section) fm += "section: " + JSON.stringify(page.section) + "\n";
   fm += "source_url: " + page.source_url + "\ncaptured_at: " + page.captured_at + "\n---\n";
   let out = fm;
-  if (withPack) out += "\n<!-- CONTEXT PACK -->\n" + (await packText(page.course_code || HTBundle.courseCode(page.course || ""))).trim() + "\n";
+  if (withPack) out += "\n<!-- CONTEXT PACK -->\n" + (await packText(page.course_code || HTBundle.courseCode(page.course || ""), page.source_url)).trim() + "\n";
   out += "\n<!-- CONTENT -->\n# " + page.title + "\n\n" + HTBundle.stripLinks(HTBundle.cleanMoodleNoise(page.markdown)) + "\n";
   out += section("Deadlines", page.deadlines || []);
 
@@ -179,6 +181,14 @@ function syncControls() {
 
 // --- Hero: one big button that does the right thing for this tab ----------
 const HTU_RE = /^https:\/\/elearning\.htu\.edu\.jo\//;
+// Universities the student added themselves (see the "Another university?" card).
+let customSites = [];
+async function loadSites() {
+  try { const v = (await chrome.storage.local.get(HTSite.KEY))[HTSite.KEY]; customSites = Array.isArray(v) ? v : []; }
+  catch (e) { customSites = []; }
+}
+const onCustomSite = (url) => !HTSite.isHtu(url) && HTSite.isKnown(url, customSites); // HTU's portal is not an eLearning site
+const isElearning = (url) => HTU_RE.test(url) || onCustomSite(url);
 const plural = (v, word) => v + " " + word + (v === 1 ? "" : "s");
 
 const SIS_RE = /^https:\/\/sis\.htu\.edu\.jo\//;
@@ -196,7 +206,7 @@ async function hasHtuAccess() {
 const TEAMS_RE = /^https:\/\/teams\.(microsoft\.com|cloud\.microsoft)\//;
 const TEAMS_ORIGINS = (() => {
   const m = (chrome.runtime.getManifest && chrome.runtime.getManifest()) || {};
-  return [].concat(m.host_permissions || [], m.optional_host_permissions || []).filter((o) => !/\.htu\.edu\.jo\//.test(o));
+  return [].concat(m.host_permissions || [], m.optional_host_permissions || []).filter((o) => /^https:\/\/(teams\.|[^\/]*sharepoint\.com)/.test(o));
 })();
 async function hasTeamsAccess() {
   try { return !!TEAMS_ORIGINS.length && !!chrome.permissions && (await chrome.permissions.contains({ origins: TEAMS_ORIGINS })); }
@@ -235,11 +245,12 @@ function heroState() {
     if (!s) return { title: "Teams channel", sub: "Opening a team's channel starts the capture by itself (posts, files and assignment files). Read-only: nothing is posted or clicked.", go: "Copy Teams channel for AI", act: "teams", save: true };
     return { title: s.status === "cancelled" ? "Team partly captured" : "Team ready", sub: line, go: "Copy Teams channel for AI", act: "teams", save: true };
   }
-  if (!HTU_RE.test(url)) {
+  if (!isElearning(url)) {
+    if (customSites.length) return { title: "Open your eLearning", sub: "Sign in and open any course. HTU Bridge captures it for you automatically.", go: "Open eLearning", act: "open" };
     return { title: "Open your HTU eLearning", sub: "Sign in and open any course. HTU Bridge captures it for you automatically.", go: "Open eLearning", act: "open" };
   }
   if (!current.courseId) {
-    return { title: "This page", sub: "Copies it with HTU/Pearson context, ready to paste into your AI.", go: "Copy page for AI", act: "page", save: true };
+    return { title: "This page", sub: onCustomSite(url) ? "Copies it with study notes, ready to paste into your AI." : "Copies it with HTU/Pearson context, ready to paste into your AI.", go: "Copy page for AI", act: "page", save: true };
   }
   const c = current.crawl;
   const pages = c && c.pages ? c.pages.length : 0;
@@ -286,9 +297,9 @@ function heroState() {
 const SITE_NAMES = { elearning: "eLearning", portal: "Portal", teams: "Teams" };
 function renderSite(st) {
   const url = (current.tab && current.tab.url) || "";
-  const site = HTU_RE.test(url) ? "elearning" : SIS_RE.test(url) ? "portal" : TEAMS_RE.test(url) ? "teams" : "other";
+  const site = isElearning(url) ? "elearning" : SIS_RE.test(url) ? "portal" : TEAMS_RE.test(url) ? "teams" : "other";
   document.body.className = site;
-  $("whereTitle").textContent = site === "other" ? "Open one of your HTU sites" : "You are on " + SITE_NAMES[site];
+  $("whereTitle").textContent = site === "other" ? (customSites.length ? "Open your eLearning site" : "Open one of your HTU sites") : "You are on " + SITE_NAMES[site];
   $("whereDetail").textContent = (site === "elearning" && current.courseId && current.crawl && current.crawl.courseTitle) || "";
   $("go").setAttribute("data-act", st.act || "");
   $("doors").style.display = st.act === "open" ? "" : "none";
@@ -359,14 +370,14 @@ async function courseMarkdown() {
   const c = current.crawl;
   const withPack = $("pack").checked;
   const stored = await storedBundle(current.courseId);
-  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || "")) : "";
+  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || ""), c.homeUrl) : "";
   return { md: HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c), ocr: await cachedOcr(c) }), stored };
 }
 
 $("go").onclick = () => {
   const st = heroState();
   if (st.disabled) return;
-  if (st.act === "open") return chrome.tabs.create({ url: "https://elearning.htu.edu.jo/my/" });
+  if (st.act === "open") return chrome.tabs.create({ url: customSites.length && !HTU_RE.test((current.tab && current.tab.url) || "") ? customSites[0].origin + "/my/" : "https://elearning.htu.edu.jo/my/" });
   if (st.act === "grant") {
     // Must be called straight from the click for the browser to show its prompt.
     return chrome.permissions.request({ origins: HTU_ORIGINS })
@@ -407,9 +418,21 @@ $("go").onclick = () => {
   return exclusive("go", async () => {
     try {
       const { md } = await courseMarkdown();
-      await navigator.clipboard.writeText(md);
-      copied("Copied " + humanSize(md.length) + ". Now paste it into your AI chat (" + PASTE + ")" +
-        (md.length > 400000 ? " — or use Save as file and upload it if the chat says it is too long." : "."));
+      const parts = HTBundle.splitParts(md, 300000);
+      if (parts.length === 1) {
+        await navigator.clipboard.writeText(md);
+        copied("Copied " + humanSize(md.length) + ". Now paste it into your AI chat (" + PASTE + ").");
+        return;
+      }
+      // Too long for one message: hand it over one part per press, remembering where we are.
+      const key = "parts:" + current.courseId;
+      const saved = (await chrome.storage.local.get(key))[key] || {};
+      const at = saved.n === parts.length && saved.size === md.length && saved.at < parts.length ? saved.at : 0;
+      await navigator.clipboard.writeText(parts[at]);
+      const last = at === parts.length - 1;
+      await chrome.storage.local.set({ [key]: { n: parts.length, size: md.length, at: last ? 0 : at + 1 } });
+      copied("This course is long, so it comes in " + parts.length + " parts. Part " + (at + 1) + " of " + parts.length + " is copied (" + humanSize(parts[at].length) + "): paste it into your AI chat (" + PASTE + ")" +
+        (last ? ". That was the last part." : ", then open this popup and press the button again for part " + (at + 2) + "."));
     } catch (e) { fail(e); }
   });
 };
@@ -447,7 +470,7 @@ async function askTeams(msg) {
 // right after the front-matter, when "Include HTU/Pearson context" is ticked.
 async function withTeamsPack(md, team) {
   if (!$("pack").checked) return md;
-  const pack = (await packText(HTBundle.courseCode(team || ""))).trim();
+  const pack = (await packText(HTBundle.courseCode(team || ""), "https://elearning.htu.edu.jo/")).trim(); // Teams is an HTU feature
   const head = /^---\n[\s\S]*?\n---\n/.exec(md);
   const at = head ? head[0].length : 0;
   return md.slice(0, at) + "\n<!-- CONTEXT PACK -->\n" + pack + "\n\n<!-- CONTENT -->" + md.slice(at);
@@ -671,7 +694,24 @@ function crawlStatusText() {
     n(stats.deadlines, "deadline") + ", " + n(stats.attachments, "file") + "." + tx + ready + tProblem + bProblem + note;
 }
 
+// Google Drive: private videos and Google Docs are read with the student's own Google sign-in,
+// only after the browser asks (one click here).
+const DRIVE_ORIGINS = ["https://drive.google.com/*", "https://docs.google.com/*", "https://drive.usercontent.google.com/*"];
+async function renderExtras() {
+  const pages = (current.crawl && current.crawl.pages) || [];
+  $("imgs").style.display = pages.length && HTOcr.collect(pages).length ? "" : "none";
+  const google = pages.some((p) => /(?:drive|docs)\.google\.com/.test(String(p.markdown || "")) || (p.videos || []).some((v) => /google\.com/.test((v && v.url) || "")));
+  let has = false;
+  try { has = !!chrome.permissions && (await chrome.permissions.contains({ origins: DRIVE_ORIGINS })); } catch (e) { has = false; }
+  $("drivego").style.display = google && !has ? "" : "none";
+}
+$("imgs").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("pics/index.html?course=" + encodeURIComponent(current.courseId)) });
+$("drivego").onclick = () => chrome.permissions.request({ origins: DRIVE_ORIGINS })
+  .then((ok) => { if (!ok) throw userError("Not allowed, so private Drive videos and Google Docs stay unread."); $("drivego").style.display = "none"; status("Allowed. Press Read course again to include them."); })
+  .catch(fail);
+
 function renderCrawl() {
+  renderExtras().catch(() => {});
   const hasCourse = !!current.courseId;
   // Before the first capture the big button is the only thing to press.
   $("coursecard").style.display = hasCourse && (current.crawl || crawlPending || crawlNeedsReload) ? "" : "none";
@@ -709,9 +749,12 @@ function renderCrawl() {
 }
 
 async function refreshCourse() {
+  await loadSites();
   current.needsAccess = !(await hasHtuAccess());
   current.tab = await activeTab();
-  $("pagecard").style.display = HTU_RE.test(current.tab.url || "") ? "" : "none";
+  $("pagecard").style.display = isElearning(current.tab.url || "") ? "" : "none";
+  $("packLabel").textContent = onCustomSite(current.tab.url || "") ? "Add study notes to what you copy" : "Add HTU and Pearson rules to what you copy";
+  renderSites();
   const m = COURSE_RE.exec(current.tab.url || "");
   current.courseId = m ? m[1] : "";
   current.crawl = current.courseId ? await chrome.runtime.sendMessage({ action: "crawlGet", courseId: current.courseId }) : null;
@@ -892,6 +935,58 @@ $("setup").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("setu
 
 $("openai").onclick = () => openAi();
 $("msgclose").onclick = () => status("");
+// --- Another university ------------------------------------------------------
+function renderSites() {
+  const list = $("uniList");
+  list.textContent = "";
+  customSites.forEach((s) => {
+    const li = document.createElement("li");
+    li.textContent = HTSite.displayName(s.origin) + " ";
+    const rm = document.createElement("button");
+    rm.textContent = "Remove";
+    rm.onclick = () => removeSite(s.origin);
+    li.appendChild(rm);
+    list.appendChild(li);
+  });
+}
+
+const uniSay = (t) => { $("uniMsg").textContent = t || ""; };
+
+async function addSite() {
+  const origin = HTSite.normalizeOrigin($("uniUrl").value);
+  if (!origin) return uniSay("That does not look like a web address. Example: https://elearning.your-university.edu");
+  if (HTSite.isHtu(origin)) return uniSay("HTU is already built in.");
+  // Saved first: the browser's permission window can close this popup, and the
+  // background finishes the job when the permission arrives.
+  const next = customSites.filter((s) => s.origin !== origin).concat({ origin, name: HTSite.displayName(origin) });
+  await chrome.storage.local.set({ [HTSite.KEY]: next });
+  customSites = next;
+  let ok = false;
+  try { ok = await chrome.permissions.request({ origins: [HTSite.matchPattern(origin)] }); } catch (e) { ok = false; }
+  if (!ok) {
+    customSites = customSites.filter((s) => s.origin !== origin);
+    await chrome.storage.local.set({ [HTSite.KEY]: customSites });
+    renderSites();
+    return uniSay("Not allowed, so nothing was added. HTU Bridge cannot read your courses without it.");
+  }
+  await chrome.runtime.sendMessage({ action: "sitesSync" });
+  $("uniUrl").value = "";
+  renderSites();
+  uniSay("Added. Open your eLearning in a tab (reload it if it was already open) and sign in; HTU Bridge reads your courses there.");
+}
+
+async function removeSite(origin) {
+  customSites = customSites.filter((s) => s.origin !== origin);
+  await chrome.storage.local.set({ [HTSite.KEY]: customSites });
+  try { await chrome.permissions.remove({ origins: [HTSite.matchPattern(origin)] }); } catch (e) { /* already gone */ }
+  await chrome.runtime.sendMessage({ action: "sitesSync" });
+  renderSites();
+  uniSay("Removed. Captured courses stay on this computer.");
+}
+
+$("uniAdd").onclick = () => addSite().catch((e) => uniSay((e && e.message) || "Could not add it."));
+$("uniUrl").onkeydown = (e) => { if (e.key === "Enter") $("uniAdd").click(); };
+
 $("openPortal").onclick = () => chrome.tabs.create({ url: "https://sis.htu.edu.jo/" });
 $("openTeams").onclick = () => chrome.tabs.create({ url: "https://teams.microsoft.com/" });
 // Real reviews can only come from the student's own store account.
