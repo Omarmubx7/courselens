@@ -28,7 +28,7 @@ Copy each block into the matching field of the Chrome Web Store Developer Dashbo
 ### Full description (English)
 CourseLens lets your AI see your university course.
 
-Your lectures, slides, PDFs and videos sit behind a login on your university's Moodle eLearning site, so ChatGPT, Claude and Gemini can't open them. CourseLens reads the course pages you can already see, in your own signed-in browser, and gives your AI everything it needs to act as your tutor.
+Your lectures, slides, PDFs and videos sit behind a login on your university's Moodle eLearning site, so your AI can't open them. CourseLens reads the course pages you can already see, in your own signed-in browser, and gives your AI everything it needs to act as your tutor.
 
 HOW IT WORKS
 1. Sign in to your eLearning site and open a course.
@@ -56,7 +56,7 @@ PRIVATE BY DESIGN
 • Everything is saved in your browser on your computer. Nothing is uploaded.
 • It only reads sites you approve.
 
-CourseLens is an independent student project. It is not affiliated with or endorsed by any university, Moodle, Pearson, Vimeo, Google, OpenAI or Anthropic. AI answers can be wrong: always check them against your course material.
+CourseLens is an independent student project, not affiliated with or endorsed by any university or by the services it works with. AI answers can be wrong: always check them against your course material.
 
 ### Full description (Arabic, second listing language)
 يجعل CourseLens ذكاءك الاصطناعي يرى مساقك الجامعي.
@@ -88,7 +88,7 @@ CourseLens is an independent student project. It is not affiliated with or endor
 • كل شيء يُحفظ في متصفحك على جهازك. لا يُرفع أي شيء.
 • يقرأ المواقع التي توافق عليها فقط.
 
-CourseLens مشروع طلابي مستقل، وغير تابع لأي جامعة أو لـ Moodle أو Pearson أو Vimeo أو Google أو OpenAI أو Anthropic. قد يخطئ الذكاء الاصطناعي، فتحقّق من إجاباته في مادة مساقك.
+CourseLens مشروع طلابي مستقل، وغير تابع لأي جامعة أو للخدمات التي يعمل معها. قد يخطئ الذكاء الاصطناعي، فتحقّق من إجاباته في مادة مساقك.
 
 ### Pictures (in `docs/store/`, made by `node tools/store/shots.js` and `python tools/icon/make_store_icon.py`)
 | Field | File | Size |
