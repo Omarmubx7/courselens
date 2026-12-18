@@ -137,7 +137,7 @@
       try { r = await chrome.runtime.sendMessage({ action: "gdocRead", url: l.url }); } catch (e) { r = null; }
       const head = "\n\n#### Google " + (r && r.kind === "presentation" ? "Slides" : r && r.kind === "spreadsheets" ? "Sheet" : "Doc") + ": " + l.name + "\n\n";
       if (r && r.ok && r.text) page.markdown = String(page.markdown || "") + head + r.text + (r.truncated ? "\n\n_(cut: the rest is not included)_" : "");
-      else page.markdown = String(page.markdown || "") + head + "> Not read" + (r && r.needPermission ? " (the student can press 'Allow Google Drive' in the HTU Bridge popup and read the course again)" : r && r.error ? " (" + r.error + ")" : "") + ". Ask the student to paste its text.";
+      else page.markdown = String(page.markdown || "") + head + "> Not read" + (r && r.needPermission ? " (the student can press 'Allow Google Drive' in the CourseLens popup and read the course again)" : r && r.error ? " (" + r.error + ")" : "") + ". Ask the student to paste its text.";
     }
   }
 
@@ -272,7 +272,7 @@
           source_url: url,
           captured_at: new Date().toISOString(),
           markdown: isLink(url)
-            ? "> This is a link to another website (often a video or tutorial). HTU Bridge could not read it, so its content is not in this file."
+            ? "> This is a link to another website (often a video or tutorial). CourseLens could not read it, so its content is not in this file."
             : "> Could not fetch this page: " + (e && e.message ? e.message : e) + "\n> Its content is not in this file; ask the student to paste it.",
           videos: [], attachments: [], deadlines: [],
         };
@@ -352,7 +352,7 @@
     if (c && c.status === "transcribing") {
       showBar(100, "Pages read", "Copy opens when videos and pictures finish.", videoRows(c));
     } else {
-      endBar(100, "Course ready", "Click the HTU Bridge icon to copy it.", videoRows(c));
+      endBar(100, "Course ready", "Click the CourseLens icon to copy it.", videoRows(c));
       watched = null;
     }
   }
@@ -390,12 +390,12 @@
           percent = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
           const eta = globalThis.HTProgress ? ", " + HTProgress.label(HTProgress.secondsLeft(startedAt, done, total)) : "";
           detail = "Page " + done + " of " + total + eta;
-          showBar(percent, "HTU Bridge is reading", detail, videoRows(watched && watched.crawl));
+          showBar(percent, "CourseLens is reading", detail, videoRows(watched && watched.crawl));
           return notify({ action: "crawlProgress", courseId, done, total, current });
         },
       });
       const saved = await send({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
-      if (result.cancelled) { watched = null; endBar(percent, "Capture stopped", "Open HTU Bridge to continue."); }
+      if (result.cancelled) { watched = null; endBar(percent, "Capture stopped", "Open CourseLens to continue."); }
       else if (watched) {
         watched.after = true;
         watched.crawl = (saved && saved.status && saved) || watched.crawl;
@@ -404,7 +404,7 @@
       return result;
     } catch (e) {
       watched = null;
-      endBar(percent, "Capture stopped", "Open HTU Bridge to see why.");
+      endBar(percent, "Capture stopped", "Open CourseLens to see why.");
       await notify({ action: "crawlError", courseId, error: e && e.message ? e.message : String(e) });
       throw e;
     } finally {

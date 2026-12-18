@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>HTU Bridge store shot</title>
+<html><head><meta charset="utf-8"><title>CourseLens store shot</title>
 <style>
 /* Same look as the landing site (site/src/styles/main.css): paper, ink, one red. */
 @font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
@@ -8,7 +8,7 @@
 *{box-sizing:border-box;margin:0}
 body{width:1280px;height:800px;overflow:hidden;font:17px/1.5 "Archivo",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 .shot{display:none;position:relative;height:800px;overflow:hidden}
-.bridge{position:absolute;left:90px;bottom:-139px;width:1100px;opacity:.13;z-index:0}
+.bridge{position:absolute;left:380px;bottom:-110px;width:1000px;opacity:.1;z-index:0}
 .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:56px;height:100%;padding:0 80px}
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin-bottom:26px}
 .brand img{width:32px;height:32px}
@@ -53,28 +53,27 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 <body>
 <template id="art">
 <svg class="bridge" viewBox="0 0 800 360" aria-hidden="true">
-  <g fill="none" stroke="#d22334" stroke-linecap="round">
-    <path stroke-width="5" d="M250 330V40M550 330V40"/>
-    <path stroke-width="3" d="M40 230H760"/>
-    <path stroke-width="3" d="M60 225 Q155 200 250 46 Q400 230 550 46 Q645 200 740 225"/>
-    <path stroke-width="1.4" d="M290 92v138M330 132v98M370 162v68M400 172v58M430 162v68M470 132v98M510 92v138M200 124v106M150 170v60M600 124v106M650 170v60"/>
+  <g fill="none" stroke="#d22334" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="6" d="M40 180Q400 -70 760 180Q400 430 40 180Z"/>
+    <circle stroke-width="5" cx="400" cy="180" r="92"/>
+    <circle fill="#d22334" stroke="none" cx="400" cy="180" r="40"/>
   </g>
 </svg>
 </template>
 
 <section class="shot" id="1-course-ready"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
-    <h1>Your course,<br><span>across the bridge.</span></h1>
-    <p class="lead">A free browser extension for HTU students. It carries your eLearning course to your own AI, as one file.</p>
-    <ul><li>Reads it page by page, in your own signed-in browser.</li><li>PDF, Word and PowerPoint become text your AI can read.</li><li>One file on the other side. Copy, paste, ask.</li></ul>
+    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
+    <h1>Let your AI<br><span>see your course.</span></h1>
+    <p class="lead">CourseLens reads your Moodle eLearning for you, videos included, and briefs your AI to be your tutor.</p>
+    <ul><li>Reads it page by page, in your own signed-in browser.</li><li>PDF, Word, PowerPoint and video transcripts become text.</li><li>Then your AI is your tutor. Copy, paste, ask.</li></ul>
   </div>
   <div class="card popup"><iframe src="popup/popup.html#course"></iframe></div>
 </div></section>
 
 <section class="shot" id="2-criteria-examiner"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
     <h1>Every criterion,<br><span>Pass to Distinction.</span></h1>
     <p class="lead">Every Pass, Merit and Distinction criterion from your brief, in one table. Your AI coaches you through each one, and never writes your work.</p>
     <ul><li>Ask it to check your draft like an examiner.</li><li>Honest verdicts, with the one fix that matters most.</li></ul>
@@ -96,9 +95,9 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="3-sis-sections"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
     <h1>Every open section,<br><span>in one go.</span></h1>
-    <p class="lead">On the SIS course list, paste your course numbers. HTU Bridge searches each one and saves every offered section as one file.</p>
+    <p class="lead">On the HTU SIS course list, paste your course numbers. CourseLens searches each one and saves every offered section as one file.</p>
     <ul><li>Your AI builds a timetable without clashes from it.</li><li>It only reads. It never registers or changes anything.</li></ul>
   </div>
   <div class="card panel">
@@ -118,7 +117,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="4-semester-plan"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
     <h1>Every deadline,<br><span>one plan.</span></h1>
     <p class="lead">All your courses in date order, with the days left, and each brief's checklist next to it.</p>
     <ul><li>What you still have to hand in comes first.</li><li>One click: Copy semester plan for AI.</li></ul>
@@ -135,29 +134,29 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="5-private"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">HTU Bridge</div>
+    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
     <h1>Your courses stay<br><span>on your computer.</span></h1>
     <p class="lead">No account, no server, no tracking. It reads only what you can already see, in your own browser.</p>
   </div>
   <div class="grid">
     <div class="card"><b>No passwords</b><span>It never sees your password or session cookies.</span></div>
     <div class="card"><b>Stays local</b><span>Everything is saved in your browser. Nothing is uploaded.</span></div>
-    <div class="card"><b>HTU sites only</b><span>It works only on HTU eLearning and SIS.</span></div>
+    <div class="card"><b>Only sites you approve</b><span>It works only on the eLearning site you allow.</span></div>
     <div class="card"><b>Your AI, your choice</b><span>Paste into any AI you already use. Free, no fees.</span></div>
   </div>
 </div></section>
 
 <section class="shot" id="og-1200x630" data-w="1200" data-h="630"><div class="tile og">
-  <div class="row"><img src="icons/logo.svg" alt=""><h2>HTU Bridge</h2></div>
-  <p>Your course, <span>across the bridge.</span></p>
-  <p class="sub">A free browser extension for HTU students. Your eLearning course, as one file for your AI.</p>
+  <div class="row"><img src="icons/logo.svg" alt=""><h2>CourseLens</h2></div>
+  <p>Let your AI <span>see your course.</span></p>
+  <p class="sub">A free browser extension. It reads your Moodle course and briefs your AI to be your tutor.</p>
 </div></section>
 
 <section class="shot" id="icon-180" data-w="180" data-h="180"><img src="icons/logo.svg" alt="" style="width:180px;height:180px;display:block"></section>
 
 <section class="shot" id="tile-440x280" data-w="440" data-h="280"><div class="tile">
-  <div class="row"><img src="icons/logo.svg" alt=""><h2>HTU Bridge</h2></div>
-  <p>Your course, <span>across the bridge.</span></p>
+  <div class="row"><img src="icons/logo.svg" alt=""><h2>CourseLens</h2></div>
+  <p>Let your AI <span>see your course.</span></p>
 </div></section>
 
 <script>
@@ -167,6 +166,6 @@ s.prepend(document.getElementById("art").content.cloneNode(true));
 if (s.dataset.w) { s.style.height = s.dataset.h + "px"; document.body.style.width = s.dataset.w + "px"; document.body.style.height = s.dataset.h + "px"; }
 if (s.id === "icon-180") { s.querySelector(".bridge").remove(); document.body.style.background = "transparent"; }
 const f = s.querySelector("iframe");
-if (f) f.addEventListener("load", () => setTimeout(() => { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; }, 500));
+if (f) f.addEventListener("load", () => setTimeout(() => { const h = f.contentDocument.documentElement.scrollHeight; f.style.height = h + "px"; document.querySelector(".popup").style.zoom = Math.min(1, 680 / h); }, 500));
 </script>
 </body></html>

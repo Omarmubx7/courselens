@@ -23,9 +23,9 @@ export function mime(to, values, id) {
   const boundary = "b-" + id;
   const rating = (/^[1-5]/.exec(values.rating || "") || [""])[0];
   return [
-    "From: HTU Bridge <" + FROM + ">",
+    "From: CourseLens <" + FROM + ">",
     "To: " + to,
-    "Subject: HTU Bridge feedback" + (rating ? " (" + rating + "/5)" : ""),
+    "Subject: CourseLens feedback" + (rating ? " (" + rating + "/5)" : ""),
     "Date: " + new Date().toUTCString(),
     "Message-ID: <" + id + "@mubx.dev>",
     "MIME-Version: 1.0",

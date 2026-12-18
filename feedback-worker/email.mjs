@@ -7,7 +7,7 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 export const stars = (rating) => { const n = Number((/^[1-5]/.exec(rating) || [0])[0]); return n ? "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) : ""; };
 
 export function textEmail(v) {
-  return ["HTU Bridge feedback", "", "Rating: " + (v.rating || "not given"), "Major: " + (v.major || "not given"), "Version: " + (v.version || "website"), ""]
+  return ["CourseLens feedback", "", "Rating: " + (v.rating || "not given"), "Major: " + (v.major || "not given"), "Version: " + (v.version || "website"), ""]
     .concat(ANSWERS.flatMap(([k, label]) => [label + ":", v[k] || "(left empty)", ""])).join("\n");
 }
 
@@ -21,7 +21,7 @@ export function htmlEmail(v) {
   return '<!doctype html><html><body style="margin:0;padding:24px 12px;background:#f6f1f1;font:15px/1.55 Segoe UI,Arial,sans-serif;color:#172033">' +
     '<table role="presentation" width="100%" style="max-width:560px;margin:0 auto;border-collapse:collapse">' +
     '<tr><td style="background:' + RED + ';color:#ffffff;padding:18px 22px;border-radius:14px 14px 0 0">' +
-    '<div style="font-size:19px;font-weight:700">New feedback</div><div style="font-size:13px;opacity:.85">HTU Bridge</div></td></tr>' +
+    '<div style="font-size:19px;font-weight:700">New feedback</div><div style="font-size:13px;opacity:.85">CourseLens</div></td></tr>' +
     '<tr><td style="background:#ffffff;padding:20px 22px;border-radius:0 0 14px 14px">' +
     (rating ? '<div style="font-size:24px;letter-spacing:3px;color:#e0a100">' + rating + '</div><div style="margin-bottom:12px;color:#64748b">' + esc(v.rating) + "</div>" : "") +
     '<table role="presentation" style="border-collapse:collapse;font-size:14px">' + meta + "</table>" + blocks +

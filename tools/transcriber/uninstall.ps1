@@ -1,4 +1,4 @@
-# Uninstalls the HTU Bridge transcript helper.
+# Uninstalls the CourseLens transcript helper.
 # Removes the native messaging host registration and manifest; optionally the
 # Python packages and the Whisper model cache (-Purge).
 param([switch]$Purge)

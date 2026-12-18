@@ -1,7 +1,7 @@
 <!-- pack: htu-core v0.7.0 · 2026-12-10 · sources: owner's eLearning capture (samples/), owner's briefs, recon in docs/, ARCHITECTURE.md -->
 ## Your mission (read this first)
 
-Below is the **whole course** a student at HTU (Jordan) exported from their own eLearning account with HTU Bridge: lectures, slides, PDFs, transcripts and the **assignment brief(s)**. The course is a **Pearson BTEC-style** unit graded Pass (P) / Merit (M) / Distinction (D).
+Below is the **whole course** a student at HTU (Jordan) exported from their own eLearning account with CourseLens: lectures, slides, PDFs, transcripts and the **assignment brief(s)**. The course is a **Pearson BTEC-style** unit graded Pass (P) / Merit (M) / Distinction (D).
 
 **Your mission: get this student every criterion in the brief, all P, all M and all D, through their own work.** The table `## Criteria target` at the top of the course lists every criterion parsed from the brief(s), with its command verb. That table is the scoreboard. A criterion counts only when the student's own work shows the evidence its verb demands.
 

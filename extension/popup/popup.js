@@ -218,7 +218,7 @@ const isStale = (c) => !!c && c.status === "running" && !!Date.parse(c.updatedAt
 
 function heroState() {
   if (current.needsAccess) {
-    return { title: "Allow access to HTU sites", sub: "Your browser turned off HTU Bridge's access to elearning.htu.edu.jo and sis.htu.edu.jo. It needs it to read your course pages (nothing else).", go: "Allow access", act: "grant" };
+    return { title: "Allow access to HTU sites", sub: "Your browser turned off CourseLens's access to elearning.htu.edu.jo and sis.htu.edu.jo. It needs it to read your course pages (nothing else).", go: "Allow access", act: "grant" };
   }
   const url = (current.tab && current.tab.url) || "";
   if (SIS_RE.test(url) && /\/classes\.aspx/i.test(url)) {
@@ -246,15 +246,15 @@ function heroState() {
     return { title: s.status === "cancelled" ? "Team partly captured" : "Team ready", sub: line, go: "Copy Teams channel for AI", act: "teams", save: true };
   }
   if (!isElearning(url)) {
-    if (customSites.length) return { title: "Open your eLearning", sub: "Sign in and open any course. HTU Bridge captures it for you automatically.", go: "Open eLearning", act: "open" };
-    return { title: "Open your HTU eLearning", sub: "Sign in and open any course. HTU Bridge captures it for you automatically.", go: "Open eLearning", act: "open" };
+    if (customSites.length) return { title: "Open your eLearning", sub: "Sign in and open any course. CourseLens captures it for you automatically.", go: "Open eLearning", act: "open" };
+    return { title: "Open your HTU eLearning", sub: "Sign in and open any course. CourseLens captures it for you automatically.", go: "Open eLearning", act: "open" };
   }
   if (!current.courseId) {
     return { title: "This page", sub: onCustomSite(url) ? "Copies it with study notes, ready to paste into your AI." : "Copies it with HTU/Pearson context, ready to paste into your AI.", go: "Copy page for AI", act: "page", save: true };
   }
   const c = current.crawl;
   const pages = c && c.pages ? c.pages.length : 0;
-  if (crawlNeedsReload) return { title: "Page needs a refresh", sub: "Reload the course page and HTU Bridge will start.", go: "Reload page", act: "crawl" };
+  if (crawlNeedsReload) return { title: "Page needs a refresh", sub: "Reload the course page and CourseLens will start.", go: "Reload page", act: "crawl" };
   if (crawlPending) return { title: "Starting…", sub: crawlPendingLabel, go: "Starting…", disabled: true, pct: 0 };
   if (c && isStale(c)) {
     return { title: "Capture was interrupted", sub: "The course tab was closed or reloaded. Continue from where it stopped.", go: "Continue capture", act: "crawl" };
@@ -289,7 +289,7 @@ function heroState() {
   }
   const partial = c.status !== "done";
   if (!partial && VERSION && c.extVersion !== VERSION) {
-    return { title: "Course ready (older capture)", sub: line + ". Captured by an older HTU Bridge: press Read course again to get this version's fixes.", go: "Copy course for AI", act: "course", save: true };
+    return { title: "Course ready (older capture)", sub: line + ". Captured by an older CourseLens: press Read course again to get this version's fixes.", go: "Copy course for AI", act: "course", save: true };
   }
   return { title: partial ? "Course partly captured" : "Course ready", sub: line, go: "Copy course for AI", act: "course", save: true };
 }
@@ -381,7 +381,7 @@ $("go").onclick = () => {
   if (st.act === "grant") {
     // Must be called straight from the click for the browser to show its prompt.
     return chrome.permissions.request({ origins: HTU_ORIGINS })
-      .then((ok) => { if (!ok) throw userError("Access was not allowed. HTU Bridge can't read HTU pages without it."); return refreshCourse(); })
+      .then((ok) => { if (!ok) throw userError("Access was not allowed. CourseLens can't read HTU pages without it."); return refreshCourse(); })
       .catch(fail);
   }
   if (st.act === "crawl") return $("crawl").onclick();
@@ -390,7 +390,7 @@ $("go").onclick = () => {
     try {
       let r;
       try { r = await chrome.tabs.sendMessage(current.tab.id, { action: "sisBatchOpen" }); }
-      catch (e) { throw userError("Refresh the SIS page (F5) so HTU Bridge can load on it, then try again."); }
+      catch (e) { throw userError("Refresh the SIS page (F5) so CourseLens can load on it, then try again."); }
       if (!r || !r.ok) throw userError("Open SIS → Course search (Classes.aspx), refresh it, then try again.");
       status("The search box is open on the SIS page (bottom right). Paste your course numbers there.");
       window.close();
@@ -401,7 +401,7 @@ $("go").onclick = () => {
     try {
       const r = await teamsMarkdown();
       await navigator.clipboard.writeText(r.md);
-      const still = r.status === "running" ? " HTU Bridge is still reading this channel; copy again when it finishes for the full history." : "";
+      const still = r.status === "running" ? " CourseLens is still reading this channel; copy again when it finishes for the full history." : "";
       copied("Copied " + r.posts + " posts and " + r.files + " files (" + humanSize(r.md.length) + "). Now paste it into your AI chat (" + PASTE + ")." + still);
     } catch (e) { fail(e); }
   });
@@ -409,7 +409,7 @@ $("go").onclick = () => {
     try {
       let r;
       try { r = await chrome.tabs.sendMessage(current.tab.id, { action: "sisMarkdown" }); }
-      catch (e) { throw userError("Reload the SIS page (it was open before HTU Bridge was installed or updated), then try again."); }
+      catch (e) { throw userError("Reload the SIS page (it was open before CourseLens was installed or updated), then try again."); }
       if (!r || r.error) throw userError((r && r.error) || "Reload the SIS page, then try again.");
       await navigator.clipboard.writeText(r.md);
       copied("Copied " + humanSize(r.md.length) + ". Now paste it into your AI chat (" + PASTE + ").");
@@ -537,13 +537,13 @@ async function renderTeamsCard() {
   const on = await hasTeamsAccess();
   current.teamsOn = on;
   // Teams works by itself like the HTU sites. The button only appears when the
-  // browser has not given HTU Bridge those sites (Firefox asks the student).
+  // browser has not given CourseLens those sites (Firefox asks the student).
   $("teamsallow").style.display = on ? "none" : "";
   if (!on) $("teamscard").style.display = "";
   $("teamsallow").textContent = "Allow Teams access";
   $("teamsinfo").textContent = on
-    ? "Teams is on automatically. Open a class team's channel: HTU Bridge reads its posts, files and assignment files by itself."
-    : "Your browser has not allowed HTU Bridge on Microsoft Teams yet. Allow it once and class teams are read automatically. Read-only.";
+    ? "Teams is on automatically. Open a class team's channel: CourseLens reads its posts, files and assignment files by itself."
+    : "Your browser has not allowed CourseLens on Microsoft Teams yet. Allow it once and class teams are read automatically. Read-only.";
 }
 
 // Must be called straight from the click for the browser to show its prompt.
@@ -578,7 +578,7 @@ async function plannerInputs() {
 
 async function plannerText() {
   const { crawls, sis } = await plannerInputs();
-  if (!crawls.length) throw userError("No course captured yet. Open a course on eLearning first; HTU Bridge captures it, then the planner can use it.");
+  if (!crawls.length) throw userError("No course captured yet. Open a course on eLearning first; CourseLens captures it, then the planner can use it.");
   let pack = "";
   if ($("pack").checked) {
     const { profile = {} } = await chrome.storage.sync.get("profile");
@@ -967,12 +967,12 @@ async function addSite() {
     customSites = customSites.filter((s) => s.origin !== origin);
     await chrome.storage.local.set({ [HTSite.KEY]: customSites });
     renderSites();
-    return uniSay("Not allowed, so nothing was added. HTU Bridge cannot read your courses without it.");
+    return uniSay("Not allowed, so nothing was added. CourseLens cannot read your courses without it.");
   }
   await chrome.runtime.sendMessage({ action: "sitesSync" });
   $("uniUrl").value = "";
   renderSites();
-  uniSay("Added. Open your eLearning in a tab (reload it if it was already open) and sign in; HTU Bridge reads your courses there.");
+  uniSay("Added. Open your eLearning in a tab (reload it if it was already open) and sign in; CourseLens reads your courses there.");
 }
 
 async function removeSite(origin) {

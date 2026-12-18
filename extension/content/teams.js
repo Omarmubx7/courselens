@@ -518,15 +518,15 @@
     const publish = async (patch) => {
       st = Object.assign(st, patch, { updatedAt: new Date().toISOString() });
       await chrome.storage.local.set({ [key]: st }).catch(() => {});
-      if (st.status === "running" && globalThis.HTPageBar) HTPageBar.show(st.percent, "HTU Bridge is reading", st.detail);
+      if (st.status === "running" && globalThis.HTPageBar) HTPageBar.show(st.percent, "CourseLens is reading", st.detail);
       tell({ action: "teamsBadge", percent: st.percent, status: st.status, team: ch.team });
     };
     const finish = async (status, patch) => {
       await publish(Object.assign({ status, phase: "end" }, patch || {}));
       if (globalThis.HTPageBar) {
-        if (status === "done") HTPageBar.end(100, "Team ready", "Click the HTU Bridge icon to copy it.");
-        else if (status === "cancelled") HTPageBar.end(st.percent, "Capture stopped", "Open HTU Bridge to continue.");
-        else HTPageBar.end(st.percent, "Capture stopped", "Open HTU Bridge to see why.");
+        if (status === "done") HTPageBar.end(100, "Team ready", "Click the CourseLens icon to copy it.");
+        else if (status === "cancelled") HTPageBar.end(st.percent, "Capture stopped", "Open CourseLens to continue.");
+        else HTPageBar.end(st.percent, "Capture stopped", "Open CourseLens to see why.");
       }
       running = false;
       return { status };

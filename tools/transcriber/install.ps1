@@ -1,4 +1,4 @@
-# One-click installer for the HTU Bridge transcript helper.
+# One-click installer for the CourseLens transcript helper.
 # What this does, top to bottom:
 #   1. Finds Python 3; installs it with winget (current user) if it is missing.
 #   2. pip installs yt-dlp and openai-whisper (plus PyTorch, ~200 MB).
@@ -26,7 +26,7 @@ function Warn($m) { Write-Host "    !!  $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "`nFAILED: $m" -ForegroundColor Red; Read-Host "Press Enter to close"; exit 1 }
 
 Write-Host ""
-Write-Host "HTU Bridge - transcript helper setup" -ForegroundColor White
+Write-Host "CourseLens - transcript helper setup" -ForegroundColor White
 Write-Host "This will install: yt-dlp, openai-whisper (+ PyTorch, ~200 MB), and register the native messaging host."
 Write-Host "Nothing is sent anywhere. All tools run locally on your machine."
 
@@ -122,7 +122,7 @@ if (-not (Test-Path $hostPath)) { Die "host.cmd not found next to install.ps1" }
 
 $manifest = [ordered]@{
   name            = $name
-  description     = "HTU Bridge local transcriber (yt-dlp + Whisper)"
+  description     = "CourseLens local transcriber (yt-dlp + Whisper)"
   path            = $hostPath
   type            = "stdio"
 }
@@ -152,7 +152,7 @@ $ffDir = ""
 $ffNow = Get-Command ffmpeg -ErrorAction SilentlyContinue
 if ($ffNow) { $ffDir = Split-Path $ffNow.Source }
 $pathLine = if ($ffDir) { "set `"PATH=$ffDir;%PATH%`"`r`n" } else { "" }
-$launcher = "@echo off`r`nrem HTU Bridge transcript helper (generated)`r`n$pathLine`"$pythonExe`" `"%~dp0host.py`"`r`n"
+$launcher = "@echo off`r`nrem CourseLens transcript helper (generated)`r`n$pathLine`"$pythonExe`" `"%~dp0host.py`"`r`n"
 [System.IO.File]::WriteAllText($hostPath, $launcher, (New-Object System.Text.UTF8Encoding($false)))
 Ok "host.cmd will use: $pythonExe"
 
@@ -163,6 +163,6 @@ $selftest = Join-Path $here "selftest.py"
 if ($LASTEXITCODE -ne 0) { Warn "Self-test failed - see output above. The extension will still tell you what is missing." } else { Ok "native host is responding" }
 
 Write-Host ""
-Write-Host "Done. The HTU Bridge setup tab will say Ready, and transcripts start by themselves." -ForegroundColor Green
+Write-Host "Done. The CourseLens setup tab will say Ready, and transcripts start by themselves." -ForegroundColor Green
 Write-Host "First transcription downloads the Whisper 'small' model (~460 MB, one time)."
 Write-Host "To remove everything later: powershell -ExecutionPolicy Bypass -File \"$here\uninstall.ps1\""

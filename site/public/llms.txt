@@ -1,6 +1,6 @@
-# HTU Bridge
+# CourseLens
 
-> HTU Bridge is a free browser extension, available now for Firefox, Chrome, Edge and Brave, for students of Al Hussein Technical University (HTU) in Amman, Jordan. It reads the student's own HTU eLearning (Moodle) course in their signed-in browser and turns it into one Markdown file for the AI chat they already use (ChatGPT, Claude, Gemini, Copilot, DeepSeek). Nothing is uploaded.
+> CourseLens is a free browser extension, available now for Firefox, Chrome, Edge and Brave, for students of Al Hussein Technical University (HTU) in Amman, Jordan. It reads the student's own HTU eLearning (Moodle) course in their signed-in browser and turns it into one Markdown file for the AI chat they already use (ChatGPT, Claude, Gemini, Copilot, DeepSeek). Nothing is uploaded.
 
 ## What it does
 - Reads every lecture page, PDF, Word and PowerPoint file in a course, one page at a time, and shows the time left.
@@ -26,9 +26,9 @@
 ## Links
 - [Install for Firefox](https://addons.mozilla.org/firefox/addon/htubridge/)
 - [Install for Chrome](https://chromewebstore.google.com/detail/dmpkllkbafggaonlcmbhojnbchcfmmgh)
-- [Home page](https://bridge.mubx.dev/)
-- [Privacy policy](https://bridge.mubx.dev/privacy.html)
+- [Home page](https://courselens.mubx.dev/)
+- [Privacy policy](https://courselens.mubx.dev/privacy.html)
 
 Not connected to HTU, Moodle, Pearson or Vimeo.
 
-بالعربية: HTU Bridge إضافة مجانية للمتصفح لطلاب جامعة الحسين التقنية. تحوّل مساقك على منصة eLearning إلى ملف واحد تلصقه في الذكاء الاصطناعي الذي تستخدمه، ولا يُرفع شيء إلى أي خادم.
+بالعربية: CourseLens إضافة مجانية للمتصفح لطلاب جامعة الحسين التقنية. تحوّل مساقك على منصة eLearning إلى ملف واحد تلصقه في الذكاء الاصطناعي الذي تستخدمه، ولا يُرفع شيء إلى أي خادم.

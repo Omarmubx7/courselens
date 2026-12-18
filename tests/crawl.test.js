@@ -272,6 +272,6 @@ test("the course page shows a progress card that ends with Course ready", async 
     ? { ok: true, status: 200, json: async () => [{ data: { cm: [] } }] }
     : { ok: true, status: 200, redirected: false, url: HOME, headers: { get: () => "text/html" }, text: async () => read("samples/course_home.html") };
   await h.w.HTUBridge.startCrawl({ courseId: "8356" });
-  assert.match(seen[0], /HTU Bridge is reading.*100%.*Page 1 of 1, almost done/);
-  assert.match(card().textContent, /Course ready.*Click the HTU Bridge icon/);
+  assert.match(seen[0], /CourseLens is reading.*100%.*Page 1 of 1, almost done/);
+  assert.match(card().textContent, /Course ready.*Click the CourseLens icon/);
 });

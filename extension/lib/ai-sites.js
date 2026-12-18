@@ -1,5 +1,5 @@
 // The AI chats a student can pick, so "Open my AI" lands on the right site.
-// Opening a site needs no permission; HTU Bridge never reads or writes there.
+// Opening a site needs no permission; CourseLens never reads or writes there.
 (function () {
   const SITES = [
     { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },

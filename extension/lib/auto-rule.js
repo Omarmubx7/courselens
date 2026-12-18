@@ -1,7 +1,7 @@
 // When a capture should start by itself on a page the student opened.
 // Shared by the Moodle course crawl and the Teams team capture.
 // Never auto-resume a capture the student cancelled, and do not capture again
-// one that was captured recently, unless HTU Bridge was updated since (an
+// one that was captured recently, unless CourseLens was updated since (an
 // update may read things the old version could not, e.g. Firefox PDFs).
 (function () {
   const STALE_MS = 3 * 60 * 1000;
