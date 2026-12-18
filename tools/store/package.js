@@ -1,6 +1,6 @@
 // Builds the store uploads, with manifest.json at the root of each zip:
-//   dist/htu-bridge-<version>-chrome.zip   Chrome, Edge, Opera, Brave, Vivaldi
-//   dist/htu-bridge-<version>-firefox.zip  Firefox (addons.mozilla.org)
+//   dist/courselens-<version>-chrome.zip   Chrome, Edge, Opera, Brave, Vivaldi
+//   dist/courselens-<version>-firefox.zip  Firefox (addons.mozilla.org)
 // Run: npm run package            (both)
 //      npm run package -- firefox (one)
 const fs = require("fs");
@@ -88,7 +88,7 @@ for (const name of wanted.length ? wanted : Object.keys(TARGETS)) {
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), "htu-pkg-"));
   fs.cpSync(EXT, stage, { recursive: true });
   fs.writeFileSync(path.join(stage, "manifest.json"), JSON.stringify(TARGETS[name].manifest(manifest), null, 2) + "\n");
-  const zip = path.join(dist, "htu-bridge-" + manifest.version + "-" + name + ".zip");
+  const zip = path.join(dist, "courselens-" + manifest.version + "-" + name + ".zip");
   if (fs.existsSync(zip)) fs.rmSync(zip);
   zipDir(stage, zip);
   // Unpacked copy for Chrome's "Load unpacked" (just press reload after an update).

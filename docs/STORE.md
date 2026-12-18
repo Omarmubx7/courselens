@@ -94,7 +94,7 @@ CourseLens مشروع طلابي مستقل، وغير تابع لأي جامع�
 | Field | File | Size |
 |---|---|---|
 | Store icon | `docs/store/store-icon-128.png` (artwork 96x96 with 16px padding, as the store asks) | 128x128 |
-| Screenshots (upload in this order) | `docs/store/1-course-ready.png`, `2-criteria-examiner.png`, `3-sis-sections.png`, `4-semester-plan.png`, `5-private.png` | 1280x800, no alpha |
+| Screenshots (upload in this order) | `docs/store/1-course-ready.png`, `2-criteria-examiner.png`, `3-video-transcripts.png`, `4-semester-plan.png`, `5-private.png` | 1280x800, no alpha |
 | Small promo tile | `docs/store/tile-440x280.png` | 440x280 |
 | Marquee promo tile (optional) | `docs/store/marquee-1400x560.png` | 1400x560 |
 | Global promo video (optional) | YouTube link, after the new promo video exists | |

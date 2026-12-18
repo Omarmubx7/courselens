@@ -74,44 +74,39 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 <section class="shot" id="2-criteria-examiner"><div class="wrap">
   <div>
     <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
-    <h1>Every criterion,<br><span>Pass to Distinction.</span></h1>
-    <p class="lead">Every Pass, Merit and Distinction criterion from your brief, in one table. Your AI coaches you through each one, and never writes your work.</p>
+    <h1>Every requirement,<br><span>checked one by one.</span></h1>
+    <p class="lead">The requirements and marking criteria from your assignment brief, in one table. Your AI coaches you through each one, and never writes your work.</p>
     <ul><li>Ask it to check your draft like an examiner.</li><li>Honest verdicts, with the one fix that matters most.</li></ul>
   </div>
   <div class="card doc">
-    <span class="pill r">Assignment brief: 3 Pass, 2 Merit, 1 Distinction</span>
-    <table><tr><th>ID</th><th>Verb</th><th>Criterion (example)</th></tr>
-      <tr><td>P1</td><td>Describe</td><td>Describe the types of networks…</td></tr>
-      <tr><td>M1</td><td>Compare</td><td>Compare common topologies…</td></tr>
-      <tr><td>D1</td><td>Critically evaluate</td><td>Critically evaluate the design…</td></tr></table>
+    <span class="pill r">Assignment brief: Data Structures, Assignment 2</span>
+    <table><tr><th>ID</th><th>Task</th><th>Requirement (example)</th></tr>
+      <tr><td>R1</td><td>Implement</td><td>Implement a linked list with insert and delete.</td></tr>
+      <tr><td>R2</td><td>Compare</td><td>Compare it with an array-based list.</td></tr>
+      <tr><td>R3</td><td>Evaluate</td><td>Evaluate the time cost of each operation.</td></tr></table>
     <span class="pill">Examiner</span>
     <table><tr><th>ID</th><th>Verdict</th><th>Reason</th></tr>
-      <tr><td>P1</td><td class="ok">Awarded</td><td>All network types described, with examples.</td></tr>
-      <tr><td>M1</td><td class="mid">Not yet</td><td>Lists topologies; "compare" needs differences and trade-offs.</td></tr>
-      <tr><td>D1</td><td class="no">Missing</td><td>No judgement on the design's weaknesses.</td></tr></table>
-    <div class="coach"><b>Coach:</b> Add a table of cost, fault tolerance and scale, then one conclusion line. That turns M1 green.</div>
+      <tr><td>R1</td><td class="ok">Met</td><td>Insert and delete both work, with tests.</td></tr>
+      <tr><td>R2</td><td class="mid">Partly</td><td>Lists differences; no trade-offs yet.</td></tr>
+      <tr><td>R3</td><td class="no">Missing</td><td>No complexity analysis.</td></tr></table>
+    <div class="coach"><b>Coach:</b> Add a table of insert, delete and search costs for both lists, then one conclusion line. That turns R2 green.</div>
   </div>
 </div></section>
 
-<section class="shot" id="3-sis-sections"><div class="wrap">
+<section class="shot" id="3-video-transcripts"><div class="wrap">
   <div>
     <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
-    <h1>Every open section,<br><span>in one go.</span></h1>
-    <p class="lead">On the HTU SIS course list, paste your course numbers. CourseLens searches each one and saves every offered section as one file.</p>
-    <ul><li>Your AI builds a timetable without clashes from it.</li><li>It only reads. It never registers or changes anything.</li></ul>
+    <h1>Every lecture video,<br><span>as text.</span></h1>
+    <p class="lead">CourseLens finds the videos in your course and turns what was said into text, so your AI knows the lecture, not only the slides.</p>
+    <ul><li>Captions are used when the video has them.</li><li>Runs on your own computer. Nothing is uploaded.</li></ul>
   </div>
-  <div class="card panel">
-    <b>Search many courses</b>
-    <div class="status">Will search in: 2025, First semester</div>
-    <textarea>40201360
-40201341
-40201320</textarea>
-    <span class="btn">Search all and save .txt</span>
-    <div class="status">Done: 3 courses, 11 sections saved.</div>
-    <table><tr><th>Section</th><th>Hours</th><th>Time and room</th></tr>
-      <tr><td>1</td><td>3</td><td>Sun, Tue 10:00 to 11:30, S-201</td></tr>
-      <tr><td>2</td><td>3</td><td>Mon, Wed 12:00 to 13:30, S-114</td></tr>
-      <tr><td>3</td><td>3</td><td>Sun, Tue 14:00 to 15:30, W-305</td></tr></table>
+  <div class="card doc">
+    <span class="pill r">Week 3: Linked lists</span>
+    <div class="mono">## 3.2 Inserting at the head<br><br>#### Video transcript (from 00:14)<br>"So to insert at the head, we create a new node, point its next to the old head, then move the head pointer. Notice that no other node moves, which is why this is constant time."</div>
+    <table><tr><th>Video</th><th>Length</th><th>Source</th></tr>
+      <tr><td>3.1 What is a node</td><td>08:42</td><td class="ok">Captions</td></tr>
+      <tr><td>3.2 Inserting at the head</td><td>11:05</td><td class="ok">Captions</td></tr>
+      <tr><td>3.3 Deleting a node</td><td>14:30</td><td class="mid">Transcribed</td></tr></table>
   </div>
 </div></section>
 
@@ -119,16 +114,16 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
   <div>
     <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
     <h1>Every deadline,<br><span>one plan.</span></h1>
-    <p class="lead">All your courses in date order, with the days left, and each brief's checklist next to it.</p>
+    <p class="lead">All your courses in date order, with the days left, and each brief's requirements next to it.</p>
     <ul><li>What you still have to hand in comes first.</li><li>One click: Copy semester plan for AI.</li></ul>
   </div>
   <div class="card doc">
     <span class="pill r">Semester plan: next 14 days</span>
     <table><tr><th>Date</th><th>Course</th><th>What</th><th>Left</th></tr>
-      <tr><td>10/12/2026</td><td>Networking</td><td>Activity 1 submission</td><td class="no">3 days</td></tr>
-      <tr><td>14/12/2026</td><td>Business Process</td><td>Formative feedback opens</td><td class="mid">7 days</td></tr>
-      <tr><td>18/12/2026</td><td>Programming</td><td>Lab quiz 3</td><td class="ok">11 days</td></tr></table>
-    <div class="mono">## Networking: 3 P, 2 M, 1 D<br>- [ ] P1 Describe …<br>- [ ] M1 Compare …<br>- [ ] D1 Critically evaluate …</div>
+      <tr><td>10/12/2026</td><td>Data Structures</td><td>Assignment 2 submission</td><td class="no">3 days</td></tr>
+      <tr><td>14/12/2026</td><td>Databases</td><td>Project proposal due</td><td class="mid">7 days</td></tr>
+      <tr><td>18/12/2026</td><td>Web Development</td><td>Lab quiz 3</td><td class="ok">11 days</td></tr></table>
+    <div class="mono">## Data Structures, Assignment 2<br>- [ ] R1 Implement …<br>- [ ] R2 Compare …<br>- [ ] R3 Evaluate …</div>
   </div>
 </div></section>
 
