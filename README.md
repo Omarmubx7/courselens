@@ -2,6 +2,24 @@
 
 **Turn your university's login-protected eLearning course into one clean file your own AI can study with you.**
 
+<p>
+  <a href="https://github.com/Omarmubx7/htu-bridge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Omarmubx7/htu-bridge?label=release&color=2ea44f"></a>
+  <a href="https://github.com/Omarmubx7/htu-bridge/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Omarmubx7/htu-bridge/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-4285f4">
+  <img alt="Chrome, Edge, Brave, Firefox" src="https://img.shields.io/badge/browsers-Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Firefox-orange">
+  <img alt="Works with any Moodle university" src="https://img.shields.io/badge/works%20with-any%20Moodle%20university-f98012">
+</p>
+<p>
+  <img alt="No AI calls, no servers" src="https://img.shields.io/badge/AI%20calls-none-lightgrey">
+  <img alt="No analytics or tracking" src="https://img.shields.io/badge/tracking-none-brightgreen">
+  <img alt="Never reads cookies or passwords" src="https://img.shields.io/badge/cookies%20%26%20passwords-never%20read-brightgreen">
+  <img alt="Shipped dependencies: 0 known vulnerabilities" src="https://img.shields.io/badge/shipped%20dependencies-0%20known%20vulnerabilities-brightgreen">
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-ff69b4"></a>
+  <a href="https://github.com/Omarmubx7/htu-bridge/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Omarmubx7/htu-bridge?style=flat"></a>
+  <a href="https://github.com/Omarmubx7/htu-bridge/commits"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Omarmubx7/htu-bridge"></a>
+</p>
+
 ## What is this?
 
 Your lectures, slides, PDFs and videos live behind a login on your university's eLearning site (a **Moodle** site). Your AI (ChatGPT, Claude, Gemini, ...) can't open it, so it can't help you study it.
@@ -13,6 +31,16 @@ Your lectures, slides, PDFs and videos live behind a login on your university's 
 - A **study aid, not a chatbot**: no AI inside, no API keys, no cost, no servers. It never writes your graded work.
 
 > HTU Bridge is an independent open-source project. It is not affiliated with HTU, any university, Moodle, Pearson, Google or Vimeo. See [NOTICE](NOTICE). License: [MIT](LICENSE).
+
+---
+
+## Screenshots
+
+| Course ready | Study rules at the top | Semester planning (HTU portal) |
+|---|---|---|
+| ![Course ready in the popup](docs/store/1-course-ready.png) | ![Context pack at the top of the export](docs/store/2-criteria-examiner.png) | ![Semester plan](docs/store/4-semester-plan.png) |
+
+These were taken on the HTU version. Other universities see the same popup with the neutral study guide.
 
 ---
 
@@ -31,6 +59,7 @@ All versions and release notes: **[Releases](https://github.com/Omarmubx7/htu-br
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Updating](#updating)
 - [Using it at your university](#using-it-at-your-university)
@@ -39,6 +68,7 @@ All versions and release notes: **[Releases](https://github.com/Omarmubx7/htu-br
 - [FAQ](#faq)
 - [How it works (architecture)](#how-it-works-architecture)
 - [Security and privacy model](#security-and-privacy-model)
+- [Security and privacy status](#security-and-privacy-status)
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
 - [Building and testing](#building-and-testing)
@@ -291,6 +321,24 @@ HTU Bridge is designed so that a student's credentials never leave the browser's
 - **Local-only bridge.** The MCP bridge listens on `127.0.0.1` only, and you approve it in the popup.
 
 If you find a security problem, see [SECURITY.md](SECURITY.md).
+
+---
+
+## Security and privacy status
+
+What was checked (December 2026), so you do not have to take our word for it:
+
+| Check | Result |
+|---|---|
+| Secrets in the repository (API keys, tokens, private keys, session cookies) | None found. Real eLearning pages are kept out of git (`uni-pages/` is ignored, `samples/` is sanitized) |
+| Vulnerabilities in what ships to students (`npm audit --omit=dev`) | 0 known, in the root project and in `mcp-server/` |
+| PDF engine | pdf.js 3.x is vendored. Its known script-in-font issue is blocked by running it with `isEvalSupported: false` everywhere it is used |
+| Dev-only tooling (`npm audit`, test and site build tools) | A few findings (for example an old `tar`). They never ship in the extension and are not used on student data. They are tracked and updated |
+| Extension permissions | HTU sites only by default. Other sites and Google Drive are optional, one site at a time, approved by the student |
+| Remote code | None. Only a small JSON settings file is fetched, and it is validated |
+| Tests | `npm test` runs on every push and pull request (CI badge above) |
+
+Found something? Please follow [SECURITY.md](SECURITY.md) and report it privately.
 
 ---
 
