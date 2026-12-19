@@ -24,8 +24,8 @@
 - My chat says the file is too long Use Save as file in the popup and upload the file to your chat instead of pasting it.
 
 ## Links
-- [Install for Firefox](https://addons.mozilla.org/firefox/addon/htubridge/)
-- [Install for Chrome](https://chromewebstore.google.com/detail/dmpkllkbafggaonlcmbhojnbchcfmmgh)
+- [Install for Firefox](https://addons.mozilla.org/en-US/firefox/addon/courselens/)
+- [Install for Chrome](https://chromewebstore.google.com/detail/courselens/poiifhhhgcdkiidpdbjgldpaeofecilo?authuser=0&hl=en)
 - [Home page](https://courselens.mubx.dev/)
 - [Privacy policy](https://courselens.mubx.dev/privacy.html)
 

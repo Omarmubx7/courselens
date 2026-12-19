@@ -990,8 +990,8 @@ $("uniUrl").onkeydown = (e) => { if (e.key === "Enter") $("uniAdd").click(); };
 $("openPortal").onclick = () => chrome.tabs.create({ url: "https://sis.htu.edu.jo/" });
 $("openTeams").onclick = () => chrome.tabs.create({ url: "https://teams.microsoft.com/" });
 // Real reviews can only come from the student's own store account.
-const STORE_REVIEWS = /Firefox/.test(navigator.userAgent) ? "https://addons.mozilla.org/firefox/addon/htubridge/reviews/"
-  : "https://chromewebstore.google.com/detail/dmpkllkbafggaonlcmbhojnbchcfmmgh/reviews";
+const STORE_REVIEWS = /Firefox/.test(navigator.userAgent) ? "https://addons.mozilla.org/en-US/firefox/addon/courselens/reviews/"
+  : "https://chromewebstore.google.com/detail/courselens/poiifhhhgcdkiidpdbjgldpaeofecilo/reviews";
 $("rate").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: STORE_REVIEWS }); };
 $("help").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#done") }); };
 $("newhere").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html") }); };
