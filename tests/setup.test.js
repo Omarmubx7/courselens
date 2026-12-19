@@ -42,10 +42,11 @@ async function setupPage(opts) {
         disconnect: () => {},
       }),
     },
+    permissions: { request: async (q) => { p.asked = q; return o.allow !== false; } },
     tabs: { create: (t) => p.opened.push(t.url) },
     storage: {
       sync: { get: (k, cb) => cb(JSON.parse(JSON.stringify(synced))), set: (v, cb) => { synced = JSON.parse(JSON.stringify(v)); if (cb) cb(); } },
-      local: { get: (k, cb) => cb({ ...local }), set: (v) => Object.assign(local, v) },
+      local: { get: (k, cb) => { const r = { ...local }; if (cb) cb(r); return Promise.resolve(r); }, set: (v) => Object.assign(local, v) },
     },
   };
   Object.defineProperty(w.navigator, "platform", { value: "Win32", configurable: true });
@@ -54,7 +55,7 @@ async function setupPage(opts) {
   w.URL.createObjectURL = () => "blob:stub";
   w.URL.revokeObjectURL = () => {};
   w.HTMLAnchorElement.prototype.click = function () { p.downloads.push(this.download); };
-  ["lib/errors.js", "lib/ai-sites.js", "install/oneclick.js", "setup/strings.js", "setup/helper.js", "setup/setup.js", "setup/advanced.js"]
+  ["lib/errors.js", "lib/ai-sites.js", "lib/site.js", "install/oneclick.js", "setup/strings.js", "setup/helper.js", "setup/setup.js", "setup/advanced.js"]
     .forEach((f) => w.eval(read("extension/" + f)));
   const $ = (id) => w.document.getElementById(id);
   Object.assign(p, {
@@ -84,6 +85,8 @@ test("Setup: one question per screen, each answer saves and moves on", async () 
   await p.answer("Lina");
   assert.equal(p.title(), "What do you study, Lina?"); one();
   await p.answer("Cyber Security");
+  assert.equal(p.title(), "Where is your eLearning?");
+  await p.answer(""); // HTU stays the default
   assert.equal(p.title(), "Which AI do you use?");
   await p.pick("claude");
   await p.pick("gemini");
@@ -282,4 +285,27 @@ test("Advanced: MCP bridge on, off, and a failure that explains itself", async (
   const bad = await setupPage({ local: { onboarded: true }, fail: "mcpApprove" });
   await bad.press("mcpEnable");
   assert.match(bad.$("status").textContent, /^Could not enable MCP bridge:/);
+});
+
+test("Setup: the student's own eLearning is saved, asked once, and the final button opens it", async () => {
+  const p = await setupPage({ hash: "#site" });
+  await p.answer("not a site");
+  assert.match(p.$("screen").textContent, /does not look like a web address/);
+  await p.answer("elearning.zu.edu.jo/my/");
+  assert.deepEqual(JSON.parse(JSON.stringify(p.asked)), { origins: ["https://elearning.zu.edu.jo/*"] });
+  assert.deepEqual(JSON.parse(JSON.stringify(p.local.sites)), [{ origin: "https://elearning.zu.edu.jo", name: "zu.edu.jo" }]);
+  assert.ok(p.sent.includes("sitesSync"));
+});
+
+test("Setup: the final button opens the eLearning the student added", async () => {
+  const p = await setupPage({ hash: "#done", local: { sites: [{ origin: "https://elearning.zu.edu.jo", name: "zu.edu.jo" }] } });
+  await p.press("openElearning");
+  assert.deepEqual(p.opened, ["https://elearning.zu.edu.jo/my/"]);
+});
+
+test("Setup: a refused site is not saved", async () => {
+  const p = await setupPage({ hash: "#site", allow: false });
+  await p.answer("elearning.zu.edu.jo");
+  assert.equal(p.local.sites, undefined);
+  assert.match(p.$("screen").textContent, /Not allowed/);
 });

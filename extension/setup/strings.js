@@ -5,6 +5,8 @@
     en: {
       other: "عربي",
       next: "Next", save: "Save", skip: "Skip", back: "Back", enter: "Moves on by itself when you stop typing", change: "Change", notSet: "Not set",
+      siteQ: "Where is your eLearning?", siteP: "Paste its address, like elearning.your-university.edu. Leave empty if you study at HTU.", siteHint: "elearning.your-university.edu",
+      siteBad: "That does not look like a web address.", siteNo: "Not allowed, so nothing was saved. Your browser must approve this one site.", kSite: "eLearning",
       nameQ: "What's your name?", nameP: "Saved only in your browser.",
       majorQ: "What do you study, {name}?", majorP: "Your AI uses this to give you better examples.", majorHint: "For example: Cyber Security",
       aiQ: "Which AI do you use?", aiP: "Pick one or more. After you copy, you get a button for each.", aiOther: "Another one",
@@ -40,6 +42,8 @@
     ar: {
       other: "English",
       next: "التالي", save: "حفظ", skip: "تخطّي", back: "رجوع", enter: "بينتقل لحاله لما توقف كتابة", change: "تغيير", notSet: "مش محدد",
+      siteQ: "وين الـ eLearning تبعك؟", siteP: "الصق عنوانه، مثل elearning.your-university.edu. اتركه فاضي إذا بتدرس في HTU.", siteHint: "elearning.your-university.edu",
+      siteBad: "هذا مش شكل عنوان موقع.", siteNo: "ما انسمح، فما انحفظ شي. لازم المتصفح يوافق على هذا الموقع بس.", kSite: "eLearning",
       nameQ: "شو اسمك؟", nameP: "بيتخزّن بمتصفحك بس.",
       majorQ: "شو بتدرس يا {name}؟", majorP: "الذكاء الاصطناعي بيستخدمه ليعطيك أمثلة أحسن.", majorHint: "مثلاً: الأمن السيبراني",
       aiQ: "أي ذكاء اصطناعي بتستخدم؟", aiP: "اختار واحد أو أكثر. بعد النسخ بيطلعلك زر لكل واحد.", aiOther: "غيره",

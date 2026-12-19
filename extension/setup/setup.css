@@ -62,12 +62,16 @@ th,td{text-align:start;padding:7px 10px 7px 0;border-bottom:1px solid var(--line
 pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:12px}
 code{font-size:.9em;overflow-wrap:anywhere}
 
-/* The bridge is the progress bar: it turns red as you cross. */
-#bridge{display:block;width:100%;height:clamp(80px,15vh,140px);flex:none}
-#bridge path{fill:none;stroke:var(--line);stroke-width:2;vector-effect:non-scaling-stroke}
-#bridge .done path{stroke:var(--red);stroke-width:3}
-#bridge rect{transform-origin:0 0;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
-[dir="rtl"] #bridge{transform:scaleX(-1)}
-@media (max-height:560px){#bridge{display:none}}
+/* The CourseLens eye is the progress bar: it draws itself and fills in, step by step. */
+#eye{display:block;width:100%;height:clamp(80px,15vh,140px);flex:none}
+#eye path{fill:none;stroke:var(--line);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#eye .done path{stroke:var(--red);stroke-width:3}
+#eye .done .tint{fill:rgba(210,35,52,.12);stroke:none}
+#eye rect{transform-origin:0 0;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#eye .iris,#eye .pupil,#eye .glint{transform-box:fill-box;transform-origin:center;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#eye .iris{fill:var(--ink)}
+#eye .pupil{fill:var(--red)}
+#eye .glint{fill:#fff}
+@media (max-height:560px){#eye{display:none}}
 @media (max-width:520px){.rows li{flex-wrap:wrap}.rows .k{flex-basis:100%}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

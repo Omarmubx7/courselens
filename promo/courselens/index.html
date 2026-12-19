@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>CourseLens promo (en) v9</title>
+<style>
+@font-face{font-family:Archivo;src:url(assets/fonts/archivo-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono-latin-wght-normal.woff2);font-weight:100 800}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#f2f3f5}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Archivo,sans-serif;color:#0d0d11;background:#f2f3f5}
+.clip{position:absolute;inset:0}
+.t{position:absolute;left:70px;width:940px;font-weight:800;letter-spacing:-.035em;line-height:1.04}
+.w{display:inline-block}
+.red{color:#e5323f}
+.lbl{position:absolute;left:70px;font-family:"JetBrains Mono",monospace;font-size:34px;font-weight:600;color:#8c8c98;text-transform:uppercase;letter-spacing:.04em}
+.sub{position:absolute;left:70px;width:940px;font-size:58px;font-weight:600;color:#2a2a33;line-height:1.22}
+
+/* viewfinder, constant */
+#vf i{position:absolute;width:110px;height:110px;border:6px solid #0d0d11}
+#vf .tl{left:50px;top:50px;border-right:0;border-bottom:0}
+#vf .tr{right:50px;top:50px;border-left:0;border-bottom:0}
+#vf .bl{left:50px;bottom:50px;border-right:0;border-top:0}
+#vf .br{right:50px;bottom:50px;border-left:0;border-top:0}
+#rec{position:absolute;left:96px;top:92px;font-family:"JetBrains Mono",monospace;font-size:34px;font-weight:700;display:flex;align-items:center;gap:14px}
+#rec b{width:20px;height:20px;border-radius:50%;background:#e5323f}
+#tc{position:absolute;right:96px;top:92px;font-family:"JetBrains Mono",monospace;font-size:34px;font-weight:600}
+
+/* A+B: the eye. shut, then it opens. */
+#eyeWrap{position:absolute;left:190px;top:330px;width:700px;height:420px}
+#eyeLid{position:absolute;inset:0}
+#eyeLid svg{width:700px;height:420px;display:block;overflow:visible}
+#shut{position:absolute;left:0;top:0;width:700px;height:420px;overflow:visible}
+#halo{position:absolute;left:350px;top:210px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid #e5323f;opacity:0}
+#a .t{top:900px;font-size:120px}
+#a .t2{top:900px;font-size:130px}
+
+/* C+D: by hand, the count, the hour */
+#ring{position:absolute;left:250px;top:300px;width:580px;height:580px}
+#count{position:absolute;left:0;width:1080px;top:470px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:220px;font-weight:800;letter-spacing:-.05em}
+#cunit{position:absolute;left:0;width:1080px;top:720px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:36px;font-weight:600;color:#8c8c98;text-transform:uppercase;letter-spacing:.06em}
+#cd .t{top:1000px;font-size:110px}
+.pc{position:absolute;top:1250px;left:-340px;width:300px;height:190px;border-radius:20px;background:#fff;border:3px solid #0d0d11;padding:26px 28px}
+.pc i{display:block;height:12px;border-radius:6px;background:#d6d7dc;margin-bottom:16px}
+.pc i:nth-child(1){width:70%;background:#0d0d11}
+.pc i:nth-child(3){width:85%}.pc i:nth-child(4){width:55%}
+
+/* E: one click */
+#e .t{top:420px;font-size:200px}
+#btn{position:absolute;left:190px;top:800px;width:700px;height:150px;border-radius:44px;background:#e5323f;color:#fff;display:grid;place-items:center;font-size:58px;font-weight:750;box-shadow:0 18px 0 #a3132a}
+#ripple{position:absolute;left:540px;top:875px;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:6px solid #e5323f;opacity:0}
+
+/* F: the eye reads, one prompt */
+#f .t{top:300px;font-size:96px}
+#scanline{position:absolute;left:70px;width:940px;height:6px;background:#e5323f;top:540px;opacity:0;box-shadow:0 0 30px 6px rgba(229,50,63,.55)}
+.chip{position:absolute;left:150px;width:780px;height:124px;border-radius:30px;background:#fff;border:3px solid #0d0d11;display:flex;align-items:center;padding:0 46px;font-family:"JetBrains Mono",monospace;font-size:46px;font-weight:700}
+.chip i{font-style:normal;margin-left:auto;width:26px;height:26px;border-radius:50%;background:#e5323f}
+#brief{position:absolute;left:110px;top:620px;width:860px;height:640px;border-radius:44px;background:#0d0d11;color:#f2f3f5;padding:56px 60px;opacity:0;font-family:"JetBrains Mono",monospace;font-size:40px;line-height:1.6}
+#brief b{color:#ff5a6a;font-weight:800}
+#brief .h{font-family:Archivo,sans-serif;font-size:70px;font-weight:800;letter-spacing:-.03em;color:#fff;line-height:1.1;margin-bottom:16px}
+
+/* G: any AI */
+#g .t{top:360px;font-size:112px}
+.ai{position:absolute;top:900px;width:250px;height:250px;border-radius:56px;background:#fff;border:3px solid #0d0d11;display:grid;place-items:center;box-shadow:0 22px 0 #0d0d11}
+.ai img{width:150px;height:150px;object-fit:contain}
+.aiName{position:absolute;top:1180px;width:250px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:40px;font-weight:700}
+
+/* H: privacy */
+#h .t{top:330px;font-size:112px}
+#pw{position:absolute;left:150px;top:880px;width:780px;height:150px;border-radius:30px;background:#fff;border:3px solid #0d0d11;display:flex;align-items:center;padding:0 46px;gap:22px}
+#pw span{width:34px;height:34px;border-radius:50%;background:#0d0d11}
+#pwx{position:absolute;left:150px;top:880px;width:780px;height:150px;border-radius:30px;background:#fde8ea;border:3px solid #e5323f;opacity:0;display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-size:44px;font-weight:800;color:#e5323f}
+#lap{position:absolute;left:190px;top:960px;width:700px;height:360px;border-radius:30px 30px 0 0;background:#0d0d11;opacity:0;display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-size:44px;font-weight:700;color:#f2f3f5}
+#lapBase{position:absolute;left:110px;top:1320px;width:860px;height:30px;border-radius:0 0 30px 30px;background:#2a2a33;opacity:0}
+#h .sub{top:690px;font-size:64px;font-weight:700;color:#0d0d11}
+
+/* I: moodle */
+#i .t{top:720px;font-size:150px;text-align:left}
+
+/* J: tested */
+#j .t{top:300px;font-size:130px}
+.pill{position:absolute;left:70px;height:120px;border-radius:60px;background:#0d0d11;color:#fff;display:flex;align-items:center;padding:0 56px;font-size:56px;font-weight:700;letter-spacing:-.01em}
+.pill em{font-style:normal;color:#ff5a6a;margin-right:26px;font-family:"JetBrains Mono",monospace;font-size:44px}
+
+/* captions: lower third, above the Reels interface zone */
+.cap{position:absolute;left:90px;width:900px;top:1500px;text-align:center;opacity:0}
+.cap span{display:inline-block;background:rgba(13,13,17,.92);color:#fff;font-size:50px;font-weight:700;letter-spacing:-.01em;line-height:1.25;padding:16px 34px;border-radius:30px}
+
+/* K: end */
+#k .eye{position:absolute;left:390px;top:420px;width:300px;height:300px;border-radius:70px;overflow:hidden}
+#k .eye img{width:100%;height:100%}
+#k .name{position:absolute;left:0;width:1080px;top:760px;text-align:center;font-size:170px;font-weight:850;letter-spacing:-.05em}
+#k .line{position:absolute;left:0;width:1080px;top:970px;text-align:center;font-size:64px;font-weight:700;white-space:nowrap}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="32">
+
+  <div id="vf" class="clip" data-start="0" data-duration="32" style="z-index:50">
+    <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+    <div id="rec"><b></b>REC</div>
+    <div id="tc">00:00</div>
+  </div>
+
+  <!-- 0:00 "Your AI can't see your eLearning." / 2.5 "With CourseLens, it can." -->
+  <section id="a" class="clip" data-start="0" data-duration="4.6" style="z-index:10">
+    <div id="eyeWrap">
+      <div id="eyeLid">
+        <svg viewBox="0 0 700 420"><path d="M20 210 Q350 -90 680 210 Q350 510 20 210Z" fill="#fff" stroke="#0d0d11" stroke-width="10" stroke-linejoin="round"/><circle id="iris" cx="350" cy="210" r="118" fill="#0d0d11"/><circle id="pupil" cx="350" cy="210" r="46" fill="#e5323f"/><circle cx="392" cy="168" r="18" fill="#fff"/></svg>
+      </div>
+      <svg id="shut" viewBox="0 0 700 420" fill="none" stroke="#0d0d11" stroke-width="14" stroke-linecap="round"><path d="M40 170 Q350 330 660 170"/><path d="M120 215 L90 262"/><path d="M215 245 L195 300"/><path d="M350 262 L350 322"/><path d="M485 245 L505 300"/><path d="M580 215 L610 262"/></svg>
+      <div id="halo"></div>
+    </div>
+    <div class="t"><span class="w">Your</span> <span class="w">AI</span> <span class="w">can't</span> <span class="w">see</span> <span class="w red">your</span> <span class="w red">eLearning.</span></div>
+    <div class="t t2" style="opacity:0"><span class="w">With</span> <span class="w red">CourseLens,</span> <span class="w">it</span> <span class="w red">can.</span></div>
+  </section>
+
+  <!-- 4.6 "Until now, you copied it by hand. Page after page. By page one hundred, the hour was gone." -->
+  <section id="cd" class="clip" data-start="4.6" data-duration="6.9" data-layout-allow-overflow style="z-index:10">
+    <svg id="ring" viewBox="0 0 580 580"><circle cx="290" cy="290" r="260" fill="none" stroke="#d6d7dc" stroke-width="22"/><circle id="arc" cx="290" cy="290" r="260" fill="none" stroke="#e5323f" stroke-width="22" stroke-linecap="round" transform="rotate(-90 290 290)" stroke-dasharray="1634" stroke-dashoffset="1634"/></svg>
+    <div id="count">0</div>
+    <div id="cunit">pages by hand</div>
+    <div class="t" id="cd1"><span class="w">By</span> <span class="w">hand.</span></div>
+    <div class="t" id="cd2" style="opacity:0"><span class="w">Page</span> <span class="w">after</span> <span class="w">page.</span></div>
+    <div class="t" id="cd3" style="opacity:0"><span class="w">The</span> <span class="w">hour</span> <span class="w">was</span> <span class="w red">gone.</span></div>
+    <div class="pc" id="p1"><i></i><i></i><i></i><i></i></div><div class="pc" id="p2"><i></i><i></i><i></i><i></i></div><div class="pc" id="p3"><i></i><i></i><i></i><i></i></div><div class="pc" id="p4"><i></i><i></i><i></i><i></i></div><div class="pc" id="p5"><i></i><i></i><i></i><i></i></div><div class="pc" id="p6"><i></i><i></i><i></i><i></i></div><div class="pc" id="p7"><i></i><i></i><i></i><i></i></div><div class="pc" id="p8"><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- 11.5 "One click." -->
+  <section id="e" class="clip" data-start="11.5" data-duration="1.1" style="z-index:10">
+    <div class="t"><span class="w red">One</span> <span class="w red">click.</span></div>
+    <div id="btn">Capture course</div>
+    <div id="ripple"></div>
+  </section>
+
+  <!-- 12.6 "CourseLens reads your course, videos included, and builds one prompt." -->
+  <section id="f" class="clip" data-start="12.6" data-duration="4.0" style="z-index:10">
+    <div class="t" id="f1"><span class="w">It</span> <span class="w">reads</span> <span class="w">your</span> <span class="w red">course.</span> <span class="w">Videos</span> <span class="w">too.</span></div>
+    <div class="t" id="f2" style="opacity:0"><span class="w">Then</span> <span class="w">builds</span> <span class="w red">one</span> <span class="w red">prompt.</span></div>
+    <div id="scanline"></div>
+    <div class="chip" style="top:520px">Pages<i></i></div>
+    <div class="chip" style="top:680px">Files<i></i></div>
+    <div class="chip" style="top:840px">Video transcripts<i></i></div>
+    <div id="brief"><div class="h">One optimized prompt</div><b>&gt;</b> every criterion<br><b>&gt;</b> deadlines first<br><b>&gt;</b> lectures as text<br><b>&gt;</b> you are my tutor</div>
+  </section>
+
+  <!-- 16.6 "Paste it into any AI you choose." -->
+  <section id="g" class="clip" data-start="16.6" data-duration="2.4" style="z-index:10">
+    <div class="t"><span class="w">Paste</span> <span class="w">it</span> <span class="w">into</span> <span class="w red">any AI</span> <span class="w">you</span> <span class="w">choose.</span></div>
+    <div class="ai" style="left:70px"><img src="assets/logo/claude.svg" alt=""></div>
+    <div class="ai" style="left:415px"><img src="assets/logo/ChatGPT-Logo.svg" alt=""></div>
+    <div class="ai" style="left:760px"><img src="assets/logo/Google_Gemini_icon_2025.svg" alt=""></div>
+    <div class="aiName" style="left:70px">Claude</div>
+    <div class="aiName" style="left:415px">ChatGPT</div>
+    <div class="aiName" style="left:760px">Gemini</div>
+  </section>
+
+  <!-- 19.0 "It never sees your password. Your courses stay on your computer." -->
+  <section id="h" class="clip" data-start="19.0" data-duration="3.8" style="z-index:10">
+    <div class="t"><span class="w">It</span> <span class="w">never</span> <span class="w">sees</span> <span class="w red">your</span> <span class="w red">password.</span></div>
+    <div id="pw"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div id="pwx">NOT READ</div>
+    <div id="lap">Your courses</div><div id="lapBase"></div>
+    <div class="sub" style="opacity:0">Your courses stay on your computer.</div>
+  </section>
+
+  <!-- 22.8 "Any Moodle eLearning." -->
+  <section id="i" class="clip" data-start="22.8" data-duration="1.7" style="z-index:10">
+    <div class="t"><span class="w">Any</span> <span class="w red">Moodle</span> <span class="w">eLearning.</span></div>
+  </section>
+
+  <!-- 24.4 "Tested at HTU, the University of Jordan and Zarqa University." -->
+  <section id="j" class="clip" data-start="24.5" data-duration="3.9" style="z-index:10">
+    <div class="t"><span class="w">Tested</span> <span class="w red">at</span></div>
+    <div class="pill" style="top:640px"><em>01</em>HTU</div>
+    <div class="pill" style="top:790px"><em>02</em>University of Jordan</div>
+    <div class="pill" style="top:940px"><em>03</em>Zarqa University</div>
+  </section>
+
+  <!-- 28.4 "CourseLens. Let your AI see your course." -->
+  <section id="k" class="clip" data-start="28.4" data-duration="3.6" style="z-index:10">
+    <div class="eye"><img src="assets/logo/courselens-eye.svg" alt=""></div>
+    <div class="name">CourseLens</div>
+    <div class="line">Let your AI see your course.</div>
+  </section>
+
+  <section id="caps" class="clip" data-start="0" data-duration="32" style="z-index:45">
+    <div class="cap" id="cap0"><span>Your AI can’t see your eLearning.</span></div>
+    <div class="cap" id="cap1"><span>With CourseLens, it can.</span></div>
+    <div class="cap" id="cap2"><span>Until now, you copied it by hand.</span></div>
+    <div class="cap" id="cap3"><span>Page after page.</span></div>
+    <div class="cap" id="cap4"><span>By page one hundred, the hour was gone.</span></div>
+    <div class="cap" id="cap5"><span>One click.</span></div>
+    <div class="cap" id="cap6"><span>CourseLens reads your course, videos included,</span></div>
+    <div class="cap" id="cap7"><span>and builds one prompt.</span></div>
+    <div class="cap" id="cap8"><span>Paste it into any AI you choose.</span></div>
+    <div class="cap" id="cap9"><span>It never sees your password.</span></div>
+    <div class="cap" id="cap10"><span>Your courses stay on your computer.</span></div>
+    <div class="cap" id="cap11"><span>Any Moodle eLearning.</span></div>
+    <div class="cap" id="cap12"><span>Tested at HTU,</span></div>
+    <div class="cap" id="cap13"><span>the University of Jordan and Zarqa University.</span></div>
+    <div class="cap" id="cap14"><span>CourseLens.</span></div>
+    <div class="cap" id="cap15"><span>Let your AI see your course.</span></div>
+  </section>
+
+  <audio id="narration" src="audio/narration-eleven-mix.mp3" data-start="0" data-duration="31.5"></audio>
+  <audio id="bed" src="assets/sfx/cl/pad.mp3" data-start="0" data-duration="32" data-volume="0.5"></audio>
+  <audio id="s-dead" src="assets/sfx/cl/dead.mp3" data-start="0.1" data-duration="0.9"></audio>
+  <audio id="s-open" src="assets/sfx/cl/open.mp3" data-start="1.9" data-duration="3.0"></audio>
+  <audio id="s-count" src="assets/sfx/cl/counter.mp3" data-start="5.0" data-duration="6.2"></audio>
+  <audio id="s-gone" src="assets/sfx/cl/gone.mp3" data-start="10.85" data-duration="2.0"></audio>
+  <audio id="s-press" src="assets/sfx/cl/press.mp3" data-start="11.95" data-duration="0.3"></audio>
+  <audio id="s-scan" src="assets/sfx/cl/scan.mp3" data-start="12.6" data-duration="1.4"></audio>
+  <audio id="s-pops" src="assets/sfx/cl/pops.mp3" data-start="13.1" data-duration="1.0"></audio>
+  <audio id="s-merge" src="assets/sfx/cl/merge.mp3" data-start="14.7" data-duration="0.9"></audio>
+  <audio id="s-prompt" src="assets/sfx/cl/prompt.mp3" data-start="15.5" data-duration="2.5"></audio>
+  <audio id="s-ai" src="assets/sfx/cl/ai.mp3" data-start="16.6" data-duration="1.6"></audio>
+  <audio id="s-priv" src="assets/sfx/cl/privacy.mp3" data-start="19.1" data-duration="2.2"></audio>
+  <audio id="s-moodle" src="assets/sfx/cl/moodle.mp3" data-start="22.75" data-duration="0.7"></audio>
+  <audio id="s-pills" src="assets/sfx/cl/pills.mp3" data-start="24.9" data-duration="2.6"></audio>
+  <audio id="s-end" src="assets/sfx/cl/end.mp3" data-start="28.35" data-duration="3.65"></audio>
+</div>
+
+<script src="assets/gsap.min.js"></script>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+const E = "power4.out";
+
+// viewfinder
+const tc = { t: 0 };
+tl.to(tc, { t: 32, duration: 32, ease: "none", onUpdate: () => {
+  const s = Math.floor(tc.t), f = Math.floor((tc.t - s) * 30);
+  document.getElementById("tc").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") + ":" + String(f).padStart(2, "0");
+} }, 0);
+tl.to("#rec b", { opacity: 0.15, duration: 0.5, yoyo: true, repeat: 63, ease: "steps(1)" }, 0);
+
+// A: the eye is shut, the line lands
+tl.fromTo("#eyeLid", { scaleY: 0.02, opacity: 0, transformOrigin: "50% 50%" }, { scaleY: 0.02, opacity: 0, duration: 0.01 }, 0);
+tl.fromTo("#shut", { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.1);
+tl.fromTo("#a .t:not(.t2) .w", { y: 90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: E, stagger: 0.09 }, 0.3);
+// B: the eye opens
+tl.to("#a .t:not(.t2)", { opacity: 0, duration: 0.25 }, 2.3);
+tl.to("#shut", { opacity: 0, duration: 0.15 }, 2.55);
+tl.set("#eyeLid", { opacity: 1 }, 2.55);
+tl.to("#eyeLid", { scaleY: 1, duration: 0.55, ease: "back.out(1.5)" }, 2.55);
+tl.fromTo("#pupil", { attr: { r: 20 } }, { attr: { r: 52 }, duration: 0.5, ease: "power2.out" }, 2.8);
+tl.fromTo("#halo", { scale: 1, opacity: 0.9 }, { scale: 13, opacity: 0, duration: 0.9, ease: "power2.out", immediateRender: false }, 2.6);
+tl.set("#a .t2", { opacity: 1 }, 2.6);
+tl.fromTo("#a .t2 .w", { y: 90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: E, stagger: 0.1 }, 2.65);
+tl.to("#eyeWrap, #a .t2", { opacity: 0, duration: 0.25 }, 4.3);
+
+// C+D: by hand, page after page, the count to 100, the hour
+tl.fromTo("#cd .t#cd1 .w", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: E, stagger: 0.1 }, 4.75);
+tl.to("#cd1", { opacity: 0, duration: 0.2 }, 7.0);
+tl.set("#cd2", { opacity: 1 }, 7.15);
+tl.fromTo("#cd2 .w", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.1 }, 7.15);
+tl.to("#cd2", { opacity: 0, duration: 0.2 }, 8.7);
+tl.set("#cd3", { opacity: 1 }, 8.85);
+tl.fromTo("#cd3 .w", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.12 }, 8.85);
+const cnt = { n: 0 };
+tl.to(cnt, { n: 100, duration: 6.0, ease: "power2.in", onUpdate: () => { document.getElementById("count").textContent = Math.round(cnt.n); } }, 5.0);
+tl.fromTo("#arc", { strokeDashoffset: 1634 }, { strokeDashoffset: 0, duration: 6.0, ease: "power2.in" }, 5.0);
+for (let k = 1; k <= 8; k++) {
+  const u = (k - 0.5) / 8;                       // cards fly faster and faster
+  const at = 5.0 + 6.0 * Math.pow(u, 0.62);
+  tl.fromTo("#p" + k, { x: 0, opacity: 1 }, { x: 1500, opacity: 1, duration: 1.1 - 0.5 * u, ease: "power1.in" }, at - 0.1);
+}
+tl.to("#count", { scale: 1.06, duration: 0.12, yoyo: true, repeat: 1, transformOrigin: "50% 50%" }, 11.0);
+tl.to("#cd", { opacity: 0, duration: 0.2 }, 11.3);
+
+// E: one click
+tl.fromTo("#e .w", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.1 }, 11.55);
+tl.fromTo("#btn", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 11.55);
+tl.to("#btn", { y: 14, duration: 0.07, yoyo: true, repeat: 1, ease: "power1.inOut" }, 11.95);
+tl.fromTo("#ripple", { scale: 1, opacity: 0.9 }, { scale: 9, opacity: 0, duration: 0.55, ease: "power2.out", immediateRender: false }, 11.97);
+
+// F: the eye reads, then one prompt
+tl.fromTo("#f1 .w", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.07 }, 12.65);
+tl.fromTo("#scanline", { y: 0, opacity: 0 }, { y: 400, opacity: 1, duration: 1.2, ease: "power1.inOut" }, 12.7);
+tl.to("#scanline", { opacity: 0, duration: 0.2 }, 13.9);
+tl.fromTo("#f .chip", { x: -300, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "power3.out", stagger: 0.3 }, 13.1);
+tl.to("#f1", { opacity: 0, duration: 0.2 }, 14.5);
+tl.to("#f .chip", { x: 0, y: (i) => [120, 0, -120][i], scale: 0.2, opacity: 0, duration: 0.6, ease: "power2.in", stagger: 0.04 }, 14.8);
+tl.set("#f2", { opacity: 1 }, 14.95);
+tl.fromTo("#f2 .w", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.1 }, 14.95);
+tl.fromTo("#brief", { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 0.55, ease: "back.out(1.4)" }, 15.5);
+tl.to("#f", { opacity: 0, duration: 0.2 }, 16.4);
+
+// G: any AI
+tl.fromTo("#g .t .w", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.06 }, 16.65);
+tl.fromTo(".ai", { y: 80, opacity: 0, rotate: -6 }, { y: 0, opacity: 1, rotate: 0, duration: 0.45, ease: "back.out(1.5)", stagger: 0.2 }, 17.15);
+tl.fromTo(".aiName", { opacity: 0 }, { opacity: 1, duration: 0.35, stagger: 0.2 }, 17.4);
+
+// H: privacy
+tl.fromTo("#h .t .w", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.07 }, 19.05);
+tl.fromTo("#pw span", { scale: 0 }, { scale: 1, duration: 0.2, ease: "back.out(2)", stagger: 0.1 }, 19.2);
+tl.fromTo("#pwx", { opacity: 0, scaleX: 0.9 }, { opacity: 1, scaleX: 1, duration: 0.25, ease: "power3.out" }, 20.2);
+tl.to("#pw", { opacity: 0, duration: 0.15 }, 20.2);
+tl.to("#pwx", { opacity: 0, duration: 0.25 }, 20.75);
+tl.to("#lap", { opacity: 1, duration: 0.01 }, 20.85);
+tl.fromTo("#lap", { y: 60, scale: 0.9 }, { y: 0, scale: 1, duration: 0.45, ease: "back.out(1.5)" }, 20.85);
+tl.fromTo("#lapBase", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 21.0);
+tl.fromTo("#h .sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4 }, 21.0);
+tl.to("#h", { opacity: 0, duration: 0.2 }, 22.6);
+
+// I: Moodle
+tl.fromTo("#i .w", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.1 }, 22.85);
+
+// J: tested
+tl.fromTo("#j .w", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: E, stagger: 0.1 }, 24.55);
+tl.fromTo("#j .pill", { x: -220, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out", stagger: { amount: 2.0 } }, 24.9);
+
+// K: end
+tl.fromTo("#k .eye", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.6)" }, 28.45);
+tl.fromTo("#k .name", { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: E }, 28.65);
+tl.fromTo("#k .line", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 29.5);
+
+// captions follow the voice
+tl.set("#cap0", { opacity: 1 }, 0.05);
+tl.set("#cap0", { opacity: 0 }, 2);
+tl.set("#cap1", { opacity: 1 }, 2.55);
+tl.set("#cap1", { opacity: 0 }, 4.05);
+tl.set("#cap2", { opacity: 1 }, 4.7);
+tl.set("#cap2", { opacity: 0 }, 6.7);
+tl.set("#cap3", { opacity: 1 }, 7.15);
+tl.set("#cap3", { opacity: 0 }, 8.6);
+tl.set("#cap4", { opacity: 1 }, 8.9);
+tl.set("#cap4", { opacity: 0 }, 11.05);
+tl.set("#cap5", { opacity: 1 }, 11.6);
+tl.set("#cap5", { opacity: 0 }, 12.25);
+tl.set("#cap6", { opacity: 1 }, 12.55);
+tl.set("#cap6", { opacity: 0 }, 14.9);
+tl.set("#cap7", { opacity: 1 }, 15);
+tl.set("#cap7", { opacity: 0 }, 16.45);
+tl.set("#cap8", { opacity: 1 }, 16.68);
+tl.set("#cap8", { opacity: 0 }, 18.65);
+tl.set("#cap9", { opacity: 1 }, 19);
+tl.set("#cap9", { opacity: 0 }, 20.45);
+tl.set("#cap10", { opacity: 1 }, 20.7);
+tl.set("#cap10", { opacity: 0 }, 22.6);
+tl.set("#cap11", { opacity: 1 }, 23);
+tl.set("#cap11", { opacity: 0 }, 24.05);
+tl.set("#cap12", { opacity: 1 }, 24.4);
+tl.set("#cap12", { opacity: 0 }, 25.65);
+tl.set("#cap13", { opacity: 1 }, 25.8);
+tl.set("#cap13", { opacity: 0 }, 28.2);
+tl.set("#cap14", { opacity: 1 }, 28.55);
+tl.set("#cap14", { opacity: 0 }, 29.25);
+tl.set("#cap15", { opacity: 1 }, 29.5);
+tl.set("#cap15", { opacity: 0 }, 31.5);
+
+window.__timelines["main"] = tl;
+</script>
+</body></html>

@@ -48,8 +48,8 @@ These were taken on the HTU version. Other universities see the same popup with 
 
 | Browser | Get it | Updates |
 |---|---|---|
-| **Chrome, Edge, Brave, Opera** | [Chrome Web Store](https://chromewebstore.google.com/detail/dmpkllkbafggaonlcmbhojnbchcfmmgh) | automatic |
-| **Firefox** | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/htubridge/) | automatic |
+| **Chrome, Edge, Brave, Opera** | [Chrome Web Store](https://chromewebstore.google.com/detail/courselens/poiifhhhgcdkiidpdbjgldpaeofecilo?authuser=0&hl=en) | automatic |
+| **Firefox** | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/courselens/) | automatic |
 | Chrome family, manual install | [`htu-bridge-chrome.zip`](https://github.com/Omarmubx7/htu-bridge/releases/latest/download/htu-bridge-chrome.zip) | you download new versions |
 | Firefox, manual install | [`htu-bridge-firefox.xpi`](https://github.com/Omarmubx7/htu-bridge/releases/latest/download/htu-bridge-firefox.xpi) | you download new versions |
 
