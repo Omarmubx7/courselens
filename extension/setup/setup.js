@@ -281,28 +281,34 @@
     // The answer has the keyboard, so Enter moves on.
     (s.focus || screen).focus({ preventScroll: true });
     $("advanced").hidden = step !== "home";
-    $("bridge").style.visibility = single || step === "home" ? "hidden" : "visible";
+    $("eye").style.visibility = single || step === "home" ? "hidden" : "visible";
+    // Each step prints a bit more of the eye: the outline draws left to right,
+    // then the iris and pupil grow to fill it by the last step.
+    const p = Math.max(0, (WIZARD.indexOf(step) + 1) / WIZARD.length);
     const bar = $("crossed");
-    if (bar) bar.style.transform = "scaleX(" + Math.max(0, (WIZARD.indexOf(step) + 1) / WIZARD.length) + ")";
+    if (bar) bar.style.transform = "scaleX(" + p + ")";
+    const grow = Math.max(0, (p - 0.4) / 0.6);
+    document.querySelectorAll("#eye .iris,#eye .pupil,#eye .glint").forEach((el) => {
+      el.style.transform = "scale(" + grow + ")";
+    });
   }
 
-  // --- the bridge drawn along the bottom ---------------------------------------
-  function drawBridge() {
+  // --- the CourseLens eye drawn along the bottom -------------------------------
+  function drawEye() {
     const s = (tag, attrs, ...kids) => {
       const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
       Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
       el.append(...kids);
       return el;
     };
-    let d = "M0 122H1200M300 14V150M900 14V150M0 120Q200 104 300 22Q600 206 900 22Q1000 104 1200 120";
-    for (let x = 350; x < 900; x += 50) {
-      const u = (x - 300) / 600;
-      d += "M" + x + " " + (22 * (1 - u) ** 2 + 412 * u * (1 - u) + 22 * u * u).toFixed(1) + "V122";
-    }
-    $("bridge").append(
-      s("clipPath", { id: "crossing" }, s("rect", { id: "crossed", width: 1200, height: 150 })),
+    const d = "M10 75Q200 -45 390 75Q200 195 10 75Z";
+    $("eye").append(
+      s("clipPath", { id: "crossing" }, s("rect", { id: "crossed", width: 400, height: 150 })),
       s("path", { d }),
-      s("g", { class: "done", "clip-path": "url(#crossing)" }, s("path", { d })));
+      s("g", { class: "done", "clip-path": "url(#crossing)" }, s("path", { d, class: "tint" }), s("path", { d })),
+      s("circle", { class: "iris", cx: 200, cy: 75, r: 40 }),
+      s("circle", { class: "pupil", cx: 200, cy: 75, r: 17 }),
+      s("circle", { class: "glint", cx: 213, cy: 62, r: 6 }));
   }
 
   $("uiLang").onclick = () => {
@@ -318,7 +324,7 @@
     if (step === "install" && status === "ready") { clearTimeout(timer); timer = setTimeout(next, AUTO_MS); }
   });
 
-  drawBridge();
+  drawEye();
   chrome.storage.sync.get("profile", (d) => {
     profile = (d && d.profile) || {};
     chrome.storage.local.get(["onboarded", "welcomeLang"], (l) => {
