@@ -988,6 +988,7 @@ $("helperUpd").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: 
 // Store installs update by themselves. A copy installed by hand cannot, so once
 // a day it asks GitHub for the newest version number and says if there is one.
 async function checkForNewer() {
+  await HTUpdates.askStore();
   const latest = await HTUpdates.newerRelease();
   if (!latest) return;
   $("newVersion").textContent = "CourseLens " + latest + " is out. You have " + VERSION + ". Get the new one";

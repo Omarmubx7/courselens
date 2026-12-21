@@ -69,3 +69,6 @@ node tools/sim/storage.js     # course size cost
 
 ## Website (2026-12-21)
 - site/ text, privacy page, llms.txt and screenshots match 0.16.6. NOT deployed: publish only after 0.16.6 is live in the stores.
+
+## 0.16.7 (2026-12-21)
+- `HTUpdates.askStore()` (no new permission). Not committed; `courselens-images` was merged as PR 12, so branch from master before committing.
