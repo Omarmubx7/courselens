@@ -9,6 +9,7 @@ Local only, free: reuses yt-dlp (captions / audio) and Whisper (speech to text).
 No cookies, no account, no network service beyond Vimeo itself.
 """
 import base64
+import gc
 import json
 import os
 import re
@@ -29,7 +30,7 @@ MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
 # Helpers before 0.9.33 send no version at all; the extension then asks the
 # student to run the setup again. Keep in step with REQUIRED in setup/helper.js
 # and HELPER_REQUIRED in background/sw.js.
-HELPER_VERSION = 7
+HELPER_VERSION = 8
 
 # The student is using this computer while we work: take a share of the cores,
 # never all of them (two thirds stay free for Whisper, more for pictures).
@@ -48,6 +49,10 @@ def ram_gb():
         return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1024 ** 3
     except Exception:
         return 0
+
+
+# Matches TWO_LANES_GB in background/sw.js.
+BOTH_MODELS_GB = 11
 
 
 def pick_model(cpus, ram):
@@ -268,10 +273,24 @@ def engine():
         return "openai-whisper"
 
 
+def make_room(loading):
+    """The speech and picture models together need about 4 GB, so a smaller
+    computer keeps only the one it is about to use."""
+    global _model, _reader
+    if ram_gb() >= BOTH_MODELS_GB:
+        return
+    if loading == "speech":
+        _reader = None
+    else:
+        _model = None
+    gc.collect()
+
+
 def get_model():
     """A function: audio samples + language (or None) -> (text, language)."""
     global _model
     if _model is None:
+        make_room("speech")
         _model = load_faster() if engine() == "faster-whisper" else None
         _model = _model or load_openai()
     return _model
@@ -541,6 +560,7 @@ def ocr_ready():
 def get_reader():
     global _reader
     if _reader is None:
+        make_room("pictures")
         import easyocr
 
         import torch
@@ -723,6 +743,11 @@ def ping(msg):
     return {"id": msg.get("id"), "ok": True, "ytdlp": ytdlp_ok, "whisper": whisper_ok, "model": MODEL, "engine": engine(), "ocr": ocr_ready(), "version": HELPER_VERSION}
 
 
+def info(msg):
+    """Cheap facts about this computer (ping also loads Whisper, which is slow)."""
+    return {"id": msg.get("id"), "ok": True, "ramGb": round(ram_gb(), 1)}
+
+
 def main():
     be_gentle()
     while True:
@@ -737,6 +762,8 @@ def main():
         try:
             if cmd == "ping":
                 send(ping(msg))
+            elif cmd == "info":
+                send(info(msg))
             elif cmd == "transcript":
                 send(transcribe(msg))
             elif cmd == "ocr":

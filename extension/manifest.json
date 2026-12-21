@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
   "name": "CourseLens",
-  "version": "0.15.3",
+  "version": "0.16.6",
   "description": "Let your AI see your Moodle course: pages, files and video transcripts, then a tutor brief. Nothing is uploaded.",
   "permissions": [
     "storage",
     "unlimitedStorage",
     "nativeMessaging",
-    "scripting"
+    "scripting", "activeTab"
   ],
   "host_permissions": [
     "https://elearning.htu.edu.jo/*",
@@ -29,6 +29,7 @@
         "https://elearning.htu.edu.jo/*"
       ],
       "js": [
+        "lib/debug.js",
         "vendor/pdfjs/pdf.min.js",
         "lib/pdf.js",
         "lib/office.js",

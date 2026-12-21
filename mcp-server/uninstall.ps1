@@ -1,4 +1,4 @@
-# Uninstalls the HTU Bridge MCP bridge native messaging host.
+# Uninstalls the CourseLens MCP bridge native messaging host.
 # Removes the native messaging host registration and manifest.
 param([switch]$Purge)
 

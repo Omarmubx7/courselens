@@ -57,6 +57,11 @@ test("one-click installers embed the extension id and complete helper payload", 
   assert.throws(() => makeWindowsInstaller(files, "not-an-id"), /Invalid extension id/);
 });
 
+test("a reinstall keeps the copies of the extension that were already allowed", () => {
+  assert.match(readText("extension/install/install.ps1"), /ConvertFrom-Json\)\.allowed_origins/);
+  assert.match(readText("extension/install/install.sh"), /before \+ new\["allowed_origins"\]/);
+});
+
 test("install.ps1 keeps the Chrome registry registration and no-admin scope", () => {
   const s = readText("tools/transcriber/install.ps1");
   assert.match(s, /HKCU:\\Software\\Google\\Chrome\\NativeMessagingHosts/);

@@ -17,6 +17,13 @@
       transcriptCount: 1,
       pages: [
         {
+          type: "course_home",
+          title: "Networking-Fall/27",
+          source_url: "https://elearning.htu.edu.jo/course/view.php?id=8356",
+          markdown: "## Week (1) : Introduction to Networking\n\n- [Key Concepts in Networking](https://elearning.htu.edu.jo/mod/page/view.php?id=166948)\n\n## Week (2) : IPv4\n\n- [Internet Protocol Version 4 (IPv4) — Part 1](https://elearning.htu.edu.jo/mod/page/view.php?id=166950)\n\n## General\n\n- [Assignment Brief](https://elearning.htu.edu.jo/mod/resource/view.php?id=9999)",
+          videos: [], attachments: [], deadlines: [],
+        },
+        {
           type: "lecture",
           title: "Key Concepts in Networking",
           course: "Networking-Fall/27",
@@ -117,6 +124,7 @@
         switch (m.action) {
           case "crawlGet": return Promise.resolve(clone(local["crawl:" + m.courseId] || null));
           case "bundleGet": return Promise.resolve(clone(local["bundle:" + m.courseId] || null));
+          case "crawlWeeks": local["crawl:" + m.courseId].skipWeeks = m.skip; return Promise.resolve(clone(local["crawl:" + m.courseId]));
           case "transcribeCancel":
           case "bundleRebuild": return Promise.resolve(clone(local["crawl:" + m.courseId] || null));
           default: return Promise.resolve({ ok: true });

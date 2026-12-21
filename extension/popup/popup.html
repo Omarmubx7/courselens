@@ -3,32 +3,31 @@
 <head>
 <meta charset="utf-8">
 <style>
-:root{color-scheme:light;--ink:#172033;--muted:#64748b;--i-book:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zm0 0v13"/></svg>');--i-student:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5zM6 11.500V16c3 2.500 9 2.500 12 0v-4.500M22 9v6"/></svg>');--i-teams:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="12" height="12" rx="2"/><path d="M5.500 11h5M8 11v5M16 10h5v5a3 3 0 0 1-5 2"/><circle cx="17.500" cy="5.500" r="2"/></svg>');--i-copy:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>');--i-down:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>');--i-video:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>');--i-cal:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg>');--i-again:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>');--i-page:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg>')}
+:root{color-scheme:light;--ink:#1a2233;--muted:#465068;--paper:#e3e1e6;--card:rgba(255,255,255,.42);--edge:rgba(255,255,255,.75);--line:rgba(70,60,90,.16);--i-book:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zm0 0v13"/></svg>');--i-student:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5zM6 11.500V16c3 2.500 9 2.500 12 0v-4.500M22 9v6"/></svg>');--i-teams:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="12" height="12" rx="2"/><path d="M5.500 11h5M8 11v5M16 10h5v5a3 3 0 0 1-5 2"/><circle cx="17.500" cy="5.500" r="2"/></svg>');--i-copy:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>');--i-down:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>');--i-video:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>');--i-cal:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg>');--i-again:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>');--i-page:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg>')}
 *{box-sizing:border-box}
-/* One colour per site; the glass look stays the same. */
-body{--a:#c01f33;--a2:#d53855;--tint:#fbd9e0;--site:var(--i-book);width:340px;padding:14px;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
-  background:radial-gradient(circle at 12% 8%,var(--tint) 0,transparent 45%),radial-gradient(circle at 95% 40%,var(--tint) 0,transparent 40%),radial-gradient(circle at 30% 100%,var(--tint) 0,transparent 50%),#fffafa}
-body.portal{--a:#17609c;--a2:#2b7fc0;--tint:#cfe4f6;--site:var(--i-student)}
+/* One colour per system: eLearning red, portal blue, Teams purple. The glass look stays the same. */
+body{--a:#ab1d30;--a2:#c43a4f;--tint:#eabdc6;--accent:#ab1d30;--site:var(--i-book);width:340px;padding:14px;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 12% 8%,var(--tint) 0,transparent 45%),radial-gradient(circle at 95% 40%,var(--tint) 0,transparent 40%),radial-gradient(circle at 30% 100%,var(--tint) 0,transparent 50%),var(--paper)}
+body.portal{--a:#14507f;--a2:#236da3;--tint:#b6d0ea;--accent:#14507f;--site:var(--i-student)}
 body.other #where::before,body.other #heroTitle{display:none}
-body.teams{--a:#5546b5;--a2:#7163d4;--tint:#ddd8fa;--site:var(--i-teams)}
-.glass,.group{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 6px 22px rgba(60,30,40,.09),inset 0 1px 0 #fff}
+body.teams{--a:#47399c;--a2:#6051bd;--tint:#c8c0ee;--accent:#47399c;--site:var(--i-teams)}
+.glass,.group{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 .brand{display:flex;align-items:center;gap:9px;margin-bottom:12px}
 .logo{width:34px;height:34px;border-radius:10px}
 h1{font-size:16px;line-height:1.15;margin:0}
 .brand p{font-size:11px;color:var(--muted);margin:0}
-#ver{margin-left:auto;font-size:11px;color:var(--muted);background:rgba(255,255,255,.7);border-radius:99px;padding:2px 8px;font-variant-numeric:tabular-nums}
+#ver{margin-left:auto;font-size:11px;color:var(--muted);background:var(--card);border-radius:99px;padding:2px 8px;font-variant-numeric:tabular-nums}
 #ver:empty{display:none}
 #where{display:flex;align-items:center;gap:9px;padding:9px 11px;margin-bottom:10px;font-size:13px}
 #where::before{content:"";width:20px;height:20px;flex:none;background:var(--a);-webkit-mask:var(--site) center/contain no-repeat;mask:var(--site) center/contain no-repeat}
 #whereTitle{flex:none}
 #whereDetail{color:var(--muted);margin-left:auto;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-button{width:100%;min-height:38px;padding:9px 12px;font:600 13px system-ui,sans-serif;color:var(--ink);cursor:pointer;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9);border-radius:10px;box-shadow:0 4px 14px rgba(60,30,40,.09)}
-button:hover:not(:disabled){background:#fff}
+button{width:100%;min-height:38px;padding:9px 12px;font:600 13px system-ui,sans-serif;color:var(--ink);cursor:pointer;background:var(--card);border:1.5px solid var(--line);border-radius:10px}
+button:hover:not(:disabled){border-color:var(--ink)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.busy{box-shadow:0 0 0 2px color-mix(in srgb,var(--a) 30%,transparent)}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:2px}
-button.big{display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;background:linear-gradient(135deg,var(--a),var(--a2));border-color:rgba(255,255,255,.4);border-radius:12px;box-shadow:0 8px 20px color-mix(in srgb,var(--a) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
-button.big:hover:not(:disabled){background:var(--a)}
+button.big{display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;background:var(--a);border-color:var(--a);border-radius:14px}
+button.big:hover:not(:disabled){background:var(--a2);border-color:var(--a2)}
 #go{min-height:52px;font-size:15px;font-weight:700}
 #save{margin-top:8px}
 #go[data-act=course]::before,#go[data-act=page]::before,#go[data-act=sis]::before,#go[data-act=teams]::before,#go[data-act=open]::before,#save::before,button.row::before{content:"";width:17px;height:17px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
@@ -38,51 +37,103 @@ button.big:hover:not(:disabled){background:var(--a)}
 .hero{text-align:center}
 #heroTitle{font-size:14px;font-weight:700;margin-bottom:8px}
 #heroSub{font-size:12px;color:var(--muted);margin:8px 4px 0;overflow-wrap:anywhere}
-#heroBar{height:9px;background:rgba(255,255,255,.8);border-radius:6px;overflow:hidden;margin-bottom:10px;display:none}
-#heroFill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--a2));transition:width .6s ease}
-#helperUpd{display:none;margin-top:8px;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;background:#fff4d6;color:#7a4b00}
-#heroHint,#newhere{display:none;margin-top:8px;font-size:12px;color:var(--a);text-decoration:none}
+#heroBar{height:9px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px;display:none}
+#heroFill{display:block;height:100%;width:0;background:var(--a);transition:width .6s ease}
+#helperUpd,#newVersion{display:none;margin-top:8px;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;background:rgba(255,238,194,.75);color:#6b4300}
+#heroHint,#newhere{display:none;margin-top:8px;font-size:12px;color:var(--accent);text-decoration:none}
 #newhere{font-weight:600}
 #doors button{display:flex;align-items:center;gap:10px;margin-top:8px;text-align:left}
-#doors button::before{content:"";width:22px;height:22px;background:var(--c);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#doors button::before{content:"";width:22px;height:22px;background:var(--accent);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 /* The message after an action, with a close button. */
-#msg{display:none;position:relative;margin-top:10px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--a) 9%,#fff);border:1px solid color-mix(in srgb,var(--a) 22%,#fff)}
+#msg{display:none;position:relative;margin-top:10px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--a) 16%,var(--card));border:1px solid color-mix(in srgb,var(--a) 45%,var(--card))}
 #msg:has(#s:not(:empty)){display:block}
 #s{font-size:12px;padding-right:22px;overflow-wrap:anywhere}
 #msgclose{position:absolute;top:4px;right:4px;width:24px;min-height:24px;padding:0;border:0;background:none;box-shadow:none;font-size:16px;color:var(--muted)}
 #next button{margin-top:8px}
-h2,summary{font-size:12px;font-weight:700;color:#334155;margin:14px 2px 6px}
+h2,summary{font-size:12px;font-weight:700;color:var(--ink);margin:14px 2px 6px}
 summary{cursor:pointer}
 .group{overflow:hidden}
-button.row{display:grid;grid-template-columns:17px 1fr;column-gap:10px;align-items:center;text-align:left;border:0;border-radius:0;box-shadow:none;background:transparent;border-top:1px solid rgba(120,90,100,.1)}
-button.row::before{grid-row:span 2;color:var(--a);background:var(--a)}
+button.row{display:grid;grid-template-columns:17px 1fr;column-gap:10px;align-items:center;text-align:left;border:0;border-radius:0;box-shadow:none;background:transparent;border-top:1px solid var(--line)}
+button.row::before{grid-row:span 2;color:var(--accent);background:var(--accent)}
 button.row::after{content:attr(data-desc);grid-column:2;font-weight:400;font-size:11px;color:var(--muted)}
 button.row:first-child{border-top:0}
-#crawlbar,#teamsbar,#teamsinfo{font-size:12px;color:var(--muted);padding:9px 11px;overflow-wrap:anywhere;border-bottom:1px solid rgba(120,90,100,.1)}
+#crawlbar,#teamsbar,#teamsinfo{font-size:12px;color:var(--muted);padding:9px 11px;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
 #crawlbar:empty{display:none}
 #progress{display:none;padding:8px 11px;font-size:11px}
 #progline{display:flex;gap:6px;margin-bottom:4px}
-#pct{font-weight:700;color:var(--a);flex:none}
+#pct{font-weight:700;color:var(--accent);flex:none}
 #progtxt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#progressbar{height:6px;background:#fff;border-radius:6px;overflow:hidden}
+#progressbar{height:6px;background:var(--line);border-radius:6px;overflow:hidden}
 #progfill{display:block;height:100%;width:0;background:var(--a);transition:width .25s ease}
-.check{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;margin:12px 2px 0;cursor:pointer}
-.check input{margin:0;accent-color:var(--a)}
-#setup{width:auto;min-height:0;padding:0;margin:8px 2px 0;border:0;background:none;box-shadow:none;color:var(--a);font-weight:500;font-size:12px}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:12px 2px 0;cursor:pointer}
+.check input{margin:0;accent-color:var(--accent)}
+#setup{width:auto;min-height:0;padding:0;margin:8px 2px 0;border:0;background:none;box-shadow:none;color:var(--accent);font-weight:500;font-size:12px}
 #setup.attn{font-weight:700;text-decoration:underline}
 body:not(.elearning) #setup,body.other .check{display:none}
 body:not(.other) #uni{display:none}
-#uniinfo,#uniMsg{font-size:12px;color:var(--muted);padding:9px 11px;overflow-wrap:anywhere}
-#uniMsg:empty{display:none}
-#unifield{padding:0 11px 9px}
-#uniUrl{width:100%;min-height:36px;padding:7px 10px;font:13px system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.8);border:1px solid rgba(120,90,100,.18);border-radius:10px}
 #uniList{list-style:none;margin:0;padding:0}
-#uniList li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;font-size:12px;border-top:1px solid rgba(120,90,100,.1)}
-#uniList button{width:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:500 12px system-ui,sans-serif;color:var(--a)}
+#uniList li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;font-size:12px;border-top:1px solid var(--line)}
+#uniList button{width:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:500 12px system-ui,sans-serif;color:var(--accent)}
 #uniList button:hover:not(:disabled){background:none;text-decoration:underline}
 .footer{display:flex;justify-content:space-between;margin-top:12px;padding:0 2px;font-size:12px}
 .footer a{color:var(--muted);text-decoration:none}
-.footer a:hover{color:var(--a);text-decoration:underline}
+.footer a:hover{color:var(--accent);text-decoration:underline}
+/* One thing to read, one thing to press; the rest waits under "More options". */
+body{font-size:15px}
+.hero{padding:4px 0 2px}
+#heroTitle{font-size:18px}
+#heroSub{font-size:13px;color:var(--muted);line-height:1.55;margin-top:10px}
+#go{min-height:58px;font-size:17px}
+#txgo{margin-top:8px}
+#where{background:none;border:0;box-shadow:none;padding:0 2px;margin-bottom:8px;justify-content:center}
+#where::before{width:15px;height:15px}
+#whereDetail{margin-left:0}
+#more{margin-top:14px;border-top:1px solid var(--line);padding-top:2px}
+#more>summary{font-size:13px;font-weight:600;color:var(--muted);text-align:center;padding:10px 0 4px;margin:0;list-style:none}
+#more>summary::-webkit-details-marker{display:none}
+#more>summary::after{content:" \25BE"}
+#more[open]>summary::after{content:" \25B4"}
+#rate{display:inline-block;margin:10px 2px 0;font-size:12px;color:var(--accent);text-decoration:none}
+.footer{justify-content:center;gap:22px}
+#heroSub{margin:0 4px 12px}
+#save{border:0;background:none;box-shadow:none;min-height:30px;margin-top:6px;font-weight:500;color:var(--muted)}
+#save:hover:not(:disabled){background:none;color:var(--accent);text-decoration:underline}
+#weeks{margin-top:8px;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#weeks>summary{padding:10px 12px;margin:0;font-size:13px;font-weight:600;cursor:pointer}
+#weeks p{margin:0 12px 8px;font-size:12px;color:var(--muted)}
+.weekbtns{display:flex;gap:8px;margin:0 12px 6px}
+.weekbtns button{width:auto;min-height:28px;padding:2px 14px;margin:0}
+#weekList{max-height:220px;overflow:auto;padding:0 12px 8px}
+#weekList label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:13px}
+/* Easy to read and to press. */
+body{font-size:15px}
+button{min-height:44px;font-size:14px}
+#go{min-height:60px;font-size:18px}
+#save{min-height:40px;font-size:14px}
+#heroTitle{font-size:19px}
+#heroSub{font-size:14px}
+#weeks>summary,#more>summary{font-size:14px;padding-top:12px;padding-bottom:12px}
+#weekList label{font-size:14px;padding:10px 0;cursor:pointer;border-top:1px solid var(--line)}
+#weekList input{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:var(--a)}
+.weekbtns button{min-height:36px}
+#weeks p,#heroHint,#newhere,.check{font-size:13px}
+.footer a{font-size:13px;padding:8px 4px}
+/* After copying, the Open buttons stay quiet next to the main one. */
+#next button{background:var(--card);border:1.5px solid var(--line);color:var(--ink);box-shadow:none}
+/* Glass, and every button in its system's colour. */
+.glass,.group,#weeks,button{background:var(--card);border:1px solid var(--edge);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);box-shadow:0 6px 20px rgba(60,40,70,.1),inset 0 1px 0 rgba(255,255,255,.7)}
+button:hover:not(:disabled){background:rgba(255,255,255,.7);border-color:var(--a)}
+button.row,#save,#msgclose{-webkit-backdrop-filter:none;backdrop-filter:none}
+button.row{background:transparent;border:0;border-top:1px solid var(--line);box-shadow:none}
+#save,#msgclose{background:none;border:0;box-shadow:none}
+button.big,#openPortal,#openTeams{color:#fff;background:linear-gradient(135deg,var(--a),var(--a2));border-color:rgba(255,255,255,.45);box-shadow:0 8px 20px color-mix(in srgb,var(--a) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+button.big:hover:not(:disabled),#openPortal:hover:not(:disabled),#openTeams:hover:not(:disabled){background:var(--a);border-color:rgba(255,255,255,.45)}
+#openPortal{--a:#14507f;--a2:#236da3;--tint:#b6d0ea;--accent:#14507f}
+#openTeams,#teamscard,#teams{--a:#47399c;--a2:#6051bd;--tint:#c8c0ee;--accent:#47399c}
+#openPortal::before,#openTeams::before{background:#fff!important}
+#where.glass,#where{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+b{font-weight:800;color:var(--ink)}
+body.nohtu #openPortal,body.nohtu #openTeams,body.nohtu #teamscard{display:none!important}
 @media(prefers-reduced-motion:reduce){#progfill,#heroFill{transition:none}}
 </style>
 </head>
@@ -97,16 +148,24 @@ body:not(.other) #uni{display:none}
   <section class="hero" aria-live="polite">
     <div id="heroTitle"></div>
     <div id="heroBar"><span id="heroFill"></span></div>
+    <div id="heroSub"></div>
     <button id="go" class="big"></button>
-    <button id="save" style="display:none">Save as a file instead</button>
     <div id="doors" style="display:none">
       <button id="openPortal" style="--i:var(--i-student);--c:#17609c">Open Portal</button>
       <button id="openTeams" style="--i:var(--i-teams);--c:#5546b5">Open Teams</button>
     </div>
-    <div id="heroSub"></div>
+    <button id="txgo" style="display:none"></button>
+    <button id="save" style="display:none">Save as a file instead</button>
+    <details id="weeks" style="display:none">
+      <summary id="weeksTitle">Choose weeks</summary>
+      <p>Only ticked weeks are copied, saved and turned from video into text.</p>
+      <div class="weekbtns"><button id="weeksAll">All</button><button id="weeksNone">None</button></div>
+      <div id="weekList"></div>
+    </details>
     <a href="#" id="newhere">New here? Set up in 1 minute</a>
     <a href="#" id="heroHint">Lecture videos are not set up yet. Set up</a>
-    <a href="#" id="helperUpd">New: read eLearning videos and pictures. Update your video reader (1 click)</a>
+    <a href="#" id="newVersion"></a>
+    <a href="#" id="helperUpd">Your video reader is out of date. Update it (1 click)</a>
   </section>
   <div id="msg">
     <div id="s" role="status" aria-live="polite"></div>
@@ -114,6 +173,8 @@ body:not(.other) #uni{display:none}
     <button id="msgclose" aria-label="Close message">×</button>
   </div>
 
+  <details id="more">
+  <summary>More options</summary>
   <section id="coursecard" aria-labelledby="course-title">
     <h2 id="course-title">This course</h2>
     <div class="group">
@@ -122,7 +183,7 @@ body:not(.other) #uni{display:none}
         <div id="progline"><span id="pct">0%</span><span id="progtxt"></span></div>
         <div id="progressbar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progfill"></span></div>
       </div>
-      <button id="txgo" class="row" data-desc="Turn lecture videos into text" style="--i:var(--i-video);display:none">Get video transcripts</button>
+
       <button id="crawl" class="row" style="--i:var(--i-again)" data-desc="Pick up new lectures and files">Read course</button>
       <button id="imgs" class="row" style="--i:var(--i-page);display:none" data-desc="Slides that are only pictures, as images to attach">Save picture pages</button>
       <button id="drivego" class="row" style="--i:var(--i-video);display:none" data-desc="Private Drive videos and Google Docs (browser asks first)">Allow Google Drive</button>
@@ -130,14 +191,14 @@ body:not(.other) #uni{display:none}
     </div>
   </section>
 
-  <details id="pagecard">
-    <summary>Just this page</summary>
+  <section id="pagecard" aria-labelledby="page-title">
+    <h2 id="page-title">Just this page</h2>
     <div class="group">
       <button id="copy" class="row" style="--i:var(--i-copy)" data-desc="Only what you are looking at">Copy this page</button>
       <button id="dl" class="row" style="--i:var(--i-page)" data-desc="Save it as a file">Download this page</button>
       <button id="vid" class="row" style="--i:var(--i-video)" data-desc="A list of this course's videos">Save video links</button>
     </div>
-  </details>
+  </section>
 
   <section id="plancard" aria-labelledby="plan-title">
     <h2 id="plan-title">All your courses</h2>
@@ -159,19 +220,24 @@ body:not(.other) #uni{display:none}
   </section>
 
   <label class="check"><input type="checkbox" id="pack" checked> <span id="packLabel">Add HTU and Pearson rules to what you copy</span></label>
-  <section id="uni" aria-labelledby="uni-title">
-    <h2 id="uni-title">Another university</h2>
-    <div class="group">
-      <div id="uniinfo">Works on any Moodle site. Paste your eLearning address; your browser asks once, for that site only.</div>
-      <div id="unifield"><input id="uniUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://elearning.your-university.edu" aria-label="Your university's eLearning address"></div>
-      <button id="uniAdd" class="row" style="--i:var(--i-book)" data-desc="Your browser will ask first">Add my university</button>
-      <ul id="uniList"></ul>
-      <div id="uniMsg" role="status" aria-live="polite"></div>
-    </div>
+  <section id="uni">
+    <ul id="uniList"></ul>
+    <button id="uniAdd">Use another university</button>
   </section>
   <button id="setup">Install the video reader…</button>
+  <details id="debugcard">
+    <summary>Report a bug</summary>
+    <label class="check"><input type="checkbox" id="debugOn"> <span>Record a debug log while I repeat the problem</span></label>
+    <div class="group">
+      <button id="debugSave" class="row" style="--i:var(--i-down)" data-desc="No page text, names or passwords">Save debug log</button>
+      <button id="debugClear" class="row" style="--i:var(--i-again)" data-desc="Start over">Clear debug log</button>
+    </div>
+  </details>
+  <a href="#" id="rate">Rate CourseLens</a>
+  </details>
 </main>
-<footer class="footer"><a href="#" id="help">How to use</a><a href="#" id="fb">Feedback</a><a href="#" id="rate">Rate CourseLens</a><a href="#" id="opt">Settings</a></footer>
+<footer class="footer"><a href="#" id="help">Help</a><a href="#" id="fb">Feedback</a><a href="#" id="opt">Settings</a></footer>
+<script src="../lib/debug.js"></script>
 <script src="../lib/site.js"></script>
 <script src="../lib/video-list.js"></script>
 <script src="../lib/transcripts.js"></script>
@@ -181,6 +247,8 @@ body:not(.other) #uni{display:none}
 <script src="../lib/planner.js"></script>
 <script src="../lib/ai-sites.js"></script>
 <script src="../lib/progress.js"></script>
+<script src="../lib/updates.js"></script>
 <script src="popup.js"></script>
+<script src="../lib/bold.js"></script>
 </body>
 </html>

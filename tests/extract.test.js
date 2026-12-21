@@ -19,7 +19,7 @@ test("page-type detection from URL patterns", () => {
     ["/my/", "other"],
   ];
   for (const [path, expected] of cases) {
-    assert.equal(w.HTUBridge.detectType(CFG, BASE + path), expected, path);
+    assert.equal(w.CourseLens.detectType(CFG, BASE + path), expected, path);
   }
 });
 
@@ -72,15 +72,15 @@ test("grades page: grade table exported, user name not leaked", () => {
 
 test("cleanTitle fallbacks", () => {
   const { w } = load(BASE + "/my/", "course_home.html");
-  assert.equal(w.HTUBridge.cleanTitle("Networking-Fall/27 (All sections): Key Concepts in Networking | HTU eLearning", "lecture"), "Key Concepts in Networking");
-  assert.equal(w.HTUBridge.cleanTitle("User report | Grades | Networking-Fall/27 (All sections) | HTU eLearning", "grades"), "Grades");
-  assert.equal(w.HTUBridge.cleanTitle("Course: Networking-Fall/27 (All sections) | HTU eLearning", "course_home"), "Networking-Fall/27 (All sections)");
+  assert.equal(w.CourseLens.cleanTitle("Networking-Fall/27 (All sections): Key Concepts in Networking | HTU eLearning", "lecture"), "Key Concepts in Networking");
+  assert.equal(w.CourseLens.cleanTitle("User report | Grades | Networking-Fall/27 (All sections) | HTU eLearning", "grades"), "Grades");
+  assert.equal(w.CourseLens.cleanTitle("Course: Networking-Fall/27 (All sections) | HTU eLearning", "course_home"), "Networking-Fall/27 (All sections)");
 });
 
 test("course codes drop only the trailing section label", () => {
   const { w } = load(BASE + "/my/", "course_home.html");
-  assert.equal(w.HTUBridge.courseCode("Networking-Fall/27 (All sections)"), "networking-fall-27");
-  assert.equal(w.HTUBridge.courseCode("Networking (Fall/27) (All sections)"), "networking-fall-27");
+  assert.equal(w.CourseLens.courseCode("Networking-Fall/27 (All sections)"), "networking-fall-27");
+  assert.equal(w.CourseLens.courseCode("Networking (Fall/27) (All sections)"), "networking-fall-27");
 });
 
 test("attachments and relative links are resolved against the page URL", () => {

@@ -5,10 +5,10 @@
 
 | Store | Covers | File to upload | Cost |
 |---|---|---|---|
-| Chrome Web Store | Chrome, Brave, Vivaldi, Arc, Opera* | `htu-bridge-<v>-chrome.zip` | US$5 once |
-| Firefox Add-ons (addons.mozilla.org) | Firefox (desktop) | `htu-bridge-<v>-firefox.zip` | **Free** |
-| Microsoft Edge Add-ons | Edge | `htu-bridge-<v>-chrome.zip` | **Free** |
-| Opera add-ons | Opera, Opera GX | `htu-bridge-<v>-chrome.zip` | **Free** |
+| Chrome Web Store | Chrome, Brave, Vivaldi, Arc, Opera* | `courselens-<v>-chrome.zip` | US$5 once |
+| Firefox Add-ons (addons.mozilla.org) | Firefox (desktop) | `courselens-<v>-firefox.zip` | **Free** |
+| Microsoft Edge Add-ons | Edge | `courselens-<v>-chrome.zip` | **Free** |
+| Opera add-ons | Opera, Opera GX | `courselens-<v>-chrome.zip` | **Free** |
 | Safari (Mac App Store) | Safari | needs converting with Xcode on a Mac | US$99 / year (Apple) — later |
 
 \* Brave, Vivaldi, Arc and Opera can all install straight from the Chrome Web Store. Edge can too, but its own store is free.
@@ -37,14 +37,15 @@ HOW IT WORKS
 
 WHAT YOUR AI RECEIVES
 • Your whole course in week order: lecture pages, and the text inside PDF, Word, PowerPoint and Excel files.
-• Video transcripts, so your AI knows what was said in the lectures (uses a free one-time helper that runs on your own computer).
+• Video transcripts, so your AI knows what was said in the lectures (uses a free video reader that runs on your own computer; about 1 GB or more to download once). It tells you when the reader needs updating.
+• Choose which weeks go into the file.
 • Every Pass, Merit and Distinction criterion from your assignment briefs, in one table.
 • A "where you stand" list: what you handed in and what is still due.
 • A tutor brief: your AI plays your tutor, explains every lecture, quizzes you, and checks your drafts like a strict examiner.
 • A semester plan with every deadline from all your courses, in date order.
 
 WORKS AT YOUR UNIVERSITY
-CourseLens works on Moodle eLearning sites. Tested at Al Hussein Technical University (HTU), the University of Jordan and Zarqa University. Add your own university once: type your eLearning address and approve that one site in your browser. Nothing is granted silently.
+CourseLens works on Moodle eLearning sites. Tested at Al Hussein Technical University (HTU), the University of Jordan and Zarqa University. Add your own university once: open your eLearning (or type its address in the setup) and approve that one site in your browser. Nothing is granted silently.
 HTU students also get HTU and Pearson study rules in the file, a read-only SIS section search, and Microsoft Teams class notes.
 
 STUDY AID, NOT A CHEAT TOOL
@@ -70,7 +71,8 @@ CourseLens is an independent student project, not affiliated with or endorsed by
 
 ما الذي يصل إلى ذكائك الاصطناعي
 • مساقك كله بترتيب الأسابيع، مع نص ملفات PDF وWord وPowerPoint وExcel.
-• تفريغ نصي للفيديوهات، ليعرف ذكاؤك ما قيل في المحاضرات (يستعمل مساعدًا مجانيًا يُثبَّت مرة واحدة ويعمل على جهازك).
+• تفريغ نصي للفيديوهات، ليعرف ذكاؤك ما قيل في المحاضرات (يستعمل قارئ فيديو مجانيًا يعمل على جهازك، ويُنزَّل مرة واحدة بحجم نحو 1 جيجابايت أو أكثر). ويخبرك عندما يحتاج إلى تحديث.
+• اختر الأسابيع التي تدخل في الملف.
 • كل معايير Pass وMerit وDistinction من وصف الواجب في جدول واحد.
 • قائمة "أين وصلت": ما سلّمته وما بقي عليك.
 • تعليمات معلّم: يلعب ذكاؤك دور معلّمك، فيشرح كل محاضرة، ويختبرك، ويفحص مسوداتك كممتحن صارم.
@@ -119,6 +121,7 @@ Help university students study by letting the AI assistant they choose see their
 | `storage` | Saves captured course pages, the assembled study file, transcripts, saved SIS pages and the student's profile (name, major, courses, language) on the device, so the popup opens instantly. Nothing is sent anywhere. |
 | `unlimitedStorage` | A whole course (every lecture page, the text of its PDF, Word, PowerPoint and Excel files, video transcripts) can be larger than the default 10 MB `chrome.storage.local` limit, and the student may keep several courses at once. Without it a big course fails to save halfway. Everything stays in the student's own browser (`chrome.storage` and IndexedDB). Nothing is uploaded. |
 | `scripting` | If a course tab was open before the extension was installed or updated, the popup injects the extension's own bundled content scripts into that HTU eLearning tab so the capture can start without a reload. Only files packaged in the extension; only on elearning.htu.edu.jo, and on Teams/SharePoint only for the sites listed below (the Teams reader is registered with `scripting.registerContentScripts` for exactly those sites). |
+| `activeTab` | When the student clicks the CourseLens icon, read the address of the current tab, to recognise their university's eLearning (`elearning.<university>.edu.jo`) and offer to add it. Nothing is read from the page, and no access is given until the student presses Allow. |
 | `nativeMessaging` | Transcript helper the student installs from the extension's setup page. It turns lecture audio into text on the student's own computer. Talks only to the host `com.htu.bridge.transcriber` (and, if the student enables it, the local read-only MCP bridge). Everything except lecture-video text works without it. |
 | Host `https://elearning.htu.edu.jo/*` | Reads the student's own course pages (in their signed-in browser) to build the study file. One page at a time, at least 1.5 s apart, started by the student. |
 | Optional hosts `https://*/*` (optional_host_permissions) | Not granted at install. When a student at another university types their own eLearning address, the browser asks them to approve that one site, and only then does CourseLens read it. Used for the same read-only course reading as above. Nothing else is requested without asking. |
@@ -146,12 +149,12 @@ The extension only works on HTU's private sites (elearning.htu.edu.jo, sis.htu.e
 
 ## Host the privacy policy (needed before submitting)
 The store needs a public link. Easiest option: make the GitHub repository public and use
-`https://github.com/Omarmubx7/htu-bridge/blob/master/docs/PRIVACY.md`.
+`https://github.com/Omarmubx7/courselens/blob/master/docs/PRIVACY.md`.
 If the repository should stay private, create a public GitHub Gist (or a Google Doc shared "anyone with the link") with the text of `docs/PRIVACY.md` and use that link.
 
 ## Submit checklist
 - [ ] Developer account at https://chrome.google.com/webstore/devconsole (one-time US$5 fee, paid by the owner).
-- [ ] Build the package: `npm run package` → `dist/htu-bridge-<version>-chrome.zip`.
+- [ ] Build the package: `npm run package` → `dist/courselens-<version>-chrome.zip`.
 - [ ] Upload the zip, fill the three tabs above, add the pictures.
 - [ ] Privacy policy link is public and opens without signing in.
 - [ ] Submit for review (usually a few days; new extensions with host permissions can take longer).
@@ -159,8 +162,8 @@ If the repository should stay private, create a public GitHub Gist (or a Google 
 ## Firefox Add-ons (free) — https://addons.mozilla.org/developers/
 1. Sign in with a free Firefox account → **Submit a New Add-on**.
 2. Choose **On this site** (listed on addons.mozilla.org, public) or **On your own** (unlisted: Mozilla signs the file and you share it yourself; good for the pilot).
-3. Upload `dist/htu-bridge-<version>-firefox.zip`. The add-on id is fixed as `htu-bridge@htu-bridge` (the transcript helper relies on it; never change it).
-4. **Source code question**: answer **No**. The only minified file is pdf.js (`vendor/pdfjs/pdf.min.js`), an unmodified copy of `pdfjs-dist` 3.11.174 `legacy/build/` (pdf.min.js and pdf.worker.min.js are byte-identical to the npm package).
+3. Upload `dist/courselens-<version>-firefox.zip`. The add-on id is fixed as `htu-bridge@htu-bridge` (the transcript helper relies on it; never change it).
+4. **Source code question**: answer **Yes**. The only generated file is `vendor/pdfjs/pdf.min.js`: the official `pdfjs-dist` 4.10.38 `legacy/build/pdf.mjs`, wrapped into a plain script because content scripts can't load modules. Attach a zip with `package.json`, `package-lock.json`, `tools/vendor-pdfjs.js` and `extension/` only (never `secrets/` or `private/`), and write as build steps: `npm ci`, then `node tools/vendor-pdfjs.js`. `pdf.worker.min.mjs` and the fonts are unmodified copies from the npm package.
 5. Listing: reuse the texts above. Firefox has no Education category: pick **Search Tools** and **Download Management**. Leave "experimental" and "requires payment" unticked. Licence: **All Rights Reserved** while the repo is private. Support website: leave empty until the repo or a public page exists.
 6. Privacy policy: paste the text of `docs/PRIVACY.md` (Firefox accepts the text itself, no link needed).
 7. Data collection (asked in the form and declared in the manifest): **none**.
@@ -169,13 +172,13 @@ Automatic checks finish in minutes; a human review can follow later.
 
 ## Microsoft Edge Add-ons (free) — https://partner.microsoft.com/dashboard/microsoftedge/
 1. Register (free) with a Microsoft account → **Create new extension**.
-2. Upload `dist/htu-bridge-<version>-chrome.zip` (the same file as Chrome).
+2. Upload `dist/courselens-<version>-chrome.zip` (the same file as Chrome).
 3. Reuse the texts, pictures and privacy answers above. Privacy policy link: the same public link as Chrome.
 Review usually takes up to 7 working days.
 
 ## Opera add-ons (free) — https://addons.opera.com/developer/
 1. Sign in with an Opera account → **Upload new extension**.
-2. Upload `dist/htu-bridge-<version>-chrome.zip`.
+2. Upload `dist/courselens-<version>-chrome.zip`.
 3. Reuse the texts and pictures. Opera reviews by hand and can take a few weeks; Opera users can meanwhile install from the Chrome Web Store.
 
 ## Safari (later)

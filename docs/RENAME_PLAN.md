@@ -34,7 +34,6 @@ Today's name, "HTU Bridge", has the university's name in it. That blocks store a
 | Native host `com.htu.bridge.mcp` | `extension/background/sw.js`, `mcp-server/` installers | Same as above. |
 | Installer folders and registry keys | `extension/install/`, `mcp-server/install.*`, `tools/transcriber/install.*` | Changing them strands existing installs. |
 | `chrome.storage` keys (for example `crawl:<courseId>`) | `extension/` | Changing them loses students' saved courses. |
-| `HTUBridge` JS namespace | `extension/content/*.js`, tests | Internal only. Renaming it gains nothing and touches every test. |
 | Feedback endpoint `https://bridge.mubx.dev/feedback.html` | `extension/popup/popup.js` line 1001 | The only remote URL an installed copy calls. Keep it working until the redirect is confirmed. |
 | Remote config and GitHub URLs | `extension/`, `updates/` | Keep working. Only the repo rename changes GitHub links, and GitHub redirects old ones. |
 

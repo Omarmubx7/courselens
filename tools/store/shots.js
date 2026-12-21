@@ -40,7 +40,7 @@ fs.copyFileSync(path.join(__dirname, "stub.js"), path.join(WORK, "popup", "stub.
 const popupHtml = path.join(WORK, "popup", "popup.html");
 fs.writeFileSync(popupHtml, fs.readFileSync(popupHtml, "utf8").replace("</head>", '<script src="stub.js"></script></head>'));
 fs.copyFileSync(path.join(__dirname, "frame.html"), path.join(WORK, "frame.html"));
-// The site's fonts, so the pictures match bridge.mubx.dev.
+// The site's fonts, so the pictures match courselens.mubx.dev.
 const FONTS = path.join(ROOT, "node_modules", "@fontsource-variable");
 fs.mkdirSync(path.join(WORK, "fonts"));
 fs.copyFileSync(path.join(FONTS, "archivo", "files", "archivo-latin-wdth-normal.woff2"), path.join(WORK, "fonts", "archivo.woff2"));

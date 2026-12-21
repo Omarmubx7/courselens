@@ -9,7 +9,7 @@ const { JSDOM } = require("jsdom");
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const EXT_ID = "abcdefghijklmnopabcdefghijklmnop";
-const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small", ocr: true, version: 7 };
+const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small", ocr: true, version: 8 };
 // A helper from before 0.9.33: works, but sends no version.
 const OLD = { ok: true, ytdlp: true, whisper: true, model: "small" };
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 25));
@@ -142,7 +142,7 @@ test("Setup: install downloads once, then the page notices by itself that it wor
   await p.helperMissing();
   assert.deepEqual(p.downloads, []); // never by itself
   await p.press("install");
-  assert.deepEqual(p.downloads, ["HTU-Bridge-Transcript-Helper-Installer.cmd"]);
+  assert.deepEqual(p.downloads, ["CourseLens-Transcript-Helper-Installer.cmd"]);
   assert.equal(p.title(), "Now open the file you downloaded");
   p.listeners.msg(GOOD); // the watcher's own ping is answered
   await tick();
@@ -187,7 +187,7 @@ test("Setup: an older helper gets Update now, the same one-click installer, then
   assert.equal(p.local.helperOutdated, true);
   assert.deepEqual(p.sent.filter((a) => a === "transcribeAll"), []); // nothing to do with an old helper
   await p.press("install");
-  assert.deepEqual(p.downloads, ["HTU-Bridge-Transcript-Helper-Installer.cmd"]);
+  assert.deepEqual(p.downloads, ["CourseLens-Transcript-Helper-Installer.cmd"]);
   assert.equal(p.title(), "Now open the file you downloaded");
   opts.pong = GOOD; // the installer has replaced the helper
   await p.press("checkNow");
@@ -248,8 +248,8 @@ test("Settings: installed students get no install button", async () => {
 test("Advanced: every installer and script downloads", async () => {
   const p = await setupPage({ local: { onboarded: true } });
   for (const id of ["win", "mac", "linux", "manualWin", "manualSh", "unwin", "unsh"]) await p.press(id);
-  assert.deepEqual(p.downloads, ["HTU-Bridge-Transcript-Helper-Installer.cmd", "HTU-Bridge-Transcript-Helper-Installer.command",
-    "HTU-Bridge-Transcript-Helper-Installer.sh", "install.ps1", "install.sh", "uninstall.ps1", "uninstall.sh"]);
+  assert.deepEqual(p.downloads, ["CourseLens-Transcript-Helper-Installer.cmd", "CourseLens-Transcript-Helper-Installer.command",
+    "CourseLens-Transcript-Helper-Installer.sh", "install.ps1", "install.sh", "uninstall.ps1", "uninstall.sh"]);
   await p.press("copyid");
   assert.deepEqual(p.clipboard, [EXT_ID]);
 });

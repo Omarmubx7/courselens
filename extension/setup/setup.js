@@ -220,7 +220,7 @@
         msg.textContent = "";
         const raw = input.value.trim();
         if (!raw) return next(); // HTU stays the default
-        const origin = HTSite.normalizeOrigin(raw);
+        const origin = HTSite.normalizeOrigin(HTSite.fromShortName(raw));
         if (!origin) { msg.textContent = t("siteBad"); return; }
         if (HTSite.isHtu(origin)) { await chrome.storage.local.set({ [HTSite.KEY]: [] }); return next(); }
         let ok = false;

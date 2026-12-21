@@ -324,16 +324,16 @@
     const box = doc.createElement("div");
     box.id = "htu-sis-batch";
     box.style.cssText = "position:fixed;right:16px;bottom:70px;z-index:2147483647;width:300px;padding:12px;border-radius:12px;" +
-      "background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);" +
-      "box-shadow:0 14px 40px rgba(117,34,43,.22),inset 0 1px 0 rgba(255,255,255,.95);font:13px system-ui;color:#172033;display:none";
+      "background:rgba(236,234,240,.78);border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);" +
+      "box-shadow:0 12px 32px rgba(18,18,22,.18);font:13px system-ui;color:#1a2233;display:none";
     const panelHtml =
       "<b>Search many courses</b>" +
-      "<div style='font-size:12px;color:#64748b;margin:4px 0 6px'>1) Pick the year and semester on the page. 2) Paste course numbers (any separator, max " + MAX_COURSES + "). " +
+      "<div style='font-size:12px;color:#465068;margin:4px 0 6px'>1) Pick the year and semester on the page. 2) Paste course numbers (any separator, max " + MAX_COURSES + "). " +
       "It types each one in Course Number and presses Search for you, every 2 s. Nothing is registered.</div>" +
-      "<textarea id='htu-sis-nums' rows='4' style='width:100%;box-sizing:border-box;font:12px monospace;border-radius:8px;border:1px solid rgba(148,163,184,.6);background:rgba(255,255,255,.8);padding:6px' placeholder='40201360 40201341 …'></textarea>" +
+      "<textarea id='htu-sis-nums' rows='4' style='width:100%;box-sizing:border-box;font:12px monospace;border-radius:8px;border:1px solid rgba(70,60,90,.2);background:rgba(255,255,255,.7);color:#1a2233;padding:6px' placeholder='40201360 40201341 …'></textarea>" +
       "<div id='htu-sis-bstatus' style='font-size:12px;margin:6px 0;min-height:16px'></div>" +
-      "<button id='htu-sis-bstart' style='width:100%;padding:9px;border-radius:10px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,rgba(210,35,52,.92),rgba(213,56,85,.88));color:#fff;border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(210,35,52,.35),inset 0 1px 0 rgba(255,255,255,.45)'>" + START_LABEL + "</button>" +
-      "<button id='htu-sis-bcopy' style='display:none;width:100%;margin-top:6px;padding:9px;border-radius:10px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.6);color:#b92433;border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);box-shadow:0 8px 22px rgba(117,34,43,.18),inset 0 1px 0 rgba(255,255,255,.95)'>Copy for AI</button>";
+      "<button id='htu-sis-bstart' style='width:100%;padding:9px;border-radius:10px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#14507f,#236da3);color:#fff;border:1px solid rgba(255,255,255,.45)'>" + START_LABEL + "</button>" +
+      "<button id='htu-sis-bcopy' style='display:none;width:100%;margin-top:6px;padding:9px;border-radius:10px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.6);color:#14507f;border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'>Copy for AI</button>";
     // Fixed markup of our own; parsed rather than set through innerHTML.
     box.append(...new DOMParser().parseFromString(panelHtml, "text/html").body.childNodes);
     doc.body.appendChild(box);
@@ -341,7 +341,7 @@
     toggle.id = "htu-sis-batch-toggle";
     toggle.textContent = "Search many courses";
     toggle.style.cssText = "position:fixed;right:230px;bottom:16px;z-index:2147483647;padding:12px 16px;border-radius:12px;font:600 13px system-ui;cursor:pointer;" +
-      "background:rgba(255,255,255,.6);color:#b92433;border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);box-shadow:0 8px 22px rgba(117,34,43,.18),inset 0 1px 0 rgba(255,255,255,.95)";
+      "background:rgba(255,255,255,.6);color:#14507f;border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)";
     toggle.addEventListener("click", () => {
       box.style.display = box.style.display === "none" ? "" : "none";
       panelUi(doc).say("Will search in: " + termLabel(doc) + ". Wrong term? Change the year/semester on the page first.");
@@ -401,7 +401,7 @@
     btn.textContent = label;
     btn.style.cssText =
       "position:fixed;right:16px;bottom:16px;z-index:2147483647;padding:12px 16px;border-radius:12px;font:600 13px system-ui;cursor:pointer;" +
-      "background:linear-gradient(135deg,rgba(210,35,52,.92),rgba(213,56,85,.88));color:#fff;border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(210,35,52,.35),inset 0 1px 0 rgba(255,255,255,.45)";
+      "background:linear-gradient(135deg,#14507f,#236da3);color:#fff;border:1px solid rgba(255,255,255,.45)";
     btn.addEventListener("click", async () => {
       const r = pageMarkdown(doc);
       remember(r);

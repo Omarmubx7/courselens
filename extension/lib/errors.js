@@ -3,9 +3,14 @@
 (function () {
   const RULES = [
     {
+      match: /native messaging host is forbidden/i,
+      title: "The video reader is set up for a different copy of CourseLens",
+      fix: "Press 'Install the video reader…' here and open the file it downloads. Videos then start by themselves.",
+    },
+    {
       match: /native messaging|native application|native host|host has exited/i,
-      title: "Transcript helper not installed for this extension ID",
-      fix: "Click 'Install the video reader…' in the CourseLens popup, and open the installer it downloads; transcripts start by themselves.",
+      title: "The video reader is not installed",
+      fix: "Press 'Install the video reader…' here and open the file it downloads. Videos then start by themselves.",
     },
     {
       match: /whisper|yt[_-]?dlp|torch|model/i,

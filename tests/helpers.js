@@ -24,7 +24,7 @@ function load(url, sample, extra) {
 }
 
 function extract(w, url) {
-  return w.HTUBridge.extractFrom(w.document, CFG, url, w.htmlToMd, { baseUrl: url });
+  return w.CourseLens.extractFrom(w.document, CFG, url, w.htmlToMd, { baseUrl: url });
 }
 
 function fromHtml(url, body) {

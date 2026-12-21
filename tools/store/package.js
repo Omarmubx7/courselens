@@ -101,15 +101,15 @@ for (const name of wanted.length ? wanted : Object.keys(TARGETS)) {
   // Firefox Developer Edition installs an .xpi from file (same bytes as the zip).
   if (name === "firefox") {
     fs.copyFileSync(zip, zip.replace(/\.zip$/, ".xpi"));
-    fs.copyFileSync(zip, path.join(latest, "htu-bridge-firefox.xpi"));
-  } else fs.copyFileSync(zip, path.join(latest, "htu-bridge-chrome.zip"));
+    fs.copyFileSync(zip, path.join(latest, "courselens-firefox.xpi"));
+  } else fs.copyFileSync(zip, path.join(latest, "courselens-chrome.zip"));
   console.log("Built " + path.relative(ROOT, zip) + " (" + Math.round(fs.statSync(zip).size / 1024) + " KB) → " + TARGETS[name].store);
 }
 fs.writeFileSync(path.join(latest, "VERSION.txt"), [
-  "HTU Bridge " + manifest.version + "  (built " + new Date().toLocaleString() + ")",
+  "CourseLens " + manifest.version + "  (built " + new Date().toLocaleString() + ")",
   "",
-  "Firefox: about:addons -> gear -> Install Add-on From File -> htu-bridge-firefox.xpi",
+  "Firefox: about:addons -> gear -> Install Add-on From File -> courselens-firefox.xpi",
   "Chrome/Edge/Brave/Opera: extensions page -> Developer mode -> Load unpacked -> chrome-unpacked folder (once);",
-  "  after each update just press the reload button on HTU Bridge.",
+  "  after each update just press the reload button on CourseLens.",
 ].join("\n") + "\n");
 console.log("Newest build also in " + path.relative(ROOT, latest) + " (fixed names)");

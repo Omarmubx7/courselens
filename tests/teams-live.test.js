@@ -112,7 +112,7 @@ test("opening a team starts a capture by itself and ends at 100 % with files cou
   assert.ok(running.length >= 2 && running.every((b) => b.team === "BPS"));
   assert.equal(t.badges[t.badges.length - 1].status, "done");
   // The card on the page shows the finished state.
-  const card = t.w.document.getElementById("htu-bridge-progress");
+  const card = t.w.document.getElementById("courselens-progress");
   assert.ok(card);
   assert.match(card.textContent, /Team ready/);
   assert.match(card.textContent, /100%/);
@@ -121,7 +121,7 @@ test("opening a team starts a capture by itself and ends at 100 % with files cou
 test("the card shows the file count and time left while files are read", async () => {
   const t = open({ frame: "hang" });
   const text = await until(() => {
-    const c = t.w.document.getElementById("htu-bridge-progress");
+    const c = t.w.document.getElementById("courselens-progress");
     return c && /File 4 of 6, about/.test(c.textContent) && c.textContent;
   });
   assert.match(text, /CourseLens is reading/);
@@ -137,7 +137,7 @@ test("stopping mid-way keeps what was read and says stopped", async () => {
   const s = await finished(t);
   assert.equal(s.status, "cancelled");
   assert.ok(s.percent < 100);
-  assert.match(t.w.document.getElementById("htu-bridge-progress").textContent, /Capture stopped/);
+  assert.match(t.w.document.getElementById("courselens-progress").textContent, /Capture stopped/);
   assert.ok(t.store["teamcancel:" + KEY], "the SharePoint frame is told to stop too");
   assert.equal(t.badges[t.badges.length - 1].status, "cancelled");
 });

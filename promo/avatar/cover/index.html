@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, height=1920"><title>Reel cover</title>
+<style>
+@font-face{font-family:Readex;src:url(assets/fonts/readex-pro-arabic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Readex;src:url(assets/fonts/readex-pro-latin-wght-normal.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#f1e4c9}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Readex,sans-serif;color:#17141a;background:radial-gradient(circle at 50% 48%,#fbf3e0 0,#f1e4c9 45%,#e6d3ad 100%)}
+div,img,svg{position:absolute}
+.t{left:65px;width:950px;text-align:center;direction:rtl;font-weight:900;line-height:1.3;white-space:nowrap}
+#a{top:272px;font-size:128px}
+#band{left:65px;width:950px;top:446px;height:200px;background:#e0262f;border:8px solid #17141a;border-radius:44px;box-shadow:0 16px 0 #17141a;transform:rotate(-2deg);display:flex;align-items:center;justify-content:center;color:#fff;font-size:112px;font-weight:900;direction:rtl;padding-bottom:14px;white-space:nowrap}
+#me{left:190px;top:652px;width:700px;height:700px;image-rendering:pixelated;filter:drop-shadow(9px 0 0 #17141a) drop-shadow(-9px 0 0 #17141a) drop-shadow(0 -9px 0 #17141a)}
+.card{background:#fff;border:7px solid #17141a;border-radius:36px;box-shadow:0 14px 0 #17141a;text-align:center;font-weight:800}
+#blind{left:70px;top:720px;width:236px;height:220px;background:#2a2a33;color:#fff;transform:rotate(-7deg)}
+#blind svg{left:21px;top:36px}#blind b{position:absolute;left:0;width:100%;bottom:16px;font-size:52px}
+#limit{left:768px;top:745px;width:246px;height:220px;transform:rotate(7deg);font-size:34px;line-height:1.3;padding-top:20px}
+#limit i{display:block;width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:#e0262f;color:#fff;font-style:normal;font-size:60px;line-height:82px}
+.pdf{width:150px;height:190px;background:#fff;border:6px solid #17141a;border-radius:18px;padding:24px 20px;box-shadow:0 10px 0 #17141a}
+.pdf i{display:block;height:12px;border-radius:6px;background:#c9cad0;margin-bottom:18px}.pdf em{display:block;font-style:normal;font-weight:900;font-size:44px;color:#e0262f;text-align:center}
+#brand{left:110px;width:860px;top:1122px;height:128px;background:#fff;display:flex;align-items:center;justify-content:center;gap:24px;font-size:54px;direction:rtl;white-space:nowrap}
+#brand img{position:static;width:84px;height:84px}
+#how{top:1372px;font-size:62px}
+.ai{top:1500px;width:190px;height:190px;display:flex;align-items:center;justify-content:center;border-radius:48px}
+.ai img{position:static;width:112px;height:112px;object-fit:contain}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="1">
+<div class="pdf" style="left:60px;top:60px;transform:rotate(-14deg)"><i></i><i></i><i></i><em>PDF</em></div>
+<div class="pdf" style="left:300px;top:30px;transform:rotate(9deg)"><i></i><i></i><i></i><em>PDF</em></div>
+<div class="pdf" style="left:640px;top:40px;transform:rotate(-8deg)"><i></i><i></i><i></i><em>PDF</em></div>
+<div class="pdf" style="left:875px;top:70px;transform:rotate(13deg)"><i></i><i></i><i></i><em>PDF</em></div>
+<div class="t" id="a">امتحانك بكرا؟</div>
+<div id="band">والإي آي أعمى!</div>
+<img id="me" src="assets/px-base.png" alt="">
+<div class="card" id="blind"><svg viewBox="0 0 200 90" width="180"><path d="M10 20Q100 90 190 20M40 52l-10 18M100 56v24M160 52l10 18" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg><b>AI</b></div>
+<div class="card" id="limit"><i>!</i>Limit<br>reached</div>
+<div class="card" id="brand"><img src="assets/courselens-eye.svg" alt=""><span><bdi>CourseLens</bdi> بيعطيه عيون</span></div>
+<div class="t" id="how">بكبسة وحدة.. المساق كله</div>
+<div class="card ai" style="left:195px"><img src="assets/ChatGPT-Logo.svg" alt=""></div>
+<div class="card ai" style="left:445px"><img src="assets/claude.svg" alt=""></div>
+<div class="card ai" style="left:695px"><img src="assets/Google_Gemini_icon_2025.svg" alt=""></div>
+</div>
+<script src="assets/gsap.min.js"></script>
+<script>window.__timelines=window.__timelines||{};window.__timelines.main=gsap.timeline({paused:true});</script>
+</body></html>

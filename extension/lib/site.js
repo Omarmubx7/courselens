@@ -32,8 +32,20 @@
 
   const matchPattern = (origin) => origin + "/*";
 
+  // Jordanian universities name their Moodle the same way: elearning.<uni>.edu.jo.
+  // "" for HTU (built in) and for any other address.
+  function detectUni(url) {
+    const u = parse(url);
+    return u && !isHtu(url) && /^elearning\.[a-z0-9-]+\.edu\.jo$/i.test(u.hostname) ? u.origin : "";
+  }
+  // What a student types: "zu" means elearning.zu.edu.jo.
+  const fromShortName = (input) => {
+    const s = String(input || "").trim();
+    return /^[a-z][a-z0-9-]*$/i.test(s) ? "https://elearning." + s.toLowerCase() + ".edu.jo" : s;
+  };
+
   const api = {
-    KEY, originOf, isHtu, normalizeOrigin, displayName, matchPattern,
+    KEY, originOf, isHtu, normalizeOrigin, displayName, matchPattern, detectUni, fromShortName,
     // sites = the saved list; true when the url is on HTU or on an added site.
     isKnown(url, sites) {
       if (isHtu(url)) return true;

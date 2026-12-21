@@ -7,13 +7,13 @@
   const platform = navigator.platform || "";
   const os = /Win/i.test(platform) ? "windows" : /Mac/i.test(platform) ? "mac" : "linux";
   const fileFor = {
-    windows: "HTU-Bridge-Transcript-Helper-Installer.cmd",
-    mac: "HTU-Bridge-Transcript-Helper-Installer.command",
-    linux: "HTU-Bridge-Transcript-Helper-Installer.sh",
+    windows: "CourseLens-Transcript-Helper-Installer.cmd",
+    mac: "CourseLens-Transcript-Helper-Installer.command",
+    linux: "CourseLens-Transcript-Helper-Installer.sh",
   };
 
   // The helper version this extension needs (host.py HELPER_VERSION).
-  const REQUIRED = 7;
+  const REQUIRED = 8;
 
   const listeners = [];
   // status: checking | missing | outdated (an older helper answers) |

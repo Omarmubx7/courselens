@@ -1,12 +1,12 @@
-# Contributing to HTU Bridge
+# Contributing to CourseLens
 
-Thanks for helping. HTU Bridge helps students study with their own AI, so changes must keep the student's login and data safe. Please read the ground rules in the [README](README.md#contributing) first.
+Thanks for helping. CourseLens helps students study with their own AI, so changes must keep the student's login and data safe. Please read the ground rules in the [README](README.md#contributing) first.
 
 ## Getting set up
 
 ```powershell
-git clone https://github.com/Omarmubx7/htu-bridge.git
-cd htu-bridge
+git clone https://github.com/Omarmubx7/courselens.git
+cd courselens
 npm install
 npm test
 ```

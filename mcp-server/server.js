@@ -1,4 +1,4 @@
-// MCP server for HTU Bridge.
+// MCP server for CourseLens.
 // Exposes 4 read-only tools: list_courses, get_page, get_assignment_criteria, search_course.
 // Connects to the Chrome extension via the native messaging host (TCP 127.0.0.1:18765).
 // Reads MCP protocol from stdin (for Claude Desktop, Claude Code, OpenCode).
@@ -44,7 +44,7 @@ function sendToExtension(payload) {
       data,
     ]);
     if (!sock || sock.destroyed) {
-      reject(new Error("Not connected to extension. Open HTU Bridge options and enable MCP Bridge, then retry."));
+      reject(new Error("Not connected to extension. Open CourseLens options and enable MCP Bridge, then retry."));
       return;
     }
     pending.set(id, { resolve, reject });
@@ -103,7 +103,7 @@ function connectToExtension() {
 const CAPABILITIES = {
   tools: {
     list_courses: {
-      description: "List all crawled courses stored in HTU Bridge.",
+      description: "List all crawled courses stored in CourseLens.",
       inputSchema: {
         type: "object",
         properties: {},
@@ -157,7 +157,7 @@ function handleMcpMessage(msg) {
         mcpResult(id, {
           protocolVersion: "2024-11-05",
           capabilities: CAPABILITIES,
-          serverInfo: { name: "htu-bridge", version: "0.7.4" },
+          serverInfo: { name: "courselens", version: "0.7.4" },
         });
       } else if (method === "notifications/initialized" || method === "initialized") {
         return; // notification

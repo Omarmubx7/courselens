@@ -1,5 +1,5 @@
 #!/bin/sh
-# Uninstalls the HTU Bridge MCP bridge native messaging host (host registration only).
+# Uninstalls the CourseLens MCP bridge native messaging host (host registration only).
 set -eu
 
 NAME="com.htu.bridge.mcp"

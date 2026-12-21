@@ -1,7 +1,9 @@
 // Course crawler (runs in the content script of the course page).
 // Same-origin fetches use the student's own session; strictly sequential with a delay.
-// Pure orchestration is exposed as HTUBridge.crawlCourse for tests.
+// Pure orchestration is exposed as CourseLens.crawlCourse for tests.
 (function () {
+  const dbg = (event, data) => { if (globalThis.HTDebug) HTDebug.log(event, data); };
+  if (globalThis.HTDebug) HTDebug.start("course tab");
   const BASE = (location.origin && /https?:/.test(location.origin)) ? location.origin : "https://elearning.htu.edu.jo";
   // In a hidden tab the browser slows page timers to about one a minute, which
   // looks frozen: there the background does the waiting.
@@ -37,8 +39,10 @@
   function ownBytes(buf) {
     try { return new Uint8Array(buf).slice(); } catch (e) {
       const view = new Uint8Array(buf.byteLength);
-      const src = new (content.Uint8Array || Uint8Array)(buf);
-      for (let i = 0; i < view.length; i++) view[i] = src[i];
+      // Some Firefox builds give content scripts no "content" object.
+      const Page = typeof content !== "undefined" && content && content.Uint8Array;
+      const src = new (Page || Uint8Array)(buf);
+      try { view.set(src); } catch (e2) { for (let i = 0; i < view.length; i++) view[i] = src[i]; }
       return view;
     }
   }
@@ -75,6 +79,7 @@
       if (/password/i.test((e && e.message) || "") || (e && e.name === "PasswordException")) {
         return "> " + label + " is password-protected, so its text is not here. Ask the student to paste its text.";
       }
+      dbg("file read failed", { kind, message: (e && e.message) || String(e) });
       return "> " + label + " text extraction failed: " + ((e && e.message) || e) + "; ask the student to paste its text.";
     }
   }
@@ -204,7 +209,7 @@
       } catch (e) { indexError = e; }
     }
     if (!targets.length && indexError) {
-      const found = (HTUBridge.activityLinks ? HTUBridge.activityLinks(parseDoc(home.html), homeUrl, modules) : []);
+      const found = (CourseLens.activityLinks ? CourseLens.activityLinks(parseDoc(home.html), homeUrl, modules) : []);
       if (found.length) targets = found;
       else throw indexError;
     }
@@ -233,12 +238,14 @@
       try {
         // One quiet second try for a dropped connection before giving the page up.
         let res;
+        const began = Date.now();
         try { res = await fetchDoc(noRedirect(url)); }
         catch (first) {
           if (isLink(url) || !/^Cannot reach/.test((first && first.message) || "")) throw first;
           await sleep(wait * 3);
           res = await fetchDoc(noRedirect(url));
         }
+        dbg("fetched", { module: cm.module, url, status: res.status, type: res.contentType, ms: Date.now() - began, size: res.bytes ? res.bytes.byteLength : (res.html || "").length });
         if (/text\/html/i.test(res.contentType || "") && res.html) {
           page = extractFrom(parseDoc(res.html), cfg, url, htmlToMd, { baseUrl: res.url || url });
           if (!page.title && cm.name) page.title = cm.name;
@@ -254,6 +261,7 @@
             course: homePage.course || "",
             section: "",
             source_url: res.url || url,
+            activity_url: url,
             captured_at: new Date().toISOString(),
             markdown: kind && (res.bytes || res.tooBig) ? await readBody(opts, res, kind) : "",
             videos: [],
@@ -264,6 +272,7 @@
       } catch (e) {
         // Signed out partway: every page after this would be empty. Stop, keep what was read.
         if (/^Session expired/.test((e && e.message) || "")) throw e;
+        dbg("activity failed", { module: cm.module, url, message: (e && e.message) || String(e) });
         page = {
           type: "other",
           title: cm.name || url,
@@ -278,6 +287,7 @@
         };
       }
       await onPage(page);
+      dbg("activity saved", { module: cm.module, textChars: (page.markdown || "").length, files: (page.files || []).length });
       done++; progress(page.title);
     }
     return { cancelled: false, done, total };
@@ -336,7 +346,7 @@
   const reply = (sendResponse, msg) => { try { sendResponse(msg); } catch (e) { /* popup closed */ } };
 
   async function resolveCourseId(cfg) {
-    return courseIdFrom(location.href) || HTUBridge.courseIdFromDoc(document, cfg) || "";
+    return courseIdFrom(location.href) || CourseLens.courseIdFromDoc(document, cfg) || "";
   }
 
   // The progress card is shared with Teams (lib/pagebar.js).
@@ -347,31 +357,62 @@
   // bars too, and stays until that work is finished.
   let watched = null; // { courseId, crawl, after: true once reading has ended }
   const videoRows = (crawl) => (globalThis.HTProgress ? HTProgress.bars(crawl).slice(1) : []);
+  let ticker = null; // looks again while a step is quiet, to say it is slow
+  function stopWatching() {
+    clearInterval(ticker);
+    ticker = null;
+    watched = null;
+  }
   function afterReading() {
     const c = watched.crawl;
     if (c && c.status === "transcribing") {
-      showBar(100, "Pages read", "Copy opens when videos and pictures finish.", videoRows(c));
+      const slow = globalThis.HTProgress ? HTProgress.slowNote(c) : "";
+      showBar(100, "Pages read. Now the videos", slow || "Keep the browser open. CourseLens says here when it is all done.", videoRows(c));
+      if (!ticker) ticker = setInterval(() => { if (watched && watched.after) afterReading(); }, 5000);
+      return;
+    }
+    const gap = globalThis.HTProgress ? HTProgress.missing(c) : { videos: 0, pictures: 0 };
+    if (c && c.transcribeError) {
+      endBar(100, "Videos were not read", "Pages are saved. Click the CourseLens icon to set up the video reader.", videoRows(c));
+    } else if (gap.videos || gap.pictures) {
+      endBar(100, "Done, with gaps", HTProgress.gotText(c) + ". Click the CourseLens icon to try the rest.", videoRows(c));
     } else {
       endBar(100, "Course ready", "Click the CourseLens icon to copy it.", videoRows(c));
-      watched = null;
     }
+    stopWatching();
+  }
+  // A pass started from the popup, or still running when the page opened, gets
+  // the card too: the student should never have to guess whether it is working.
+  function watchPass(courseId, crawl) {
+    if (watched || !crawl || crawl.status !== "transcribing") return;
+    watched = { courseId: String(courseId), crawl, after: true };
+    afterReading();
   }
   if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
-      const change = watched && area === "local" && changes["crawl:" + watched.courseId];
-      if (!change || !change.newValue) return;
-      watched.crawl = change.newValue;
+      if (area !== "local" || !globalThis.HTProgress) return;
+      const here = typeof location !== "undefined" ? courseIdFrom(location.href) : "";
+      if (!watched && here) {
+        const found = HTProgress.changed(null, changes, here);
+        if (found) watchPass(here, found);
+        return;
+      }
+      if (!watched) return;
+      const next = HTProgress.changed(watched.crawl, changes, watched.courseId);
+      if (!next) return;
+      watched.crawl = next;
       if (watched.after) afterReading();
     });
   }
 
   async function startCrawl(msg) {
     if (crawling) throw new Error("A crawl is already running");
-    const cfg = await HTUBridge.loadConfig();
+    const cfg = await CourseLens.loadConfig();
     const courseId = msg.courseId || (await resolveCourseId(cfg));
     if (!courseId) throw new Error("Not a course page");
 
     crawling = true; cancelled = false;
+    dbg("crawl start", { contentObject: typeof content, pageFetch: typeof content !== "undefined" && !!content && typeof content.fetch === "function" });
     const startedAt = Date.now();
     let percent = 0;
     let detail = "";
@@ -382,7 +423,7 @@
       const result = await crawlCourse({
         cfg, htmlToMd: globalThis.htmlToMd, courseId,
         fetchDoc: defaultFetchDoc, postJson: defaultPostJson,
-        extractFrom: HTUBridge.extractFrom,
+        extractFrom: CourseLens.extractFrom,
         skip: msg.skip || [],
         shouldStop: () => cancelled,
         onPage: (page) => send({ action: "crawlPage", courseId, page }),
@@ -404,6 +445,7 @@
       return result;
     } catch (e) {
       watched = null;
+      dbg("crawl failed", e);
       endBar(percent, "Capture stopped", "Open CourseLens to see why.");
       await notify({ action: "crawlError", courseId, error: e && e.message ? e.message : String(e) });
       throw e;
@@ -433,9 +475,9 @@
   // Fill the student profile from the course the student opened: course codes
   // feed pack lookup, language comes from the page.
   async function syncProfile(cfg) {
-    const type = HTUBridge.detectType(cfg, location.href);
+    const type = CourseLens.detectType(cfg, location.href);
     if (type === "other") return null;
-    const info = HTUBridge.courseInfo(document, cfg, type);
+    const info = CourseLens.courseInfo(document, cfg, type);
     if (!info.courseCode) return null;
 
     const { profile = {} } = await chrome.storage.sync.get("profile");
@@ -461,32 +503,66 @@
   const shouldAutoStart = (status, auto, now, version) =>
     HTAutoRule.shouldAutoStart(status, !!(auto && auto.crawl_on_course_open), auto && auto.skip_if_fresh_hours, now, version);
 
+  // The newest "updatedAt" may be in the course's progress record.
+  const withProgress = (all, k) => (globalThis.HTProgress ? HTProgress.merge(all[k], all[HTProgress.keyFor(k.slice(6))]) : all[k]);
+
+  // Another tab is reading a course right now: wait, so eLearning never gets two
+  // crawls at once from this computer.
+  async function otherCourseReading(courseId) {
+    const all = (await chrome.storage.local.get(null)) || {};
+    return Object.keys(all).some((k) => k.startsWith("crawl:") && k !== "crawl:" + courseId &&
+      all[k] && all[k].status === "running" && !isStale(withProgress(all, k), Date.now()));
+  }
+
   async function autoStart() {
-    const cfg = await HTUBridge.loadConfig();
+    const cfg = await CourseLens.loadConfig();
     const auto = cfg.auto || {};
     if (!auto.crawl_on_course_open) return null;
-    if (document.visibilityState === "hidden") return null;
+    if (document.visibilityState === "hidden") {
+      dbg("waiting for the tab to be shown");
+      return new Promise((resolve) => {
+        const shown = () => {
+          if (document.visibilityState === "hidden") return;
+          document.removeEventListener("visibilitychange", shown);
+          resolve(autoStart());
+        };
+        document.addEventListener("visibilitychange", shown);
+      });
+    }
     // Only a course home page starts the course crawl and fills the profile.
-    if (HTUBridge.detectType(cfg, location.href) !== "course_home") return null;
+    if (CourseLens.detectType(cfg, location.href) !== "course_home") return null;
     await syncProfile(cfg);
     const courseId = await resolveCourseId(cfg);
     if (!courseId) return null;
     const status = await chrome.runtime.sendMessage({ action: "crawlGet", courseId }).catch(() => null);
     const version = chrome.runtime.getManifest ? chrome.runtime.getManifest().version : "";
-    if (!shouldAutoStart(status, auto, Date.now(), version)) return null;
+    const start = shouldAutoStart(status, auto, Date.now(), version);
+    dbg("auto read", { start, course: courseId, status: status && status.status, lastUpdate: status && status.updatedAt });
+    if (!start) { watchPass(courseId, status); return null; }
+    if (await otherCourseReading(courseId)) {
+      dbg("waiting for another course to finish", { course: courseId });
+      await sleep(auto.busy_retry_ms || 5000);
+      return autoStart();
+    }
     const resume = isStale(status, Date.now());
     const skip = resume ? (status.pages || []).map((p) => p.source_url).filter(Boolean) : [];
     return startCrawl({ courseId, resume, skip, courseTitle: (status && status.courseTitle) || "" });
   }
 
-  HTUBridge.crawlCourse = crawlCourse;
-  HTUBridge.startCrawl = startCrawl;
-  HTUBridge.syncProfile = syncProfile;
-  HTUBridge.shouldAutoStart = shouldAutoStart;
-  HTUBridge.autoStart = autoStart;
+  CourseLens.crawlCourse = crawlCourse;
+  CourseLens.startCrawl = startCrawl;
+  CourseLens.syncProfile = syncProfile;
+  CourseLens.shouldAutoStart = shouldAutoStart;
+  CourseLens.autoStart = autoStart;
 
   if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) {
-    setTimeout(() => { autoStart().catch(() => {}); }, 500);
+    setTimeout(() => { autoStart().catch((e) => dbg("auto read failed", e)); }, 500);
+    // What the browser does to the tab while it is being read.
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("visibilitychange", () => { if (crawling) dbg("tab " + document.visibilityState); });
+      document.addEventListener("freeze", () => { if (crawling) dbg("tab frozen by the browser"); });
+      addEventListener("pagehide", () => { if (crawling) dbg("tab closed or left while reading"); });
+    }
   }
 })();
 

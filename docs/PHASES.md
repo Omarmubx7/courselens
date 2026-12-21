@@ -91,7 +91,7 @@
 - [x] 0.9.20: a team's channel is captured by itself when opened (shared rule `lib/auto-rule.js`, same as the course crawl; `teams.auto` in config); the walk scrolls up in paced steps (`teams.scroll`) to load the whole history, merging as it goes; cancel via `teamsCancel`; posts keep names and times, empty bullets and the reply's channel label are dropped
 - [x] 0.9.21: fixes from the second real export: posts saved by older versions are tidied when the file is built; a thread header that only shows the channel name is no longer a reply; attachments keep real file names only (no "More actions" / "Share")
 - [x] 0.9.22: files are read from SharePoint through its REST address in the student's session (checked read-only on the real site: library list, folder listing, a PDF downloaded intact): the channel's folder, `Class Files` (assignment files in `Assignments/<task name>`, matched to the assignment cards), `Class Materials`; PDF/Word/PowerPoint/Excel/text read with the course readers, CSV = header + first rows; `Student Work` is never opened; the Shared tab is opened by itself once so its frame loads, then the Posts tab is restored
-- [x] 0.9.23: Teams shows the same progress as a course: one capture state per team; the card on the page ("HTU Bridge is reading", percent, bar, "File 4 of 6, about 10 sec left", then "Team ready" / "Capture stopped"); the percent on the toolbar icon (`!` on error); the popup hero ("Capturing team… 42%", bar, detail), a Stop button, "Continue capture" after a closed tab or Stop, and "Capture again". History is 0-40 % (an estimate: its length is unknown), file listing 40-45 %, file reading 45-100 % (exact). The progress card is now one shared file (`lib/pagebar.js`) used by courses and Teams
+- [x] 0.9.23: Teams shows the same progress as a course: one capture state per team; the card on the page ("CourseLens is reading", percent, bar, "File 4 of 6, about 10 sec left", then "Team ready" / "Capture stopped"); the percent on the toolbar icon (`!` on error); the popup hero ("Capturing team… 42%", bar, detail), a Stop button, "Continue capture" after a closed tab or Stop, and "Capture again". History is 0-40 % (an estimate: its length is unknown), file listing 40-45 %, file reading 45-100 % (exact). The progress card is now one shared file (`lib/pagebar.js`) used by courses and Teams
 - [x] 0.9.24: Teams is automatic like HTU: the Teams/SharePoint sites are normal `host_permissions` (no "turn on Teams" step; the popup shows a button only if a browser such as Firefox has not granted them). Fixes from the owner's first live run (53 files read): less lag (the page watcher looks at most every 2.5 s and checks a team once per visit, not on every redraw) and the history walk no longer ends early when the Teams tab is in the background
 - [x] 0.9.25: the Teams copy (and Save) starts with the same HTU/Pearson context pack and student profile as the course and page copies, after the front-matter, controlled by the same "Include HTU/Pearson context" tick
 - [x] 0.9.26: fix for the Shared-files stage hanging: PDF/Office parsing runs on the SharePoint page's own thread (pdf.js falls back to its fake worker there), so big files froze it. Now: files over 8 MB are listed but not parsed, each file has a 45 s time limit, the card names the file being opened ("File 12 of 53: name (13 MB)"), partial results are saved every 8 files, and the Teams tab gives up on a frame silent for 90 s, keeps what was read, and returns to Posts
@@ -120,7 +120,7 @@
 - [x] Store listing draft (`docs/STORE.md`: single purpose, permission justifications, reviewer notes), icons (16/32/48/128)
 - [x] Transcript helper one-button install/uninstall for Windows/macOS/Linux + in-extension setup page with self-check
 - [x] Store pictures: 5 screenshots 1280×800 + 440×280 tile in `docs/store/` (`npm run store-shots`)
-- [x] Store upload zip: `npm run package` → `dist/htu-bridge-<version>-chrome.zip` (checks icons, hosts, config sync); `activeTab` dropped again
+- [x] Store upload zip: `npm run package` → `dist/courselens-<version>-chrome.zip` (checks icons, hosts, config sync); `activeTab` dropped again
 - [x] STORE.md rewritten field by field for the dashboard; PRIVACY.md updated (permissions in plain words, contact link)
 - [x] New logo: "bridge H" (two pillars joined by an arch) on the blue → indigo gradient; popup header uses it (`python tools/icon/make_icon.py`)
 - [x] Free device testing guide (`docs/TESTING.md`: zip → Load unpacked)
@@ -156,7 +156,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [ ] Owner runs the `docs/TESTING.md` checklist on a second device (Chrome or Brave), including SIS batch search and the Examiner prompt on a real course
 - [ ] 3–5 pilot students from different majors install the zip; each does one full course + one SIS search
 - [x] Feedback sends itself: popup opens bridge.mubx.dev/feedback.html, `feedback-worker/` emails each submission (live)
-- [x] 0.9.31: popup redesign (site banner and colour, labelled action list), several AI chats in setup, "Rate HTU Bridge" link
+- [x] 0.9.31: popup redesign (site banner and colour, labelled action list), several AI chats in setup, "Rate CourseLens" link
 - [ ] 0.9.31: try it in Brave on eLearning, Portal and Teams, then package and upload to the stores
 - [ ] Collect: which step confused them, what the AI got wrong, briefs where the Criteria target missed or cut a criterion (send the brief PDF name, not the student's work)
 
@@ -178,7 +178,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [ ] Release routine: bump version → `npm test` → `npm run package` → upload → note changes in the store listing
 
 ## Phase 8e: Every browser
-- [x] Firefox build (`dist/htu-bridge-<v>-firefox.zip`): event-page background with the same libraries, fixed add-on id `htu-bridge@htu-bridge`, `data_collection_permissions: none`, options as `options_ui`
+- [x] Firefox build (`dist/courselens-<v>-firefox.zip`): event-page background with the same libraries, fixed add-on id `htu-bridge@htu-bridge`, `data_collection_permissions: none`, options as `options_ui`
 - [x] Firefox page-context requests (`content.fetch`) so the crawl uses the student's own session there too
 - [x] Popup asks to "Allow access to HTU sites" when Firefox has site access switched off
 - [x] Transcript helper and MCP bridge installers register for Firefox (`allowed_extensions`, Mozilla registry key / folders) and for Brave/Edge on Mac/Linux
@@ -237,3 +237,42 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] 0.14.0: "Save picture pages" (images + zip, no PyTorch needed); private Drive videos and Google Docs/Slides/Sheets via the student's own sign-in (optional permission); forum discussions (10 per forum); `unlimitedStorage`; files up to 200 MB
 - [ ] Quiz questions: not read on purpose (opening an attempt starts a graded attempt)
 
+
+## 0.16.0: reliability and weak laptops
+- [x] Firefox reads PDF and Word files; a course opened in a background tab is read
+- [x] One or two jobs at once by memory and threads; idle model unloaded on small laptops
+- [x] Progress stored apart from the course pages
+- [ ] A new page still rewrites the whole course
+- [ ] Owner: check the progress bars on a real course in Chrome and Firefox
+- [ ] Owner: decide on raising `HELPER_VERSION` so installed video readers update
+
+## 0.16.1: honest progress
+- [x] Copy for AI copies the whole course in one press
+- [x] Missing videos are said plainly; slow steps are named; the page card follows any transcript pass
+- [x] Video reader version 8 (students are asked to update); allowed extension IDs are kept on reinstall
+- [x] Copies installed by hand say when a newer release is out
+- [x] Old name removed from everything except installed IDs and folders
+- [ ] Owner: retest Chrome after installing the video reader from that copy
+- [ ] Owner: publish a release (README links to `courselens-*` files that do not exist yet)
+- [x] Popup: one main action, extras under More options
+- [x] Choose weeks: only ticked weeks are copied, saved and transcribed
+- [x] One palette (the setup page's) for popup, SIS panel, page card and badge
+
+## 0.16.2
+- [x] Choose weeks; one main button in the popup
+- [x] Soft light glass design; eLearning red, portal blue, Teams purple
+- [x] Key words bold in popup and setup messages
+- [x] University asked once, in setup
+
+## 0.16.3
+- [x] Another university: HTU buttons, Teams, rules and wording disappear by themselves
+
+## 0.16.4
+- [x] elearning.<uni>.edu.jo is recognised and added in one press; setup accepts the short name
+- [ ] Owner: try it on a real non-HTU eLearning
+
+## 0.16.5
+- [x] Browser start: reminder on the icon for an old video reader or a newer hand-install release
+- [x] Safety check written down (docs/SAFETY_CHECK.md)
+- [ ] Owner: publish release v0.16.6; upload to both stores
+- [x] Upgrade the bundled pdf.js to 4.2.67 or newer (0.16.6: 4.10.38)

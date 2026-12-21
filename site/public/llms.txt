@@ -1,26 +1,30 @@
 # CourseLens
 
-> CourseLens is a free browser extension, available now for Firefox, Chrome, Edge and Brave, for students of Al Hussein Technical University (HTU) in Amman, Jordan. It reads the student's own HTU eLearning (Moodle) course in their signed-in browser and turns it into one Markdown file for the AI chat they already use (ChatGPT, Claude, Gemini, Copilot, DeepSeek). Nothing is uploaded.
+> CourseLens is a free browser extension, available now for Firefox, Chrome, Edge and Brave, for university students whose courses run on Moodle. Built first for Al Hussein Technical University (HTU) in Jordan and also tested at the University of Jordan and Zarqa University. It reads the student's own eLearning course in their signed-in browser and turns it into one Markdown file for the AI chat they already use (ChatGPT, Claude, Gemini, Copilot, DeepSeek). Nothing is uploaded.
 
 ## What it does
 - Reads every lecture page, PDF, Word and PowerPoint file in a course, one page at a time, and shows the time left.
-- Puts every Pass, Merit and Distinction criterion from the assignment brief (Pearson BTEC) in one table.
+- Turns lecture videos into transcripts on the student's own computer, using a free video reader for Windows, macOS or Linux (about 1 GB or more to download).
+- Lets the student choose which weeks go into the file.
+- Puts the assignment requirements and marking criteria from the brief in one table (at HTU: Pass, Merit and Distinction).
 - Lists what the student still has to hand in, and when, first.
 - Builds a semester plan with every deadline from all courses in date order.
-- On the HTU SIS, copies any page and searches the offered sections for many course numbers. It only reads.
+- For HTU students: on the SIS, copies any page and searches the offered sections for many course numbers. It only reads.
 - Adds a study prompt: the AI coaches the student through each criterion and checks drafts like an examiner, and never writes work the student submits.
 - English and Arabic.
 
 ## Privacy
 - No account, no server, no analytics, no ads. It never sees the student's password or cookies.
-- It works only on elearning.htu.edu.jo and sis.htu.edu.jo. Files the student handed in are never opened.
+- It works on the HTU sites and on any other eLearning site only after the student allows it. Files the student handed in are never opened.
 
 ## Questions
 - Is it free? Yes. There is no paid version. Your AI chat has its own free and paid plans.
 - Is this cheating? It is a study aid. It tells your AI to explain, plan, quiz and give feedback, and never to write work you submit. Your course's AI rules still apply, so declare AI use when the brief asks.
-- Is it made by HTU? No. It is a student project and is not connected to HTU, Moodle or Pearson.
+- Is it made by a university? No. It is an independent student project, not connected to any university, Moodle or Pearson.
+- Which universities work? Any whose eLearning runs on Moodle.
+- How do updates work? Store copies update by themselves.
 - Which browsers work? Firefox and Chrome-based browsers such as Chrome, Edge and Brave, on a laptop or desktop.
-- What can't it read? Pictures, scanned PDFs, old .doc and .ppt files, .zip and Packet Tracer files, and outside websites. The file tells your AI when something is missing.
+- What can't it read? Packet Tracer and other special files, and most outside websites. Text inside pictures and scanned pages needs the free video reader, and very old Office files may come out rough. The file tells your AI when something is missing.
 - My chat says the file is too long Use Save as file in the popup and upload the file to your chat instead of pasting it.
 
 ## Links
@@ -29,6 +33,6 @@
 - [Home page](https://courselens.mubx.dev/)
 - [Privacy policy](https://courselens.mubx.dev/privacy.html)
 
-Not connected to HTU, Moodle, Pearson or Vimeo.
+Not connected to any university, Moodle, Pearson or Vimeo.
 
-بالعربية: CourseLens إضافة مجانية للمتصفح لطلاب جامعة الحسين التقنية. تحوّل مساقك على منصة eLearning إلى ملف واحد تلصقه في الذكاء الاصطناعي الذي تستخدمه، ولا يُرفع شيء إلى أي خادم.
+بالعربية: CourseLens إضافة مجانية للمتصفح لطلاب الجامعات التي تستخدم Moodle. تحوّل مساقك على منصة eLearning إلى ملف واحد تلصقه في الذكاء الاصطناعي الذي تستخدمه، ولا يُرفع شيء إلى أي خادم.

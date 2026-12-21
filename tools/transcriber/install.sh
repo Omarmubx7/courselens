@@ -89,7 +89,22 @@ install_manifest() {
   dir="$1"
   if [ -d "$(dirname "$dir")" ]; then
     mkdir -p "$dir"
+    old=""
+    [ -f "$dir/$HOST_NAME.json" ] && old=$(cat "$dir/$HOST_NAME.json")
     printf '%s' "$MANIFEST" > "$dir/$HOST_NAME.json"
+    # Keep the copies allowed before (a store install and a local one).
+    [ -n "$old" ] && printf '%s' "$old" | python3 -c '
+import json, sys
+path = sys.argv[1]
+new = json.load(open(path))
+try:
+    before = json.load(sys.stdin).get("allowed_origins", [])
+except ValueError:
+    before = []
+if "allowed_origins" in new:
+    new["allowed_origins"] = list(dict.fromkeys(before + new["allowed_origins"]))
+    json.dump(new, open(path, "w"), indent=2)
+' "$dir/$HOST_NAME.json"
     echo "    OK  $dir/$HOST_NAME.json"
   fi
 }

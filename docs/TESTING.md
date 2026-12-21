@@ -1,4 +1,4 @@
-# Test HTU Bridge on another device (free, no store account)
+# Test CourseLens on another device (free, no store account)
 
 Chrome, Brave and Edge can run an extension straight from a folder ("unpacked") in Developer mode. No store account, no fee, and it works fully, including your sign-in.
 
@@ -7,32 +7,32 @@ Chrome, Brave and Edge can run an extension straight from a folder ("unpacked") 
 npm run package
 ```
 This makes two files in `dist/`:
-- `htu-bridge-<version>-chrome.zip` for Chrome, Brave, Edge, Opera, Vivaldi
-- `htu-bridge-<version>-firefox.zip` (and the same file as `.xpi`) for Firefox
+- `courselens-<version>-chrome.zip` for Chrome, Brave, Edge, Opera, Vivaldi
+- `courselens-<version>-firefox.zip` (and the same file as `.xpi`) for Firefox
 
 The newest build is **always also in `dist/latest/`** with the same names every time:
-- `htu-bridge-firefox.xpi` for Firefox
-- `htu-bridge-chrome.zip` and the unpacked folder `chrome-unpacked/` for Chrome-type browsers
+- `courselens-firefox.xpi` for Firefox
+- `courselens-chrome.zip` and the unpacked folder `chrome-unpacked/` for Chrome-type browsers
 - `VERSION.txt` says which version it is
 
 Send the right one to the other device (USB stick, Google Drive, WhatsApp to yourself…).
 
 ## On the other device: Chrome, Brave, Edge, Opera, Vivaldi (Windows, Mac or Linux)
-1. **Unzip** it into a folder that will stay put, e.g. `Documents\HTU Bridge`. Don't delete the folder later: the browser runs the extension from it.
+1. **Unzip** it into a folder that will stay put, e.g. `Documents\CourseLens`. Don't delete the folder later: the browser runs the extension from it.
 2. Open the extensions page:
    - Chrome: `chrome://extensions`
    - Brave: `brave://extensions`
    - Edge: `edge://extensions`
 3. Turn on **Developer mode** (switch at the top right; in Edge it's on the left).
 4. Click **Load unpacked** and pick the unzipped folder (the one that has `manifest.json` directly inside it).
-5. Pin it: puzzle-piece icon in the toolbar → pin **HTU Bridge**.
+5. Pin it: puzzle-piece icon in the toolbar → pin **CourseLens**.
 
 ## Firefox Developer Edition: keep it installed (free, no signing)
 Developer Edition (and Nightly) can run add-ons Mozilla has not signed. Normal Firefox can't.
 1. Open `about:config`, accept the warning, search `xpinstall.signatures.required` and set it to **false** (double-click).
-2. Open `about:addons` → gear icon ⚙ → **Install Add-on From File…** → pick `htu-bridge-<version>-firefox.xpi`.
+2. Open `about:addons` → gear icon ⚙ → **Install Add-on From File…** → pick `courselens-<version>-firefox.xpi`.
 3. Click **Add**. If Firefox asks about access to `elearning.htu.edu.jo` and `sis.htu.edu.jo`, allow it.
-4. Pin it: puzzle-piece icon in the toolbar → gear next to HTU Bridge → **Pin to Toolbar**.
+4. Pin it: puzzle-piece icon in the toolbar → gear next to CourseLens → **Pin to Toolbar**.
 It stays installed after restarts. To update: install the newer `.xpi` the same way.
 
 Automatic check on your computer (uses a throwaway profile, not yours): `npm run package` then `npm run firefox-check`.
@@ -46,7 +46,7 @@ It stays until Firefox is closed; load it again next time.
 
 **Keep it installed (still free):** submit the Firefox zip to addons.mozilla.org as **"On your own"** (unlisted). Mozilla checks it and gives you back a signed `.xpi` in minutes; drag that `.xpi` into any Firefox to install it for good. Normal Firefox only installs signed add-ons, which is why this step exists.
 
-If the popup says **"Allow access to HTU sites"**, press it and accept: Firefox lets people switch site access off, and HTU Bridge can't read HTU pages without it.
+If the popup says **"Allow access to HTU sites"**, press it and accept: Firefox lets people switch site access off, and CourseLens can't read HTU pages without it.
 
 Transcript helper on Firefox: install it from the setup page inside Firefox (More options → Install the video reader…). It registers for Firefox under the add-on id `htu-bridge@htu-bridge`.
 
@@ -61,9 +61,9 @@ Transcript helper on Firefox: install it from the setup page inside Firefox (Mor
 - [ ] Optional: More options → "Install the video reader…" → install → "Check my installation".
 
 ## Updating the test copy
-On this computer: run `npm run package`, then in Chrome press ↻ reload on HTU Bridge (if you loaded `dist/latest/chrome-unpacked`), or in Firefox install `dist/latest/htu-bridge-firefox.xpi` again.
+On this computer: run `npm run package`, then in Chrome press ↻ reload on CourseLens (if you loaded `dist/latest/chrome-unpacked`), or in Firefox install `dist/latest/courselens-firefox.xpi` again.
 
-On another device: Make a new zip, unzip it **over the same folder** (replace files), then press the ↻ reload arrow on the HTU Bridge card in the extensions page. Your saved courses stay.
+On another device: Make a new zip, unzip it **over the same folder** (replace files), then press the ↻ reload arrow on the CourseLens card in the extensions page. Your saved courses stay.
 
 ## Good to know
 - Chrome may show a "Disable developer mode extensions" bubble on start. Click away / Cancel; it's only a reminder.

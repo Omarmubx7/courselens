@@ -1,6 +1,6 @@
-# HTU Bridge MCP Bridge (Phase 4)
+# CourseLens MCP Bridge (Phase 4)
 
-Local read-only bridge between the HTU Bridge Chrome extension and MCP clients
+Local read-only bridge between the CourseLens Chrome extension and MCP clients
 (Claude Desktop, Claude Code, OpenCode, etc.). Exposes four tools:
 
 - `list_courses` — list all crawled courses
@@ -17,7 +17,7 @@ MCP Server (server.js)
         ↕ localhost TCP (127.0.0.1:18765)
 MCP Native Host (host.py)
         ↕ Chrome native messaging
-HTU Bridge Extension (service worker)
+CourseLens Extension (service worker)
         ↕ chrome.storage.local (crawled course data)
 ```
 
@@ -26,7 +26,7 @@ Read-only by default: MCP tools can only read data the student has already crawl
 
 ## Install
 
-1. Load the HTU Bridge extension (`chrome://extensions` → Load unpacked → `extension/`).
+1. Load the CourseLens extension (`chrome://extensions` → Load unpacked → `extension/`).
 2. Copy the extension ID from its card.
 3. Run the installer for your OS:
 
@@ -40,7 +40,7 @@ Read-only by default: MCP tools can only read data the student has already crawl
    ./mcp-server/install.sh <id>
    ```
 
-4. In the HTU Bridge extension, open **Options** and click **Enable MCP Bridge** to approve pairing.
+4. In the CourseLens extension, open **Options** and click **Enable MCP Bridge** to approve pairing.
 5. Configure your MCP client to run: `node <path-to-repo>/mcp-server/server.js`
 
 ## MCP Client Configuration
@@ -52,9 +52,9 @@ Add to `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "htu-bridge": {
+    "courselens": {
       "command": "node",
-      "args": ["/full/path/to/htu-bridge/mcp-server/server.js"]
+      "args": ["/full/path/to/courselens/mcp-server/server.js"]
     }
   }
 }
@@ -63,7 +63,7 @@ Add to `claude_desktop_config.json`:
 ### Claude Code
 
 ```bash
-claude mcp add htu-bridge node /full/path/to/htu-bridge/mcp-server/server.js
+claude mcp add courselens node /full/path/to/courselens/mcp-server/server.js
 ```
 
 ### OpenCode
@@ -72,9 +72,9 @@ Add to your OpenCode MCP config:
 
 ```json
 {
-  "htu-bridge": {
+  "courselens": {
     "command": "node",
-    "args": ["/full/path/to/htu-bridge/mcp-server/server.js"]
+    "args": ["/full/path/to/courselens/mcp-server/server.js"]
   }
 }
 ```
