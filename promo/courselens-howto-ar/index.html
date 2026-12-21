@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, height=1920"><title>CourseLens how-to reel</title>
+<style>
+@font-face{font-family:Readex;src:url(assets/fonts/readex-pro-arabic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Readex;src:url(assets/fonts/readex-pro-latin-wght-normal.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2700-27BF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#f2f3f5}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Readex,sans-serif;color:#17141a}
+.clip{position:absolute;inset:0;overflow:hidden}.in,.safe{position:absolute;inset:0}.safe{transform-origin:0 0;transform:translate(119px,106px) scale(.78)}
+.av,.ai,.cur,.paper,.spark{position:absolute}.av{image-rendering:pixelated;z-index:3;-webkit-mask-image:linear-gradient(#000 86%,transparent 100%);mask-image:linear-gradient(#000 86%,transparent 100%);filter:drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 -6px 0 #fff)}.av img,.av div{image-rendering:pixelated}
+.cur{z-index:6}
+.big{position:absolute;left:20px;width:1040px;text-align:center;font-weight:800;line-height:1.3}
+.win{position:absolute;left:60px;width:960px;background:#fff;border:9px solid #17141a;border-radius:52px;box-shadow:0 22px 0 #17141a;overflow:hidden;direction:ltr}
+.bar{height:100px;border-bottom:8px solid #17141a;background:#e7e8ec;display:flex;align-items:center;gap:18px;padding:0 36px}
+.bar i{width:30px;height:30px;border-radius:50%;background:#17141a}.bar i:first-child{background:#e0262f}
+.bar span{margin-left:20px;font-size:52px;font-weight:700}
+.pad{padding:28px 48px}
+label{display:block;font-size:48px;font-weight:800;line-height:1.3;margin-bottom:6px}
+.field{height:96px;border:7px solid #17141a;border-radius:30px;font-size:54px;font-weight:600;line-height:82px;padding:0 34px;margin-bottom:18px;white-space:nowrap}
+.field.url{color:#e0262f;font-size:62px}
+.ok{font-size:54px;font-weight:800;color:#157f43}
+.h{font-size:66px;font-weight:800}
+.btn{position:absolute;left:100px;width:880px;height:180px;border-radius:70px;border:9px solid #17141a;font-size:82px;font-weight:800;display:grid;place-items:center;box-shadow:0 22px 0 #17141a;direction:ltr}
+.btn.red{background:#e0262f;color:#fff}.btn.white{background:#fff}
+.btn.tall{left:60px;width:960px;height:200px;font-size:80px}
+.done{position:absolute;left:0;right:0;bottom:0;height:124px;background:#157f43;color:#fff;font-size:64px;font-weight:800;display:grid;place-items:center}
+.done.float{left:280px;right:280px;bottom:auto;border-radius:62px;border:8px solid #17141a}
+.term{font-size:50px;font-weight:700;line-height:1.3;padding-top:16px}.ln::first-letter{color:#157f43}
+.course{display:flex;align-items:center;gap:40px;border:7px solid #17141a;border-radius:36px;padding:28px;margin-bottom:28px;background:#fff}
+.course em{width:110px;height:110px;border-radius:28px;background:#e0262f}.course b{font-size:66px}
+.course.dim{opacity:.35}.course.dim i{width:420px;height:34px;border-radius:17px;background:#17141a}
+.track{height:56px;border:7px solid #17141a;border-radius:28px;margin:26px 0 40px;overflow:hidden}
+#fill{height:100%;width:100%;background:#e0262f;transform-origin:0 50%}
+.chips{display:flex;gap:18px}.chips span{font-size:46px;font-weight:700;border:6px solid #17141a;border-radius:40px;padding:6px 22px}
+.ai{width:210px;text-align:center;font-size:46px;font-weight:700;direction:ltr}
+.ai img,.plus{display:block;width:210px;height:210px;padding:40px;object-fit:contain;background:#fff;border:8px solid #17141a;border-radius:56px;box-shadow:0 20px 0 #17141a;margin-bottom:30px}
+.plus{padding:0;font-size:130px;line-height:185px}
+#pick{position:absolute;left:281px;top:368px;width:254px;height:254px;border:16px solid #e0262f;border-radius:74px}
+.paper{width:220px;height:270px;background:#fff;border:7px solid #17141a;border-radius:22px;padding:30px;left:430px;top:200px;opacity:0;z-index:4}
+.paper i{display:block;height:14px;border-radius:7px;background:#c9cad0;margin-bottom:22px}
+.paper em{font-style:normal;font-weight:800;font-size:48px;color:#e0262f;display:block;text-align:center;direction:rtl}
+.spark{font-size:130px;color:#ffd60a;-webkit-text-stroke:7px #17141a;z-index:5}.spark.s0{left:20px;top:720px}.spark.s1{left:930px;top:800px}
+#lap{position:absolute;left:90px;top:220px;width:900px;height:420px;background:#fff;border:22px solid #17141a;border-radius:50px}
+#base{position:absolute;left:30px;top:640px;width:1020px;height:52px;background:#17141a;border-radius:0 0 60px 60px}
+#vid{position:absolute;left:50px;top:80px;width:290px;height:220px;border-radius:34px;background:#e0262f;color:#fff;display:grid;place-items:center;font-size:100px}
+#vid b{font-weight:400}
+#arrow{position:absolute;left:370px;top:110px;font-size:120px;font-weight:800;width:130px;text-align:center}
+#doc{position:absolute;left:520px;top:80px;width:290px;padding-top:12px}#doc i{display:block;height:28px;border-radius:14px;background:#17141a;margin-bottom:28px;transform-origin:0 50%}
+#local{position:absolute;left:250px;top:615px;width:580px;height:110px;border-radius:55px;background:#157f43;color:#fff;border:8px solid #17141a;font-size:52px;font-weight:800;display:grid;place-items:center;direction:ltr;z-index:4}
+#chat{position:absolute;left:60px;top:240px;width:960px;height:470px;background:#fff;border:9px solid #17141a;border-radius:52px;box-shadow:0 22px 0 #17141a;direction:ltr}
+#msg,#rep{position:absolute;width:760px;border-radius:40px;padding:26px 34px;font-size:54px;font-weight:700;line-height:1.3}
+#msg{right:30px;top:36px;background:#e0262f;color:#fff}#rep{left:30px;top:236px;background:#e7e8ec}
+#bio{position:absolute;left:90px;top:225px;width:900px;height:220px;background:#fff;border:9px solid #17141a;border-radius:110px;box-shadow:0 22px 0 #17141a;display:flex;align-items:center;justify-content:center;gap:44px;direction:ltr}
+#bio b{display:block;font-size:72px;font-weight:800}#bio u{display:block;font-size:50px;font-weight:700;color:#e0262f;text-underline-offset:10px}
+#bigeye{position:absolute;left:130px;top:200px}#endeye{position:absolute;left:390px;top:225px}
+.cap{position:absolute;left:40px;width:1000px;text-align:center;direction:rtl;opacity:0}
+.cap p{display:inline-block;background:#17141a;border:6px solid #fff;border-radius:36px;padding:14px 40px;font-size:70px;font-weight:800;line-height:1.45;color:#fff}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="46">
+<section id="sc0" class="clip" data-start="0" data-duration="2.86" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#f2f3f5"><div class="in"><div class="safe"><div id="bio"><svg viewBox="0 0 400 220" width="120" style="display:block;overflow:visible"><path d="M10 110Q200 -70 390 110Q200 290 10 110Z" fill="#fff" stroke="#17141a" stroke-width="12"/><circle cx="200" cy="110" r="64" fill="#e0262f"/><circle cx="200" cy="110" r="28" fill="#17141a"/><circle cx="222" cy="88" r="11" fill="#fff"/></svg><div><b>CourseLens</b><u>courselens.mubx.dev</u></div></div><svg id="cur0" class="cur" style="left:800px;top:370px" viewBox="0 0 60 80" width="110"><path d="M4 4v60l16-14l10 24l13-6l-10-23h22z" fill="#fff" stroke="#17141a" stroke-width="6" stroke-linejoin="round"/></svg><div id="a0" class="av" style="left:0px;top:530px;width:1080px;height:1080px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc1" class="clip" data-start="2.86" data-duration="3.34" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#17141a"><div class="in"><div class="safe"><div id="bigeye"><svg viewBox="0 0 400 220" width="820" style="display:block;overflow:visible"><path d="M10 110Q200 -70 390 110Q200 290 10 110Z" fill="#fff" stroke="#17141a" stroke-width="12"/><circle cx="200" cy="110" r="64" fill="#e0262f"/><circle cx="200" cy="110" r="28" fill="#17141a"/><circle cx="222" cy="88" r="11" fill="#fff"/></svg></div><div id="name" class="big" style="top:615px;font-size:130px;color:#fff">CourseLens</div><div id="a1" class="av" style="left:259px;top:821px;width:562px;height:562px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc2" class="clip" data-start="6.2" data-duration="3.45" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#f6dfae"><div class="in"><div class="safe"><svg id="cave" viewBox="0 0 900 900" width="560" style="position:absolute;left:0;top:190px;overflow:visible" stroke="#17141a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+<path d="M180 900Q190 600 330 560L450 640L560 545Q700 600 720 900Z" fill="#e3a23c"/>
+<g fill="#6a3f17" stroke="none"><circle cx="300" cy="720" r="30"/><circle cx="460" cy="790" r="38"/><circle cx="610" cy="690" r="26"/><circle cx="360" cy="850" r="22"/></g>
+<path d="M230 360Q150 130 330 140Q380 40 480 120Q610 60 640 190Q740 230 660 370L690 520L600 470Q560 610 450 610Q330 610 290 470L200 520Z" fill="#3a2417"/>
+<path d="M310 260Q450 190 590 260L580 440Q540 540 450 540Q360 540 320 440Z" fill="#d9a074"/>
+<path d="M330 300Q390 265 450 300Q510 265 570 300" fill="none" stroke-width="30"/>
+<circle cx="392" cy="350" r="15" fill="#17141a"/><circle cx="508" cy="350" r="15" fill="#17141a"/><path d="M450 355Q415 420 470 420" fill="none"/>
+<path d="M370 465Q450 440 530 465Q500 520 450 520Q400 520 370 465Z" fill="#6b1d26"/><path d="M400 462l15 22l18-24M470 460l15 24l15-20" fill="#fff"/>
+<g id="bone"><path d="M640 640L800 360" fill="none" stroke="#17141a" stroke-width="72"/><path d="M640 640L800 360" fill="none" stroke="#f4ead2" stroke-width="52"/><g fill="#f4ead2"><circle cx="785" cy="335" r="42"/><circle cx="838" cy="372" r="42"/></g><circle cx="645" cy="640" r="55" fill="#d9a074"/></g></svg><div class="paper p0" data-layout-allow-safe-zone data-layout-allow-occlusion><i></i><i></i><i></i><em data-layout-allow-safe-zone data-layout-allow-occlusion>صفحة</em></div><div class="paper p1" data-layout-allow-safe-zone data-layout-allow-occlusion><i></i><i></i><i></i><em data-layout-allow-safe-zone data-layout-allow-occlusion>صفحة</em></div><div class="paper p2" data-layout-allow-safe-zone data-layout-allow-occlusion><i></i><i></i><i></i><em data-layout-allow-safe-zone data-layout-allow-occlusion>صفحة</em></div><div class="paper p3" data-layout-allow-safe-zone data-layout-allow-occlusion><i></i><i></i><i></i><em data-layout-allow-safe-zone data-layout-allow-occlusion>صفحة</em></div><div class="paper p4" data-layout-allow-safe-zone data-layout-allow-occlusion><i></i><i></i><i></i><em data-layout-allow-safe-zone data-layout-allow-occlusion>صفحة</em></div><div class="paper p5" data-layout-allow-safe-zone data-layout-allow-occlusion><i></i><i></i><i></i><em data-layout-allow-safe-zone data-layout-allow-occlusion>صفحة</em></div><div id="shock" class="big" style="left:470px;width:580px;top:250px;font-size:96px;color:#e0262f"><span dir="rtl">مية صفحة؟!</span></div><div id="a2" class="av" style="left:488px;top:734px;width:605px;height:605px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc3" class="clip" data-start="9.65" data-duration="3.8" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#f2f3f5"><div class="in"><div class="safe"><div class="btn red" id="ff" style="top:250px">Add to Firefox</div><div class="btn white" id="ch" style="top:475px">Add to Chrome</div><div class="done float" id="added" style="top:640px">✓ Added</div><svg id="cur3" class="cur" style="left:780px;top:360px" viewBox="0 0 60 80" width="110"><path d="M4 4v60l16-14l10 24l13-6l-10-23h22z" fill="#fff" stroke="#17141a" stroke-width="6" stroke-linejoin="round"/></svg><div id="a3" class="av" style="left:227px;top:755px;width:626px;height:626px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc4" class="clip" data-start="13.45" data-duration="1.7" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#e0262f"><div class="in"><div class="safe"><div class="win" style="top:200px;height:550px"><div class="bar"><i></i><i></i><i></i><span>Set up</span></div><div class="pad"><label>What's your name?</label><div class="field" id="t1">Sara</div><label>What do you study?</label><div class="field" id="t2">Computing</div></div></div><div class="spark s0">★</div><div class="spark s1">★</div><div id="a4" class="av" style="left:227px;top:755px;width:626px;height:626px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc5" class="clip" data-start="15.15" data-duration="1.95" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#17141a"><div class="in"><div class="safe"><div class="win" style="top:245px;height:440px"><div class="bar"><i></i><i></i><i></i><span>Set up</span></div><div class="pad"><label>Where is your eLearning?</label><div class="field url" id="t3">elearning.htu.edu.jo</div><div class="ok" id="ok5">✓ Allowed</div></div></div><div id="a5" class="av" style="left:227px;top:755px;width:626px;height:626px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc6" class="clip" data-start="17.1" data-duration="1.95" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#f2f3f5"><div class="in"><div class="safe"><div  class="big" style="top:250px;font-size:78px;color:#17141a">Which AI do you use?</div><div class="ai" style="left:40px;top:390px"><img src="assets/logo/ChatGPT-Logo.svg" alt=""><span>ChatGPT</span></div><div class="ai" style="left:303px;top:390px"><img src="assets/logo/claude.svg" alt=""><span>Claude</span></div><div class="ai" style="left:566px;top:390px"><img src="assets/logo/Google_Gemini_icon_2025.svg" alt=""><span>Gemini</span></div><div class="ai" style="left:829px;top:390px"><div class="plus">+</div><span>Other</span></div><div id="pick"></div><div id="a6" class="av" style="left:227px;top:755px;width:626px;height:626px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc7" class="clip" data-start="19.05" data-duration="2.65" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#e0262f"><div class="in"><div class="safe"><div class="win" style="top:185px;height:545px"><div class="bar"><i></i><i></i><i></i><span>Video reader setup</span></div><div class="pad term"><div class="ln">✓ Python</div><div class="ln">✓ yt-dlp</div><div class="ln">✓ ffmpeg</div><div class="ln">✓ faster-whisper</div></div><div class="done" id="ready">Setup complete</div></div><div id="a7" class="av" style="left:227px;top:755px;width:626px;height:626px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc8" class="clip" data-start="21.7" data-duration="5.55" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#f2f3f5"><div class="in"><div class="safe"><div id="lap"><div id="vid"><b>▶</b></div><div id="arrow">→</div><div id="doc"><i></i><i></i><i></i><i></i></div></div><div id="base"></div><div id="local">🔒 On your device</div><div id="a8" class="av" style="left:227px;top:755px;width:626px;height:626px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc9" class="clip" data-start="27.25" data-duration="2.2" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#17141a"><div class="in"><div class="safe"><div class="win" style="top:195px;height:560px"><div class="bar"><i></i><i></i><i></i><span>elearning.htu.edu.jo</span></div><div class="pad"><div class="course" id="course"><em></em><b>My course</b></div><div class="course dim"><em></em><i></i></div></div></div><svg id="cur9" class="cur" style="left:640px;top:470px" viewBox="0 0 60 80" width="110"><path d="M4 4v60l16-14l10 24l13-6l-10-23h22z" fill="#fff" stroke="#17141a" stroke-width="6" stroke-linejoin="round"/></svg><div id="a9" class="av" style="left:227px;top:755px;width:626px;height:626px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc10" class="clip" data-start="29.45" data-duration="4.35" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#f2f3f5"><div class="in"><div class="safe"><div class="win" style="top:230px;height:490px"><div class="bar"><i></i><i></i><i></i><span>CourseLens</span></div><div class="pad"><div class="h" id="st">Capturing…</div><div class="track"><div id="fill"></div></div><div class="chips"><span>Pages</span><span>Files</span><span>Videos</span><span>Dates</span></div></div></div><div id="a10" class="av" style="left:162px;top:732px;width:756px;height:756px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc11" class="clip" data-start="33.8" data-duration="3.8" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#e0262f"><div class="in"><div class="safe"><div class="btn white tall" id="copy" style="top:235px">Copy course for AI</div><div class="done float" id="copied" style="top:475px">✓ Copied</div><div class="ai" style="left:40px;top:455px"><img src="assets/logo/ChatGPT-Logo.svg" alt=""><span>ChatGPT</span></div><div class="ai" style="left:303px;top:455px"><img src="assets/logo/claude.svg" alt=""><span>Claude</span></div><div class="ai" style="left:566px;top:455px"><img src="assets/logo/Google_Gemini_icon_2025.svg" alt=""><span>Gemini</span></div><div class="ai" style="left:829px;top:455px"><div class="plus">+</div><span>Other</span></div><svg id="cur11" class="cur" style="left:760px;top:380px" viewBox="0 0 60 80" width="110"><path d="M4 4v60l16-14l10 24l13-6l-10-23h22z" fill="#fff" stroke="#17141a" stroke-width="6" stroke-linejoin="round"/></svg><div id="a11" class="av" style="left:165px;top:758px;width:691px;height:691px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc12" class="clip" data-start="37.6" data-duration="4.15" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#f2f3f5"><div class="in"><div class="safe"><div id="chat"><div id="msg">Teach me week 1 from my course.</div><div id="rep">Sure! Let's start with the idea, then you try one.</div></div><div id="a12" class="av" style="left:228px;top:764px;width:605px;height:605px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="sc13" class="clip" data-start="41.75" data-duration="4.25" data-layout-allow-overflow data-layout-allow-overlap style="z-index:2;background:#17141a"><div class="in"><div class="safe"><div id="endeye"><svg viewBox="0 0 400 220" width="300" style="display:block;overflow:visible"><path d="M10 110Q200 -70 390 110Q200 290 10 110Z" fill="#fff" stroke="#17141a" stroke-width="12"/><circle cx="200" cy="110" r="64" fill="#e0262f"/><circle cx="200" cy="110" r="28" fill="#17141a"/><circle cx="222" cy="88" r="11" fill="#fff"/></svg></div><div  class="big" style="top:395px;font-size:110px;color:#fff">CourseLens</div><div  class="big" style="top:540px;font-size:58px;color:#fff"><span dir="rtl">أداة تساعدك تفهم،<br>مو بديل عن مذاكرتك</span></div><div class="spark s0">★</div><div class="spark s1">★</div><div id="a13" class="av" style="left:130px;top:736px;width:821px;height:821px"><img src="assets/px-base.png" alt="" style="width:100%;display:block"><div class="mo" style="position:absolute;left:35.000%;top:57.500%;width:28.750%;height:18.750%;background:url(assets/px-mouths.png) 0 0/1200% 900%;"></div><div class="ey" style="position:absolute;left:28.125%;top:34.688%;width:43.750%;height:19.063%;background:url(assets/px-eyes.png) 0 0/300% 100%;opacity:0"></div></div></div></div></section>
+<section id="caps" class="clip" data-start="0" data-duration="46" data-layout-allow-overlap style="z-index:10"><div class="safe">
+<div class="cap" id="c0" style="top:1300px"><p><span id="c0w0">شفت</span> <span id="c0w1">الرابط</span></p></div>
+<div class="cap" id="c1" style="top:1300px"><p><span id="c1w0">اللي</span> <span id="c1w1">بالبايو؟</span></p></div>
+<div class="cap" id="c2" style="top:1300px"><p><span id="c2w0">أيوا</span> <span id="c2w1">هاد!</span></p></div>
+<div class="cap" id="c3" style="top:1300px"><p><span id="c3w0">هاد</span> <span id="c3w1">CourseLens</span></p></div>
+<div class="cap" id="c4" style="top:1300px"><p><span id="c4w0">بيخلي</span> <span id="c4w1">الإي</span> <span id="c4w2">آي</span></p></div>
+<div class="cap" id="c5" style="top:1300px"><p><span id="c5w0">يشوف</span> <span id="c5w1">مادتك</span></p></div>
+<div class="cap" id="c6" style="top:1300px"><p><span id="c6w0">بدل</span> <span id="c6w1">ما</span> <span id="c6w2">تنسخ</span></p></div>
+<div class="cap" id="c7" style="top:1300px"><p><span id="c7w0">صفحة</span> <span id="c7w1">صفحة</span></p></div>
+<div class="cap" id="c8" style="top:1300px"><p><span id="c8w0">زي</span> <span id="c8w1">رجل</span> <span id="c8w2">الكهف!</span></p></div>
+<div class="cap" id="c9" style="top:1300px"><p><span id="c9w0">كروم</span> <span id="c9w1">أو</span> <span id="c9w2">فايرفوكس؟</span></p></div>
+<div class="cap" id="c10" style="top:1300px"><p><span id="c10w0">كبسة</span> <span id="c10w1">وحدة</span></p></div>
+<div class="cap" id="c11" style="top:1300px"><p><span id="c11w0">وبصير</span> <span id="c11w1">عندك</span></p></div>
+<div class="cap" id="c12" style="top:1300px"><p><span id="c12w0">اكتب</span> <span id="c12w1">اسمك</span></p></div>
+<div class="cap" id="c13" style="top:1300px"><p><span id="c13w0">وشو</span> <span id="c13w1">بتدرس</span></p></div>
+<div class="cap" id="c14" style="top:1300px"><p><span id="c14w0">وحط</span> <span id="c14w1">رابط</span></p></div>
+<div class="cap" id="c15" style="top:1300px"><p><span id="c15w0">الإي</span> <span id="c15w1">ليرنينج</span> <span id="c15w2">تبعك</span></p></div>
+<div class="cap" id="c16" style="top:1300px"><p><span id="c16w0">والإي</span> <span id="c16w1">آي؟</span></p></div>
+<div class="cap" id="c17" style="top:1300px"><p><span id="c17w0">على</span> <span id="c17w1">كيفك!</span></p></div>
+<div class="cap" id="c18" style="top:1300px"><p><span id="c18w0">ونزل</span> <span id="c18w1">قارئ</span> <span id="c18w2">الفيديو</span></p></div>
+<div class="cap" id="c19" style="top:1300px"><p><span id="c19w0">مرة</span> <span id="c19w1">وحدة</span> <span id="c19w2">بس</span></p></div>
+<div class="cap" id="c20" style="top:1300px"><p><span id="c20w0">ليش؟</span> <span id="c20w1">لأنه</span> <span id="c20w2">بيشتغل</span></p></div>
+<div class="cap" id="c21" style="top:1300px"><p><span id="c21w0">على</span> <span id="c21w1">جهازك</span> <span id="c21w2">إنت</span></p></div>
+<div class="cap" id="c22" style="top:1300px"><p><span id="c22w0">فخصوصيتك</span> <span id="c22w1">محمية</span></p></div>
+<div class="cap" id="c23" style="top:1300px"><p><span id="c23w0">ما</span> <span id="c23w1">في</span> <span id="c23w2">إشي</span> <span id="c23w3">بيطلع</span> <span id="c23w4">لبرا</span></p></div>
+<div class="cap" id="c24" style="top:1300px"><p><span id="c24w0">هلأ</span> <span id="c24w1">افتح</span> <span id="c24w2">مادتك</span></p></div>
+<div class="cap" id="c25" style="top:1300px"><p><span id="c25w0">وتفرج!</span></p></div>
+<div class="cap" id="c26" style="top:1300px"><p><span id="c26w0">صفحات</span> <span id="c26w1">وملفات</span></p></div>
+<div class="cap" id="c27" style="top:1300px"><p><span id="c27w0">فيديوهات</span> <span id="c27w1">ومواعيد</span></p></div>
+<div class="cap" id="c28" style="top:1300px"><p><span id="c28w0">كله</span> <span id="c28w1">لحاله!</span></p></div>
+<div class="cap" id="c29" style="top:1300px"><p><span id="c29w0">بس</span> <span id="c29w1">يخلص</span></p></div>
+<div class="cap" id="c30" style="top:1300px"><p><span id="c30w0">اكبس</span> <span id="c30w1">نسخ</span></p></div>
+<div class="cap" id="c31" style="top:1300px"><p><span id="c31w0">وحطه</span> <span id="c31w1">بأي</span> <span id="c31w2">إي</span> <span id="c31w3">آي</span> <span id="c31w4">بتحبه</span></p></div>
+<div class="cap" id="c32" style="top:1300px"><p><span id="c32w0">وبيصير</span></p></div>
+<div class="cap" id="c33" style="top:1300px"><p><span id="c33w0">يفهّمك</span> <span id="c33w1">المادة</span></p></div>
+<div class="cap" id="c34" style="top:1300px"><p><span id="c34w0">بس</span> <span id="c34w1">دير</span> <span id="c34w2">بالك:</span></p></div>
+<div class="cap" id="c35" style="top:1300px"><p><span id="c35w0">ما</span> <span id="c35w1">بيدرس</span> <span id="c35w2">عنك</span></p></div>
+<div class="cap" id="c36" style="top:1340px"><p><span id="c36w0">يلا!</span></p></div>
+<div class="cap" id="c37" style="top:1340px"><p><span id="c37w0">الرابط</span> <span id="c37w1">بالبايو</span></p></div>
+</div></section>
+<section id="fx" class="clip" data-start="0" data-duration="46" style="z-index:30;pointer-events:none"><div id="flash"></div></section>
+<audio id="bed" src="audio/music-bed.mp3" data-start="0" data-duration="32" data-volume="0.14"></audio>
+<audio id="voice" src="audio/voice.mp3" data-start="0" data-duration="43.8" data-volume="1"></audio>
+<audio id="bed2" src="audio/music-bed.mp3" data-start="32" data-duration="14.00" data-volume="0.14"></audio>
+<audio id="w0" src="audio/whoosh.mp3" data-start="2.74" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w1" src="audio/whoosh.mp3" data-start="6.08" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w2" src="audio/whoosh.mp3" data-start="9.53" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w3" src="audio/whoosh.mp3" data-start="13.33" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w4" src="audio/whoosh.mp3" data-start="15.03" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w5" src="audio/whoosh.mp3" data-start="16.98" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w6" src="audio/whoosh.mp3" data-start="18.93" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w7" src="audio/whoosh.mp3" data-start="21.58" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w8" src="audio/whoosh.mp3" data-start="27.13" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w9" src="audio/whoosh.mp3" data-start="29.33" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w10" src="audio/whoosh.mp3" data-start="33.68" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w11" src="audio/whoosh.mp3" data-start="37.48" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="w12" src="audio/whoosh.mp3" data-start="41.63" data-duration="0.35" data-volume="0.3"></audio>
+<audio id="x0" src="assets/sfx/pop.mp3" data-start="0.37" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x1" src="assets/sfx/whoosh-short.mp3" data-start="0.68" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x2" src="assets/sfx/click.mp3" data-start="1.16" data-duration="0.36" data-volume="0.28"></audio>
+<audio id="x3" src="assets/sfx/whoosh-short.mp3" data-start="1.29" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x4" src="assets/sfx/whoosh-short.mp3" data-start="2.04" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x5" src="assets/sfx/pop.mp3" data-start="2.51" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x6" src="assets/sfx/open.mp3" data-start="3.07" data-duration="1.60" data-volume="0.28"></audio>
+<audio id="x7" src="assets/sfx/pop.mp3" data-start="3.78" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x8" src="assets/sfx/whoosh-short.mp3" data-start="4.45" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x9" src="assets/sfx/whoosh-short.mp3" data-start="5.37" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x10" src="assets/sfx/dead.mp3" data-start="6.36" data-duration="0.90" data-volume="0.28"></audio>
+<audio id="x11" src="assets/sfx/pops.mp3" data-start="6.69" data-duration="1.00" data-volume="0.28"></audio>
+<audio id="x12" src="assets/sfx/pops.mp3" data-start="7.15" data-duration="1.00" data-volume="0.28"></audio>
+<audio id="x13" src="assets/sfx/pops.mp3" data-start="7.61" data-duration="1.00" data-volume="0.28"></audio>
+<audio id="x14" src="assets/sfx/impact-bass-1.mp3" data-start="8.09" data-duration="1.20" data-volume="0.22"></audio>
+<audio id="x15" src="assets/sfx/whoosh-short.mp3" data-start="8.17" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x16" src="assets/sfx/gone.mp3" data-start="8.66" data-duration="1.20" data-volume="0.28"></audio>
+<audio id="x17" src="assets/sfx/whoosh-short.mp3" data-start="10.1" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x18" src="assets/sfx/click.mp3" data-start="10.69" data-duration="0.36" data-volume="0.28"></audio>
+<audio id="x19" src="assets/sfx/whoosh-short.mp3" data-start="11.1" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x20" src="assets/sfx/whoosh-short.mp3" data-start="11.46" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x21" src="assets/sfx/click.mp3" data-start="11.87" data-duration="0.36" data-volume="0.28"></audio>
+<audio id="x22" src="assets/sfx/chime.mp3" data-start="12.36" data-duration="1.33" data-volume="0.28"></audio>
+<audio id="x23" src="assets/sfx/whoosh-short.mp3" data-start="12.45" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x24" src="assets/sfx/tick.mp3" data-start="13.65" data-duration="0.57" data-volume="0.28"></audio>
+<audio id="x25" src="assets/sfx/whoosh-short.mp3" data-start="14.03" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x26" src="assets/sfx/tick.mp3" data-start="14.26" data-duration="0.57" data-volume="0.28"></audio>
+<audio id="x27" src="assets/sfx/ping.mp3" data-start="14.66" data-duration="1.00" data-volume="0.28"></audio>
+<audio id="x28" src="assets/sfx/whoosh-short.mp3" data-start="14.7" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x29" src="assets/sfx/tick.mp3" data-start="15.42" data-duration="0.57" data-volume="0.28"></audio>
+<audio id="x30" src="assets/sfx/whoosh-short.mp3" data-start="15.8" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x31" src="assets/sfx/chime.mp3" data-start="16.23" data-duration="1.33" data-volume="0.28"></audio>
+<audio id="x32" src="assets/sfx/pop.mp3" data-start="16.34" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x33" src="assets/sfx/whoosh-short.mp3" data-start="16.67" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x34" src="assets/sfx/pops.mp3" data-start="17.21" data-duration="1.00" data-volume="0.28"></audio>
+<audio id="x35" src="assets/sfx/whoosh-short.mp3" data-start="17.79" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x36" src="assets/sfx/ai.mp3" data-start="18.13" data-duration="1.60" data-volume="0.28"></audio>
+<audio id="x37" src="assets/sfx/whoosh-short.mp3" data-start="18.42" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x38" src="assets/sfx/pop.mp3" data-start="18.89" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x39" src="assets/sfx/tick.mp3" data-start="19.33" data-duration="0.57" data-volume="0.28"></audio>
+<audio id="x40" src="assets/sfx/tick.mp3" data-start="19.62" data-duration="0.57" data-volume="0.28"></audio>
+<audio id="x41" src="assets/sfx/tick.mp3" data-start="19.91" data-duration="0.57" data-volume="0.28"></audio>
+<audio id="x42" src="assets/sfx/tick.mp3" data-start="20.21" data-duration="0.57" data-volume="0.28"></audio>
+<audio id="x43" src="assets/sfx/whoosh-short.mp3" data-start="20.03" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x44" src="assets/sfx/chime.mp3" data-start="20.65" data-duration="1.33" data-volume="0.28"></audio>
+<audio id="x45" src="assets/sfx/whoosh-short.mp3" data-start="20.86" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x46" src="assets/sfx/pop.mp3" data-start="21.35" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x47" src="assets/sfx/merge.mp3" data-start="21.88" data-duration="0.90" data-volume="0.28"></audio>
+<audio id="x48" src="assets/sfx/whoosh-short.mp3" data-start="22.9" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x49" src="assets/sfx/privacy.mp3" data-start="23.27" data-duration="1.60" data-volume="0.28"></audio>
+<audio id="x50" src="assets/sfx/whoosh-short.mp3" data-start="24.29" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x51" src="assets/sfx/whoosh-short.mp3" data-start="24.47" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x52" src="assets/sfx/scan.mp3" data-start="24.66" data-duration="1.40" data-volume="0.28"></audio>
+<audio id="x53" src="assets/sfx/whoosh-short.mp3" data-start="25.86" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x54" src="assets/sfx/ping.mp3" data-start="26.51" data-duration="1.00" data-volume="0.28"></audio>
+<audio id="x55" src="assets/sfx/whoosh-short.mp3" data-start="27.7" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x56" src="assets/sfx/whoosh-short.mp3" data-start="28.03" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x57" src="assets/sfx/moodle.mp3" data-start="28.35" data-duration="0.70" data-volume="0.28"></audio>
+<audio id="x58" src="assets/sfx/whoosh-short.mp3" data-start="28.8" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x59" src="assets/sfx/scan.mp3" data-start="29.73" data-duration="1.40" data-volume="0.28"></audio>
+<audio id="x60" src="assets/sfx/pop.mp3" data-start="30.11" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x61" src="assets/sfx/pop.mp3" data-start="30.7" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x62" src="assets/sfx/pop.mp3" data-start="31.28" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x63" src="assets/sfx/pop.mp3" data-start="31.87" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x64" src="assets/sfx/whoosh-short.mp3" data-start="30.77" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x65" src="assets/sfx/whoosh-short.mp3" data-start="32" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x66" src="assets/sfx/chime.mp3" data-start="32.85" data-duration="1.33" data-volume="0.28"></audio>
+<audio id="x67" src="assets/sfx/whoosh-short.mp3" data-start="32.95" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x68" src="assets/sfx/whoosh-short.mp3" data-start="34.1" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x69" src="assets/sfx/click.mp3" data-start="34.66" data-duration="0.36" data-volume="0.28"></audio>
+<audio id="x70" src="assets/sfx/prompt.mp3" data-start="34.92" data-duration="1.40" data-volume="0.28"></audio>
+<audio id="x71" src="assets/sfx/whoosh-short.mp3" data-start="35.27" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x72" src="assets/sfx/pops.mp3" data-start="35.96" data-duration="1.00" data-volume="0.28"></audio>
+<audio id="x73" src="assets/sfx/whoosh-short.mp3" data-start="36.65" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x74" src="assets/sfx/click.mp3" data-start="37.83" data-duration="0.36" data-volume="0.28"></audio>
+<audio id="x75" src="assets/sfx/whoosh-short.mp3" data-start="38.35" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x76" src="assets/sfx/ai.mp3" data-start="38.88" data-duration="1.60" data-volume="0.28"></audio>
+<audio id="x77" src="assets/sfx/whoosh-short.mp3" data-start="39.56" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x78" src="assets/sfx/whoosh-short.mp3" data-start="40.62" data-duration="0.55" data-volume="0.18"></audio>
+<audio id="x79" src="assets/sfx/pop.mp3" data-start="41.22" data-duration="0.60" data-volume="0.25"></audio>
+<audio id="x80" src="assets/sfx/end.mp3" data-start="41.93" data-duration="3.40" data-volume="0.28"></audio>
+<audio id="x81" src="assets/sfx/ping.mp3" data-start="43.69" data-duration="1.00" data-volume="0.28"></audio>
+</div>
+<script src="assets/gsap.min.js"></script>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+const A = [0,2.86,6.2,9.65,13.45,15.15,17.1,19.05,21.7,27.25,29.45,33.8,37.6,41.75], DUR = 46, chunks = [{"from":0,"to":0.94,"top":1300,"words":[["شفت",0,0.31],["الرابط",0.31,0.63]]},{"from":0.94,"to":1.94,"top":1300,"words":[["اللي",0.94,0.33],["بالبايو؟",1.27,0.67]]},{"from":1.94,"to":2.8,"top":1300,"words":[["أيوا",1.94,0.43],["هاد!",2.37,0.43]]},{"from":2.98,"to":4.02,"top":1300,"words":[["هاد",2.98,0.24],["CourseLens",3.22,0.8]]},{"from":4.02,"to":4.94,"top":1300,"words":[["بيخلي",4.02,0.42],["الإي",4.44,0.33],["آي",4.77,0.17]]},{"from":4.94,"to":6.15,"top":1300,"words":[["يشوف",4.94,0.54],["مادتك",5.48,0.67]]},{"from":6.4,"to":7.08,"top":1300,"words":[["بدل",6.4,0.23],["ما",6.63,0.15],["تنسخ",6.78,0.3]]},{"from":7.08,"to":7.9,"top":1300,"words":[["صفحة",7.08,0.41],["صفحة",7.49,0.41]]},{"from":7.9,"to":9.55,"top":1300,"words":[["زي",7.9,0.29],["رجل",8.19,0.44],["الكهف!",8.63,0.87]]},{"from":9.75,"to":11.45,"top":1300,"words":[["كروم",9.75,0.43],["أو",10.18,0.21],["فايرفوكس؟",10.39,0.96]]},{"from":11.75,"to":12.5,"top":1300,"words":[["كبسة",11.75,0.38],["وحدة",12.13,0.38]]},{"from":12.5,"to":13.4,"top":1300,"words":[["وبصير",12.5,0.5],["عندك",13,0.4]]},{"from":13.6,"to":14.42,"top":1300,"words":[["اكتب",13.6,0.41],["اسمك",14.01,0.41]]},{"from":14.42,"to":15.1,"top":1300,"words":[["وشو",14.42,0.25],["بتدرس",14.67,0.42]]},{"from":15.2,"to":16.02,"top":1300,"words":[["وحط",15.2,0.35],["رابط",15.55,0.47]]},{"from":16.02,"to":17.05,"top":1300,"words":[["الإي",16.02,0.27],["ليرنينج",16.29,0.48],["تبعك",16.77,0.27]]},{"from":17.25,"to":17.7,"top":1300,"words":[["والإي",17.25,0.28],["آي؟",17.53,0.17]]},{"from":17.7,"to":19,"top":1300,"words":[["على",17.7,0.49],["كيفك!",18.19,0.81]]},{"from":19.2,"to":20.38,"top":1300,"words":[["ونزل",19.2,0.31],["قارئ",19.51,0.31],["الفيديو",19.82,0.55]]},{"from":20.38,"to":21.6,"top":1300,"words":[["مرة",20.38,0.41],["وحدة",20.79,0.54],["بس",21.33,0.27]]},{"from":21.9,"to":23.34,"top":1300,"words":[["ليش؟",21.9,0.41],["لأنه",22.31,0.41],["بيشتغل",22.72,0.62]]},{"from":23.34,"to":24.22,"top":1300,"words":[["على",23.34,0.24],["جهازك",23.58,0.4],["إنت",23.98,0.24]]},{"from":24.22,"to":25.9,"top":1300,"words":[["فخصوصيتك",24.22,0.98],["محمية",25.2,0.62]]},{"from":25.98,"to":27.2,"top":1300,"words":[["ما",25.98,0.15],["في",26.13,0.15],["إشي",26.28,0.23],["بيطلع",26.51,0.38],["لبرا",26.89,0.3]]},{"from":27.46,"to":28.68,"top":1300,"words":[["هلأ",27.46,0.3],["افتح",27.76,0.41],["مادتك",28.17,0.51]]},{"from":28.68,"to":29.4,"top":1300,"words":[["وتفرج!",28.68,0.72]]},{"from":29.5,"to":31.3,"top":1300,"words":[["صفحات",29.5,0.73],["وملفات",30.23,0.87]]},{"from":31.3,"to":32.52,"top":1300,"words":[["فيديوهات",31.3,0.65],["ومواعيد",31.95,0.57]]},{"from":32.52,"to":33.75,"top":1300,"words":[["كله",32.52,0.41],["لحاله!",32.93,0.82]]},{"from":34.05,"to":34.68,"top":1300,"words":[["بس",34.05,0.21],["يخلص",34.26,0.42]]},{"from":34.68,"to":35.56,"top":1300,"words":[["اكبس",34.68,0.5],["نسخ",35.18,0.38]]},{"from":35.56,"to":37.55,"top":1300,"words":[["وحطه",35.56,0.4],["بأي",35.96,0.3],["إي",36.26,0.2],["آي",36.46,0.2],["بتحبه",36.66,0.5]]},{"from":37.8,"to":38.16,"top":1300,"words":[["وبيصير",37.8,0.36]]},{"from":38.16,"to":39.35,"top":1300,"words":[["يفهّمك",38.16,0.6],["المادة",38.76,0.6]]},{"from":39.45,"to":40.45,"top":1300,"words":[["بس",39.45,0.2],["دير",39.65,0.3],["بالك:",39.95,0.5]]},{"from":40.5,"to":41.7,"top":1300,"words":[["ما",40.5,0.24],["بيدرس",40.74,0.6],["عنك",41.34,0.36]]},{"from":41.85,"to":42.3,"top":1340,"words":[["يلا!",41.85,0.45]]},{"from":42.3,"to":45.9,"top":1340,"words":[["الرابط",42.3,0.74],["بالبايو",43.04,0.86]]}], P = {"fps":24,"track":[0,0,77,77,77,77,0,47,48,49,49,58,59,14,14,14,14,14,14,15,15,16,17,17,17,17,17,17,15,16,14,14,14,14,14,14,15,16,0,0,0,0,0,0,0,0,0,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,16,16,0,0,0,0,0,0,0,0,0,0,14,14,14,15,16,16,16,14,14,14,17,18,19,19,23,24,24,25,26,2,2,2,2,0,0,0,0,0,0,27,27,28,28,14,14,15,14,15,15,15,15,15,15,14,14,14,14,14,15,15,15,15,18,18,18,17,17,17,17,18,18,17,14,14,15,0,0,99,99,98,0,0,0,0,0,0,0,0,0,0,16,14,15,14,14,14,15,14,16,17,14,15,16,17,17,18,18,19,20,21,84,80,80,81,82,84,85,86,87,88,89,90,91,92,93,0,16,17,14,14,14,14,14,14,17,17,17,17,17,57,58,59,60,60,61,62,63,64,64,64,0,0,0,0,0,1,58,59,0,16,17,16,0,97,97,97,0,0,0,0,94,94,68,68,69,69,69,0,0,0,48,49,49,49,50,50,50,50,50,14,14,14,18,19,23,24,24,24,25,26,26,27,27,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,55,56,57,58,58,59,59,60,61,61,61,6,7,8,15,16,17,17,15,16,17,17,18,19,23,23,23,24,24,24,24,25,26,27,27,0,0,0,0,0,0,0,0,0,34,34,34,0,17,17,18,18,17,17,18,18,17,17,18,18,15,14,15,16,16,17,18,17,17,16,16,17,17,16,17,18,17,18,35,35,35,0,0,0,0,0,0,27,27,28,28,14,14,16,16,17,14,14,14,16,14,16,17,17,17,17,17,17,17,14,14,14,15,17,17,18,0,14,14,14,14,14,14,16,0,0,0,0,0,0,0,0,0,3,3,4,5,11,11,11,12,13,13,14,14,14,15,16,0,0,0,27,28,29,30,31,31,17,14,15,16,16,17,17,17,18,19,91,92,0,0,0,0,0,0,34,34,34,35,16,17,17,14,14,17,18,17,14,15,16,17,14,14,14,14,17,17,18,18,18,15,16,16,17,17,16,16,0,0,1,96,36,37,38,38,38,38,38,38,38,38,6,7,8,16,17,17,18,39,40,41,42,42,42,42,0,0,0,0,0,0,0,0,1,55,56,56,56,56,57,58,64,64,64,0,0,0,0,34,34,34,0,0,14,14,14,15,15,16,17,63,64,64,73,73,73,73,74,74,74,74,74,18,18,17,17,14,14,17,17,17,18,19,23,24,25,25,26,27,27,95,0,0,0,0,0,0,1,67,67,68,69,70,66,67,54,55,56,57,58,73,74,59,60,61,29,29,23,23,24,25,25,25,25,26,0,0,0,0,0,0,58,73,73,74,75,56,56,56,57,18,15,16,17,18,18,14,14,14,14,14,16,14,14,15,15,15,16,0,0,0,0,0,0,0,0,77,77,77,0,48,49,49,50,14,14,16,17,17,17,18,0,27,28,29,32,32,33,33,97,98,0,44,44,45,46,0,0,0,0,50,51,51,52,53,69,70,66,66,66,66,66,66,67,68,2,2,2,0,0,0,64,64,64,64,64,64,65,66,67,78,79,80,80,80,81,81,82,82,82,82,83,82,82,82,82,82,82,82,83,84,84,43,44,44,44,44,44,45,46,0,0,16,17,15,16,16,17,17,14,14,14,14,14,14,16,17,15,15,14,14,14,14,14,14,14,15,15,15,16,16,16,0,0,0,1,3,3,3,4,5,5,5,5,6,7,8,8,14,14,14,15,15,16,0,0,0,0,0,0,0,0,0,0,0,97,99,99,54,54,55,56,72,72,73,73,73,74,64,64,0,0,0,0,17,17,16,15,16,17,18,18,18,17,17,18,18,74,75,76,77,0,0,0,0,0,0,27,27,27,27,27,97,97,0,99,99,97,99,0,0,14,15,15,15,15,9,9,10,9,10,22,22,23,24,25,25,26,27,28,29,30,97,97,96,96,97,0,0,0,0,0,0,0,0,49,50,51,51,65,65,56,56,56,56,56,57,57,74,74,74,74,74,16,17,15,16,17,14,14,15,16,16,17,16,0,0,0,0,0,0,0,0,0,0,69,69,70,71,72,56,56,57,58,73,73,73,73,74,74,59,0,0,0,0,0,0,0,0,0,0,16,14,14,14,15,15,16,17,17,17,17,17,17,89,90,90,91,91,91,91,91,92,93,0,0,0,0,0,0,0,0,34,34,34,34,16,17,14,14,15,15,15,15,16,0,0,0,0,0,16,14,14,14,14,14,14,14,14,14,16,16,17,17,15,16,14,14,14,14,15,15,16,0,0,0,0,0,0,0,0,0],"cols":12,"rows":9};
+
+const moves = [{ scale: 1.04 }, { scale: 1.8 }, { x: 1080 }, { y: -1920 }, { x: -1080 }, { scale: 0.4, rotation: -8 }, { y: 1920 }, { scale: 2 }, { x: 1080 }, { scale: 0.3 }, { y: -1920 }, { x: -1080 }, { scale: 0.5 }, { scale: 2.2 }];
+A.forEach((at, i) => {
+  if (i) {
+    tl.fromTo("#sc" + i + " .in", { x: 0, y: 0, scale: 1, rotation: 0, ...moves[i] }, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.28, ease: "power4.out", immediateRender: false }, at);
+    tl.fromTo("#flash", { opacity: 0.85 }, { opacity: 0, duration: 0.18, immediateRender: false }, at);
+  }
+  const end = A[i + 1] || DUR;
+  tl.to("#sc" + i, { scale: 1.035, duration: end - at - 0.3, ease: "none" }, at + 0.3);
+});
+
+// mouth follows the voice (lipsync.mjs), with a blink every few seconds
+const clock = { t: 0 };
+const mouths = document.querySelectorAll(".mo"), eyes = document.querySelectorAll(".ey");
+const face = () => {
+  const i = P.track[Math.floor(clock.t * P.fps)] || 0;
+  const pos = (100 * (i % P.cols)) / (P.cols - 1) + "% " + (100 * Math.floor(i / P.cols)) / Math.max(1, P.rows - 1) + "%";
+  mouths.forEach((el) => (el.style.backgroundPosition = pos));
+  const b = (clock.t + 1.3) % 3.4, k = b < 0.08 ? 0 : b < 0.17 ? 1 : b < 0.25 ? 2 : -1;
+  eyes.forEach((el) => { el.style.opacity = k < 0 ? 0 : 1; el.style.backgroundPosition = Math.max(0, k) * 50 + "% 0"; });
+};
+tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: face }, 0);
+face();
+
+chunks.forEach((c, i) => {
+  tl.set("#c" + i, { opacity: 1 }, c.from);
+  tl.fromTo("#c" + i + " p", { scale: 0.7 }, { scale: 1, duration: 0.16, ease: "back.out(2.5)", immediateRender: false }, c.from);
+  c.words.forEach(([, at, d], j) => { tl.set("#c" + i + "w" + j, { color: "#ffd60a" }, at); if (j < c.words.length - 1) tl.set("#c" + i + "w" + j, { color: "#fff" }, at + d); });
+  tl.set("#c" + i, { opacity: 0 }, c.to - 0.01);
+});
+
+tl.to("#bio", { scale: 1.1, duration: 0.18, repeat: 1, yoyo: true }, 0.37);
+tl.from("#cur0", { x: 250, y: 400, duration: 0.55, ease: "power3.out" }, 0.68);
+tl.to("#bio", { y: 18, duration: 0.09, repeat: 1, yoyo: true }, 1.16);
+tl.to("#a0", {"duration":0.45,"ease":"back.out(1.4)","scale":0.62,"x":-200,"y":40,"rotation":-6}, 1.29);
+tl.to("#a0", {"duration":0.45,"ease":"back.out(1.4)","scale":0.8,"x":160,"y":0,"rotation":5}, 2.04);
+tl.to("#a0", { y: "-=60", duration: 0.16, ease: "power2.out", repeat: 1, yoyo: true }, 2.51);
+tl.fromTo("#a1", {"y":700,"x":0}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 2.88);
+tl.fromTo("#bigeye", { scaleY: 0.03 }, { scaleY: 1, duration: 0.5, ease: "back.out(2)" }, 3.07);
+tl.fromTo("#name", { opacity: 0, y: 90 }, { opacity: 1, y: 0, duration: 0.3 }, 3.78);
+tl.to("#a1", {"duration":0.45,"ease":"back.out(1.4)","x":-210,"rotation":-7}, 4.45);
+tl.to("#a1", {"duration":0.45,"ease":"back.out(1.4)","x":210,"rotation":7}, 5.37);
+tl.fromTo("#a2", {"x":700}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 6.22);
+tl.from("#cave", { x: -700, duration: 0.45, ease: "back.out(1.4)" }, 6.36);
+tl.fromTo("#sc2 .p0", { x: -700, y: -500, rotation: 0 }, { x: 0, y: 380, rotation: -20, opacity: 1, duration: 0.3, ease: "power3.out" }, 6.69);
+tl.fromTo("#sc2 .p1", { x: 700, y: -500, rotation: 50 }, { x: 67, y: 360, rotation: -7, opacity: 1, duration: 0.3, ease: "power3.out" }, 6.92);
+tl.fromTo("#sc2 .p2", { x: -700, y: -500, rotation: 100 }, { x: 134, y: 340, rotation: 6, opacity: 1, duration: 0.3, ease: "power3.out" }, 7.15);
+tl.fromTo("#sc2 .p3", { x: 700, y: -500, rotation: 150 }, { x: 201, y: 320, rotation: 19, opacity: 1, duration: 0.3, ease: "power3.out" }, 7.38);
+tl.fromTo("#sc2 .p4", { x: -700, y: -500, rotation: 200 }, { x: 268, y: 300, rotation: -8, opacity: 1, duration: 0.3, ease: "power3.out" }, 7.61);
+tl.fromTo("#sc2 .p5", { x: 700, y: -500, rotation: 250 }, { x: 55, y: 280, rotation: 5, opacity: 1, duration: 0.3, ease: "power3.out" }, 7.84);
+tl.fromTo("#shock", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 8.09);
+tl.to("#a2", {"duration":0.45,"ease":"back.out(1.4)","x":-60,"y":30,"scale":1.18,"rotation":-4}, 8.17);
+tl.to("#sc2 .paper", { x: "+=900", rotation: "+=200", duration: 0.5, stagger: 0.04, ease: "power3.in" }, 8.66);
+tl.fromTo("#bone", { rotation: 14, transformOrigin: "0% 100%" }, { rotation: -22, duration: 0.2, repeat: 3, yoyo: true }, 8.83);
+tl.fromTo("#a3", {"x":-800}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 9.67);
+tl.from("#cur3", { x: 300, y: 300, duration: 0.55, ease: "power3.out" }, 10.1);
+tl.to("#ff", { y: 18, duration: 0.09, repeat: 1, yoyo: true }, 10.69);
+tl.to("#a3", {"duration":0.45,"ease":"back.out(1.4)","x":-200,"rotation":-6}, 11.1);
+tl.to("#cur3", { y: 215, duration: 0.4 }, 11.46);
+tl.to("#ch", { y: 18, duration: 0.09, repeat: 1, yoyo: true }, 11.87);
+tl.fromTo("#added", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 12.36);
+tl.to("#a3", {"duration":0.45,"ease":"back.out(1.4)","x":180,"rotation":6}, 12.45);
+tl.fromTo("#a4", {"y":700}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 13.46);
+tl.fromTo("#t1", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "steps(5)" }, 13.65);
+tl.to("#a4", {"duration":0.45,"ease":"back.out(1.4)","x":-200,"rotation":-8}, 14.03);
+tl.fromTo("#t2", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "steps(9)" }, 14.26);
+tl.fromTo("#sc4 .s0", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 14.66);
+tl.fromTo("#sc4 .s1", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 14.77);
+tl.to("#a4", {"duration":0.45,"ease":"back.out(1.4)","x":190,"rotation":8}, 14.7);
+tl.fromTo("#a5", {"x":800,"rotation":20}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 15.16);
+tl.fromTo("#t3", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.2, ease: "steps(20)" }, 15.42);
+tl.to("#a5", {"duration":0.45,"ease":"back.out(1.4)","x":-190,"rotation":-6}, 15.8);
+tl.fromTo("#ok5", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 16.23);
+tl.to("#a5", { y: "-=60", duration: 0.16, ease: "power2.out", repeat: 1, yoyo: true }, 16.34);
+tl.to("#a5", {"duration":0.45,"ease":"back.out(1.4)","x":0,"scale":1.14,"rotation":0}, 16.67);
+tl.fromTo("#a6", {"y":700,"rotation":-15}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 17.11);
+tl.fromTo("#sc6 .ai", { scale: 0 }, { scale: 1, duration: 0.3, stagger: 0.12, ease: "back.out(2)" }, 17.21);
+tl.to("#a6", {"duration":0.45,"ease":"back.out(1.4)","x":-200,"rotation":-8}, 17.79);
+tl.fromTo("#pick", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 18.13);
+tl.to("#a6", {"duration":0.45,"ease":"back.out(1.4)","x":210,"rotation":8}, 18.42);
+tl.to("#a6", { y: "-=60", duration: 0.16, ease: "power2.out", repeat: 1, yoyo: true }, 18.89);
+tl.fromTo("#a7", {"x":-800}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 19.06);
+tl.fromTo("#sc7 .ln:nth-child(1)", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.2 }, 19.33);
+tl.fromTo("#sc7 .ln:nth-child(2)", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.2 }, 19.62);
+tl.fromTo("#sc7 .ln:nth-child(3)", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.2 }, 19.91);
+tl.fromTo("#sc7 .ln:nth-child(4)", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.2 }, 20.21);
+tl.to("#a7", {"duration":0.45,"ease":"back.out(1.4)","x":200,"rotation":6}, 20.03);
+tl.fromTo("#ready", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 20.65);
+tl.to("#a7", {"duration":0.45,"ease":"back.out(1.4)","x":-180,"rotation":-6}, 20.86);
+tl.to("#a7", { y: "-=60", duration: 0.16, ease: "power2.out", repeat: 1, yoyo: true }, 21.35);
+tl.fromTo("#a8", {"y":700}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 21.72);
+tl.from("#lap, #base", { y: -800, duration: 0.45, ease: "back.out(1.3)" }, 21.88);
+tl.to("#a8", {"duration":0.45,"ease":"back.out(1.4)","x":-200,"rotation":-7}, 22.9);
+tl.fromTo("#local", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 23.27);
+tl.fromTo("#arrow", { x: -70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35 }, 24.29);
+tl.to("#a8", {"duration":0.45,"ease":"back.out(1.4)","x":200,"rotation":7}, 24.47);
+tl.fromTo("#doc i", { scaleX: 0 }, { scaleX: 1, duration: 0.3, stagger: 0.25 }, 24.66);
+tl.to("#a8", {"duration":0.45,"ease":"back.out(1.4)","x":0,"scale":1.16,"rotation":0}, 25.86);
+tl.to("#local", { y: 18, duration: 0.09, repeat: 1, yoyo: true }, 26.51);
+tl.fromTo("#a9", {"x":800}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 27.26);
+tl.from("#cur9", { x: 300, y: 300, duration: 0.55, ease: "power3.out" }, 27.7);
+tl.to("#a9", {"duration":0.45,"ease":"back.out(1.4)","x":-190,"rotation":-6}, 28.03);
+tl.to("#course", { y: 18, duration: 0.09, repeat: 1, yoyo: true }, 28.35);
+tl.to("#a9", {"duration":0.45,"ease":"back.out(1.4)","x":0,"scale":1.2,"rotation":0}, 28.8);
+tl.fromTo("#a10", {"y":700}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 29.47);
+tl.fromTo("#fill", { scaleX: 0.04 }, { scaleX: 1, duration: 3.2, ease: "none" }, 29.73);
+tl.fromTo("#st", { opacity: 1 }, { opacity: 0.35, duration: 0.3, repeat: 9, yoyo: true }, 29.78);
+tl.fromTo("#sc10 .chips span:nth-child(1)", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 30.11);
+tl.fromTo("#sc10 .chips span:nth-child(2)", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 30.7);
+tl.fromTo("#sc10 .chips span:nth-child(3)", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 31.28);
+tl.fromTo("#sc10 .chips span:nth-child(4)", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 31.87);
+tl.to("#a10", {"duration":0.45,"ease":"back.out(1.4)","x":-170,"rotation":-7}, 30.77);
+tl.to("#a10", {"duration":0.45,"ease":"back.out(1.4)","x":170,"rotation":7}, 32);
+tl.set("#st", { textContent: "Done ✓", color: "#157f43" }, 32.85);
+tl.to("#a10", {"duration":0.45,"ease":"back.out(1.4)","x":0,"rotation":0,"scale":1.1}, 32.95);
+tl.fromTo("#a11", {"x":-800}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 33.82);
+tl.from("#cur11", { x: 260, y: 300, duration: 0.55, ease: "power3.out" }, 34.1);
+tl.to("#copy", { y: 18, duration: 0.09, repeat: 1, yoyo: true }, 34.66);
+tl.fromTo("#copied", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 34.92);
+tl.to("#a11", {"duration":0.45,"ease":"back.out(1.4)","x":230,"rotation":7}, 35.27);
+tl.to("#copied, #cur11", { opacity: 0, duration: 0.15 }, 35.96); tl.fromTo("#sc11 .ai", { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.3, stagger: 0.12, ease: "back.out(2)" }, 35.96);
+tl.to("#a11", {"duration":0.45,"ease":"back.out(1.4)","x":0,"rotation":0,"scale":1.1}, 36.65);
+tl.fromTo("#a12", {"y":700}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 37.62);
+tl.fromTo("#msg", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 37.83);
+tl.to("#a12", {"duration":0.45,"ease":"back.out(1.4)","x":-200,"rotation":-6}, 38.35);
+tl.fromTo("#rep", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 38.88);
+tl.to("#a12", {"duration":0.45,"ease":"back.out(1.4)","x":200,"rotation":6}, 39.56);
+tl.to("#a12", {"duration":0.45,"ease":"back.out(1.4)","x":0,"rotation":0,"scale":1.18}, 40.62);
+tl.to("#a12", { y: "-=60", duration: 0.16, ease: "power2.out", repeat: 1, yoyo: true }, 41.22);
+tl.fromTo("#a13", {"y":800,"scale":0.4}, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.5)" }, 41.77);
+tl.fromTo("#endeye", { scale: 0.3, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2)" }, 41.93);
+tl.to("#a13", {"duration":0.45,"ease":"back.out(1.4)","x":-90,"rotation":-6}, 42.96);
+tl.fromTo("#sc13 .s0", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 43.69);
+tl.fromTo("#sc13 .s1", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)" }, 44);
+tl.to("#a13", {"duration":0.45,"ease":"back.out(1.4)","x":80,"rotation":6}, 44.3);
+tl.to("#a13", { y: "-=60", duration: 0.16, ease: "power2.out", repeat: 1, yoyo: true }, 45.15);
+window.__timelines["main"] = tl;
+</script></body></html>
