@@ -1432,6 +1432,7 @@ async function checkHelperAfterUpdate() {
 // known (the update check above and the setup page keep helperOutdated), so it
 // never starts the video reader on a weak laptop. The popup banner stays.
 async function checkAtStart() {
+  if (globalThis.HTUpdates) await HTUpdates.askStore();
   if ((await chrome.storage.local.get("helperOutdated")).helperOutdated) {
     await setBadge("NEW", "CourseLens: your video reader needs a quick update. Click here.");
   }

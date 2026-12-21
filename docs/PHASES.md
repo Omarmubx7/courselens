@@ -276,3 +276,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] Safety check written down (docs/SAFETY_CHECK.md)
 - [ ] Owner: publish release v0.16.6; upload to both stores
 - [x] Upgrade the bundled pdf.js to 4.2.67 or newer (0.16.6: 4.10.38)
+
+## 0.16.7
+- [x] Chrome store copies ask the store for an update at browser start and popup open
+- [ ] Owner: upload 0.16.7

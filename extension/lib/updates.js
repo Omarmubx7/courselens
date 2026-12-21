@@ -32,7 +32,16 @@
     return saved.version && newer(saved.version, have) ? saved.version : "";
   }
 
-  const api = { RELEASES, newer, newerRelease };
+  // A store copy: ask the store now instead of waiting hours for the browser's
+  // own round. Chrome-family only (Firefox has no such call); the browser limits
+  // how often it really asks, and installs when the extension is idle.
+  async function askStore() {
+    const manifest = chrome.runtime.getManifest ? chrome.runtime.getManifest() : null;
+    if (!manifest || !manifest.update_url || !chrome.runtime.requestUpdateCheck) return;
+    try { await chrome.runtime.requestUpdateCheck(); } catch (e) { /* the browser's own check still runs */ }
+  }
+
+  const api = { RELEASES, newer, newerRelease, askStore };
   globalThis.HTUpdates = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();
