@@ -19,8 +19,10 @@
   function ownBytes(buf) {
     try { return new Uint8Array(buf).slice(); } catch (e) {
       const view = new Uint8Array(buf.byteLength);
-      const src = new (content.Uint8Array || Uint8Array)(buf);
-      for (let i = 0; i < view.length; i++) view[i] = src[i];
+      // Some Firefox builds give content scripts no "content" object.
+      const Page = typeof content !== "undefined" && content && content.Uint8Array;
+      const src = new (Page || Uint8Array)(buf);
+      try { view.set(src); } catch (e2) { for (let i = 0; i < view.length; i++) view[i] = src[i]; }
       return view;
     }
   }

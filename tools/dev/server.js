@@ -10,6 +10,7 @@ const PORT = Number(process.env.PORT || 8321);
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".md": "text/plain; charset=utf-8",
@@ -45,8 +46,8 @@ function handler(req, res) {
     p = "/index-dev.html";
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(
-      '<!doctype html><meta charset="utf-8"><title>HTU Bridge preview</title>' +
-      '<body style="font:15px system-ui;max-width:640px;margin:40px auto"><h2>HTU Bridge — dev preview</h2>' +
+      '<!doctype html><meta charset="utf-8"><title>CourseLens preview</title>' +
+      '<body style="font:15px system-ui;max-width:640px;margin:40px auto"><h2>CourseLens — dev preview</h2>' +
       '<p>These pages run with a stubbed <code>chrome.*</code> API and sample data.</p>' +
       '<ul><li><a href="/popup/popup.html">Popup</a></li><li><a href="/setup/index.html">Setup page</a></li></ul>' +
       '<p style="color:#666">Edit any file in <code>extension/</code> — the tab reloads by itself.</p></body>'
@@ -84,6 +85,6 @@ try {
 }
 
 server.listen(PORT, () => {
-  console.log("HTU Bridge dev server: http://localhost:" + PORT + "/");
+  console.log("CourseLens dev server: http://localhost:" + PORT + "/");
   console.log("Preview:  http://localhost:" + PORT + "/popup/popup.html");
 });

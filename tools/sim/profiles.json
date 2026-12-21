@@ -1,0 +1,5 @@
+{
+  "low": { "label": "Low-end laptop", "threads": 4, "ramGb": 4 },
+  "mid": { "label": "Mid laptop", "threads": 8, "ramGb": 8 },
+  "high": { "label": "Powerful laptop", "threads": 12, "ramGb": 15.2 }
+}

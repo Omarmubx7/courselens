@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-click installer for the HTU Bridge MCP bridge native messaging host (macOS / Linux).
+# One-click installer for the CourseLens MCP bridge native messaging host (macOS / Linux).
 # Registers the native messaging host so MCP clients can read crawled course data locally.
 #
 # Usage: ./install.sh <extension-id-from-chrome://extensions>
@@ -18,7 +18,7 @@ fi
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 echo ""
-echo "HTU Bridge - MCP bridge setup"
+echo "CourseLens - MCP bridge setup"
 echo "Registers the native messaging host for local MCP access to crawled course data."
 
 echo ""
@@ -27,7 +27,7 @@ HOST_NAME="com.htu.bridge.mcp"
 HOST_PATH="$HERE/host.sh"
 chmod +x "$HERE/host.sh" "$HERE/host.py"
 if [ "$ID" = "$FIREFOX_ID" ]; then ALLOW="\"allowed_extensions\": [\"$ID\"]"; else ALLOW="\"allowed_origins\": [\"chrome-extension://$ID/\"]"; fi
-MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "HTU Bridge MCP bridge (local read-only access to crawled course data)",\n  "path": "%s",\n  "type": "stdio",\n  %s\n}\n' "$HOST_NAME" "$HOST_PATH" "$ALLOW")
+MANIFEST=$(printf '{\n  "name": "%s",\n  "description": "CourseLens MCP bridge (local read-only access to crawled course data)",\n  "path": "%s",\n  "type": "stdio",\n  %s\n}\n' "$HOST_NAME" "$HOST_PATH" "$ALLOW")
 
 install_manifest() {
   dir="$1"
@@ -50,7 +50,7 @@ fi
 
 echo ""
 echo "Done. Next steps:"
-echo "  1. In the HTU Bridge extension, open Options and click 'Enable MCP Bridge' to approve pairing."
+echo "  1. In the CourseLens extension, open Options and click 'Enable MCP Bridge' to approve pairing."
 echo "  2. Configure your MCP client (Claude Desktop, Claude Code, OpenCode) to run:"
 echo "     node $HERE/server.js"
 echo "  3. Use MCP tools: list_courses, get_page, get_assignment_criteria, search_course"

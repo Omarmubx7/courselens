@@ -26,8 +26,8 @@ test("output is capped at maxChars with a truncation flag", () => {
 
 test("end-to-end: extracts text from a real PDF through HTPdf.extractPdf", async () => {
   const bytes = fs.readFileSync(path.join(__dirname, "fixtures", "hello.pdf"));
-  globalThis.chrome = { runtime: { getURL: (p) => path.join(__dirname, "..", "extension", p) } };
-  globalThis.pdfjsLib = require("pdfjs-dist/legacy/build/pdf.js");
+  globalThis.chrome = { runtime: { getURL: (p) => require("node:url").pathToFileURL(path.join(__dirname, "..", "extension", p)).href } };
+  globalThis.pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const src = fs.readFileSync(path.join(__dirname, "..", "extension", "lib", "pdf.js"), "utf8");
   new Function(src)(); // registers globalThis.HTPdf in this test process
   const out = await globalThis.HTPdf.extractPdf(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
@@ -52,4 +52,24 @@ test("PDF pieces that touch join into one word; real gaps and new lines keep a s
 test("pages with almost no text are reported as likely pictures", () => {
   const { thin } = require("../extension/lib/pdf");
   assert.deepEqual(thin(["Title", "x".repeat(80), "Class Diagram", ""]), [3, 4]);
+});
+
+test("the shipped pdf.js has the font code-execution fix (4.2.67 or newer)", () => {
+  const dir = path.join(__dirname, "..", "extension", "vendor", "pdfjs");
+  const version = require("pdfjs-dist/package.json").version;
+  const [major, minor] = version.split(".").map(Number);
+  assert.ok(major > 4 || (major === 4 && minor >= 2), "pdfjs-dist is " + version);
+  for (const file of ["pdf.min.js", "pdf.worker.min.mjs"]) assert.ok(fs.readFileSync(path.join(dir, file), "utf8").includes(version), file + " is not " + version);
+});
+
+test("reading a PDF leaves the caller's bytes alone, so a second reader can still use them", async () => {
+  const input = new Uint8Array([37, 80, 68, 70]).buffer;
+  let given = null;
+  globalThis.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: (o) => { given = o.data; return { promise: Promise.reject(new Error("stop")) }; } };
+  new Function(fs.readFileSync(path.join(__dirname, "..", "extension", "lib", "pdf.js"), "utf8"))();
+  await assert.rejects(globalThis.HTPdf.extractPdf(input), /stop/);
+  assert.notEqual(given.buffer, input);
+  assert.deepEqual([...given], [37, 80, 68, 70]);
+  delete globalThis.pdfjsLib;
+  delete globalThis.HTPdf;
 });

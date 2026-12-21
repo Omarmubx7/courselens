@@ -10,7 +10,7 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const version = JSON.parse(fs.readFileSync(path.join(ROOT, "extension", "manifest.json"), "utf8")).version;
-const XPI = path.join(ROOT, "dist", "htu-bridge-" + version + "-firefox.xpi");
+const XPI = path.join(ROOT, "dist", "courselens-" + version + "-firefox.xpi");
 const FX = [process.env.FIREFOX,
   "C:/Program Files/Firefox Developer Edition/firefox.exe",
   "C:/Program Files/Firefox Nightly/firefox.exe",
@@ -147,6 +147,9 @@ async function evalIn(context, expr) {
       document.getElementById("answer").form.requestSubmit();
       await wait(); seen.push(title());
     }
+    // Their eLearning address: left empty, HTU stays.
+    document.querySelector("form").requestSubmit();
+    await wait(); seen.push(title());
     // Several AIs can be picked, so that screen waits for Next; language moves on by itself.
     document.querySelector('[data-value="claude"]').click();
     document.getElementById("next").click();

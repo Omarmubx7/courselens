@@ -188,6 +188,12 @@ async function loadSites() {
   catch (e) { customSites = []; }
 }
 const onCustomSite = (url) => !HTSite.isHtu(url) && HTSite.isKnown(url, customSites); // HTU's portal is not an eLearning site
+// A student of another university (they added its address) sees nothing of HTU's,
+// unless they are on an HTU page themselves.
+const otherUni = () => customSites.some((s) => !HTSite.isHtu(s.origin));
+// An eLearning of another university, recognised by its address, not added yet.
+const newUni = (url) => (onCustomSite(url) ? "" : HTSite.detectUni(url));
+const noHtu = (url) => (otherUni() && !HTSite.isHtu(url)) || !!newUni(url);
 const isElearning = (url) => HTU_RE.test(url) || onCustomSite(url);
 const plural = (v, word) => v + " " + word + (v === 1 ? "" : "s");
 
@@ -217,7 +223,7 @@ async function hasTeamsAccess() {
 const isStale = (c) => !!c && c.status === "running" && !!Date.parse(c.updatedAt || "") && Date.now() - Date.parse(c.updatedAt) > 3 * 60 * 1000;
 
 function heroState() {
-  if (current.needsAccess) {
+  if (current.needsAccess && !otherUni() && !newUni((current.tab && current.tab.url) || "")) {
     return { title: "Allow access to HTU sites", sub: "Your browser turned off CourseLens's access to elearning.htu.edu.jo and sis.htu.edu.jo. It needs it to read your course pages (nothing else).", go: "Allow access", act: "grant" };
   }
   const url = (current.tab && current.tab.url) || "";
@@ -227,7 +233,7 @@ function heroState() {
   if (SIS_RE.test(url)) {
     return { title: "Portal page", sub: "Copies what you see on this page (schedule, plan, marks, course list) for your AI. Read-only: nothing is clicked or submitted.", go: "Copy this page for AI", act: "sis" };
   }
-  if (TEAMS_RE.test(url)) {
+  if (TEAMS_RE.test(url) && !noHtu(url)) {
     const s = current.teams && current.teams.state;
     if (teamsPending) return { title: "Starting…", sub: "Opening the team's channel and Shared tab.", go: "Starting…", disabled: true, pct: 0 };
     if (s && isStale(s)) {
@@ -245,6 +251,9 @@ function heroState() {
     if (!s) return { title: "Teams channel", sub: "Opening a team's channel starts the capture by itself (posts, files and assignment files). Read-only: nothing is posted or clicked.", go: "Copy Teams channel for AI", act: "teams", save: true };
     return { title: s.status === "cancelled" ? "Team partly captured" : "Team ready", sub: line, go: "Copy Teams channel for AI", act: "teams", save: true };
   }
+  if (newUni(url)) {
+    return { title: "Your university: " + HTSite.displayName(newUni(url)), sub: "Press the button, then Allow. CourseLens will read your courses here.", go: "Use CourseLens here", act: "adduni" };
+  }
   if (!isElearning(url)) {
     if (customSites.length) return { title: "Open your eLearning", sub: "Sign in and open any course. CourseLens captures it for you automatically.", go: "Open eLearning", act: "open" };
     return { title: "Open your HTU eLearning", sub: "Sign in and open any course. CourseLens captures it for you automatically.", go: "Open eLearning", act: "open" };
@@ -254,6 +263,7 @@ function heroState() {
   }
   const c = current.crawl;
   const pages = c && c.pages ? c.pages.length : 0;
+  const broken = c && c.transcribeError ? HTErrors.explain(c.transcribeError).title + "." : "";
   if (crawlNeedsReload) return { title: "Page needs a refresh", sub: "Reload the course page and CourseLens will start.", go: "Reload page", act: "crawl" };
   if (crawlPending) return { title: "Starting…", sub: crawlPendingLabel, go: "Starting…", disabled: true, pct: 0 };
   if (c && isStale(c)) {
@@ -263,7 +273,7 @@ function heroState() {
     const pct = c.total ? Math.min(100, Math.round((c.done / c.total) * 100)) : 0;
     return {
       title: "Capturing course… " + pct + "%",
-      sub: (c.total ? "Page " + c.done + " of " + c.total + ", " + HTProgress.label(HTProgress.secondsLeft(c.startedAt, c.done, c.total)) : "Listing activities") + ". You can close this popup; it keeps going.",
+      sub: (c.total ? "Page " + c.done + " of " + c.total + ", " + HTProgress.label(HTProgress.secondsLeft(c.startedAt, c.done, c.total)) : "Listing activities") + ". You can close this popup; it keeps going." + (broken ? " Videos are not being read: " + broken : ""),
       go: "Capturing… " + pct + "%", disabled: true, pct,
     };
   }
@@ -274,37 +284,49 @@ function heroState() {
     }
     return { title: "Capture this course", sub: "Reads every lecture, file and video in this course. Takes a few minutes; you can close this popup.", go: "Capture course", act: "crawl" };
   }
-  const stats = HTBundle.bundleStats(c.pages);
+  const stats = HTBundle.bundleStats(HTBundle.chosen(c).pages);
   const line = [plural(stats.pages, "page"), plural(stats.videos, "video"), plural(stats.deadlines, "deadline")].join(" · ");
   if (c.status === "transcribing") {
-    // Videos and pictures together: the button opens when both are finished.
+    // Videos and pictures together: the button opens when both are finished, or
+    // earlier, and plainly labelled, when the wait is going to be long.
     const tr = c.tr || {};
     const lines = [tr.video, tr.pictures].filter((l) => l && l.total);
     const sum = (key) => (lines.length ? lines.reduce((n, l) => n + (l[key] || 0), 0) : tr[key] || 0);
     const done = sum("done");
     const total = sum("total");
     const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
-    const eta = done ? ", " + HTProgress.label(HTProgress.secondsLeft(c.transcribeAt, done, total)) : "";
-    return { title: "Almost ready · " + pct + "%" + eta, sub: line + ". Still reading videos and pictures; Copy opens when they finish. To copy without them, press Stop transcripts below. This runs on your computer, so a little slowness is normal.", go: "Copy course for AI", act: "course", disabled: true, pct };
+    const left = done ? HTProgress.secondsLeft(c.transcribeAt, done, total) : 0;
+    const slow = HTProgress.slowNote(c);
+    const got = HTProgress.gotText(c);
+    const long = !!got && (!!slow || left > 10 * 60);
+    const doing = !tr.stage && !done ? "Starting the video reader…" : tr.current || "Working on the next one…";
+    return {
+      title: "Reading videos · " + pct + "%" + (left ? ", " + HTProgress.label(left) : ""),
+      sub: (got ? got + ". " : "") + (slow || doing) + " Keep the browser open." + (long ? " In a hurry? Copy what is ready now." : ""),
+      go: long ? "Copy what's ready" : "Copy course for AI", act: "course", disabled: !long, save: long, pct,
+    };
   }
   const partial = c.status !== "done";
   if (!partial && VERSION && c.extVersion !== VERSION) {
-    return { title: "Course ready (older capture)", sub: line + ". Captured by an older CourseLens: press Read course again to get this version's fixes.", go: "Copy course for AI", act: "course", save: true };
+    return { title: "Course ready", sub: line + ". It gets the newest fixes by itself when you open the course page again.", go: "Copy course for AI", act: "course", save: true };
   }
+  const gap = missingNote();
+  if (gap) return { title: partial ? "Course partly captured" : "Pages ready, some words missing", sub: line + ". " + gap + (broken ? " " + broken : " Press the button above to try them again."), go: "Copy course for AI", act: "course", save: true };
   return { title: partial ? "Course partly captured" : "Course ready", sub: line, go: "Copy course for AI", act: "course", save: true };
 }
 
 const SITE_NAMES = { elearning: "eLearning", portal: "Portal", teams: "Teams" };
 function renderSite(st) {
   const url = (current.tab && current.tab.url) || "";
-  const site = isElearning(url) ? "elearning" : SIS_RE.test(url) ? "portal" : TEAMS_RE.test(url) ? "teams" : "other";
-  document.body.className = site;
-  $("whereTitle").textContent = site === "other" ? (customSites.length ? "Open your eLearning site" : "Open one of your HTU sites") : "You are on " + SITE_NAMES[site];
+  const site = isElearning(url) ? "elearning" : SIS_RE.test(url) ? "portal" : TEAMS_RE.test(url) && !noHtu(url) ? "teams" : newUni(url) ? "new" : "other";
+  document.body.className = noHtu(url) ? site + " nohtu" : site;
+  $("whereTitle").textContent = site === "other" ? (customSites.length ? "Open your eLearning site" : "Open one of your HTU sites") : "You are on " + (site === "new" ? HTSite.displayName(newUni(url)) : SITE_NAMES[site]);
   $("whereDetail").textContent = (site === "elearning" && current.courseId && current.crawl && current.crawl.courseTitle) || "";
   $("go").setAttribute("data-act", st.act || "");
   $("doors").style.display = st.act === "open" ? "" : "none";
 }
 function renderHero() {
+  renderWeeks();
   const st = heroState();
   renderSite(st);
   $("heroTitle").textContent = st.title;
@@ -317,6 +339,7 @@ function renderHero() {
   $("heroFill").style.width = (st.pct || 0) + "%";
   const c = current.crawl;
   $("heroHint").style.display = c && c.transcribeError ? "inline-block" : "none";
+  if (c && c.transcribeError) $("heroHint").textContent = "Set up the video reader";
   const idle = c && c.status !== "running" && c.status !== "transcribing";
   const showTx = !!(st.act === "course" && idle && current.missing > 0);
   $("txgo").style.display = showTx ? "" : "none";
@@ -326,14 +349,22 @@ function renderHero() {
   $("plan").textContent = pending.has("plan") ? "Building plan…"
     : "Copy semester plan (" + plural(current.planCourses || 0, "course") + ")";
   $("txgo").textContent = pending.has("txgo") ? "Starting transcripts…"
-    : "Get video transcripts (" + current.missing + " missing)";
+    : "Get the " + plural(current.missing, "missing video");
   $("plancard").style.display = st.act === "open" ? "none" : "";
+}
+
+// Said wherever the course is offered, so nobody copies it thinking it is whole.
+function missingNote() {
+  const videos = current.missing || 0;
+  const pictures = current.crawl ? HTProgress.missing(current.crawl).pictures : 0;
+  const parts = [videos && plural(videos, "video"), pictures && plural(pictures, "picture")].filter(Boolean);
+  return parts.length ? "Not in it yet: the words of " + parts.join(" and ") + "." : "";
 }
 
 async function countMissing() {
   const c = current.crawl;
   if (!c || !(c.pages || []).length) { current.missing = 0; return 0; }
-  const total = HTTranscripts.collect(c.pages).length;
+  const total = HTTranscripts.collect(HTBundle.chosen(c).pages).length;
   current.missing = total - Object.keys(await cachedTranscripts(c)).length;
   return current.missing;
 }
@@ -342,10 +373,49 @@ async function startTranscripts(quiet) {
   const r = await chrome.runtime.sendMessage({ action: "transcribeStart", courseId: current.courseId, manual: !quiet });
   if (quiet) return r;
   if (r && r.ok === false) fail(r.error);
-  else if (r && r.queued) status("Transcribing " + r.missing + " video(s) locally. You can close this popup.");
+  else if (r && r.queued) status("Starting the video reader. The progress shows above; you can close this popup.");
   else if (r && !r.missing) status("All videos already have transcripts.");
   return r;
 }
+
+// Which weeks go in the file and get their videos transcribed.
+let weeksDrawn = "";
+function renderWeeks() {
+  const c = current.crawl;
+  const weeks = c && (c.pages || []).length ? HTBundle.weeksOf(c) : [];
+  $("weeks").style.display = weeks.length > 1 ? "" : "none";
+  if (weeks.length < 2) return;
+  const skip = new Set(c.skipWeeks || []);
+  const on = weeks.filter((w) => !skip.has(w.title)).length;
+  $("weeksTitle").textContent = on === weeks.length ? "Choose weeks (all " + weeks.length + " now)" : "Weeks: " + on + " of " + weeks.length + " chosen";
+  const key = c.courseId + "|" + weeks.map((w) => w.title + (skip.has(w.title) ? "-" : "+")).join("|");
+  if (key === weeksDrawn) return; // redrawing would lose the scroll position
+  weeksDrawn = key;
+  const list = $("weekList");
+  list.textContent = "";
+  weeks.forEach((w) => {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !skip.has(w.title);
+    box.value = w.title;
+    box.onchange = () => saveWeeks(Array.from(list.querySelectorAll("input")).filter((i) => !i.checked).map((i) => i.value));
+    label.append(box, document.createTextNode(w.title));
+    list.append(label);
+  });
+}
+async function saveWeeks(skip) {
+  try {
+    const crawl = await chrome.runtime.sendMessage({ action: "crawlWeeks", courseId: current.courseId, skip });
+    if (crawl && crawl.pages) current.crawl = crawl;
+    else current.crawl.skipWeeks = skip;
+    await countMissing();
+    renderCrawl();
+    syncControls();
+  } catch (e) { fail(e); }
+}
+$("weeksAll").onclick = () => saveWeeks([]);
+$("weeksNone").onclick = () => saveWeeks(HTBundle.weeksOf(current.crawl).map((w) => w.title));
 
 $("txgo").onclick = () => exclusive("txgo", async () => {
   try { await startTranscripts(false); } catch (e) { fail(e); }
@@ -377,6 +447,7 @@ async function courseMarkdown() {
 $("go").onclick = () => {
   const st = heroState();
   if (st.disabled) return;
+  if (st.act === "adduni") return addUni(newUni(current.tab.url));
   if (st.act === "open") return chrome.tabs.create({ url: customSites.length && !HTU_RE.test((current.tab && current.tab.url) || "") ? customSites[0].origin + "/my/" : "https://elearning.htu.edu.jo/my/" });
   if (st.act === "grant") {
     // Must be called straight from the click for the browser to show its prompt.
@@ -418,24 +489,31 @@ $("go").onclick = () => {
   return exclusive("go", async () => {
     try {
       const { md } = await courseMarkdown();
-      const parts = HTBundle.splitParts(md, 300000);
-      if (parts.length === 1) {
-        await navigator.clipboard.writeText(md);
-        copied("Copied " + humanSize(md.length) + ". Now paste it into your AI chat (" + PASTE + ").");
-        return;
-      }
-      // Too long for one message: hand it over one part per press, remembering where we are.
-      const key = "parts:" + current.courseId;
-      const saved = (await chrome.storage.local.get(key))[key] || {};
-      const at = saved.n === parts.length && saved.size === md.length && saved.at < parts.length ? saved.at : 0;
-      await navigator.clipboard.writeText(parts[at]);
-      const last = at === parts.length - 1;
-      await chrome.storage.local.set({ [key]: { n: parts.length, size: md.length, at: last ? 0 : at + 1 } });
-      copied("This course is long, so it comes in " + parts.length + " parts. Part " + (at + 1) + " of " + parts.length + " is copied (" + humanSize(parts[at].length) + "): paste it into your AI chat (" + PASTE + ")" +
-        (last ? ". That was the last part." : ", then open this popup and press the button again for part " + (at + 2) + "."));
+      await countMissing(); // videos may have finished since the popup opened
+      // Always the whole course in one press: parts left students with half of it.
+      await navigator.clipboard.writeText(md);
+      copied(wholeCopied(md));
     } catch (e) { fail(e); }
   });
 };
+
+// What the copy message says: how much, what is still missing, and what to do
+// if the chat refuses a long paste.
+const LONG_PASTE = 300000;
+// "the whole course", or how many weeks the student chose.
+function howMuch() {
+  const c = current.crawl;
+  const weeks = c ? HTBundle.weeksOf(c) : [];
+  const skip = new Set((c && c.skipWeeks) || []);
+  const on = weeks.filter((w) => !skip.has(w.title)).length;
+  return on < weeks.length ? on + " of " + weeks.length + " weeks" : "the whole course";
+}
+function wholeCopied(md) {
+  const gap = missingNote();
+  return "Copied " + howMuch() + " (" + humanSize(md.length) + "). Paste it into your AI chat (" + PASTE + ")." +
+    (md.length > LONG_PASTE ? " If your AI says it is too long, press Save as a file instead and attach the file." : "") +
+    (gap ? " " + gap : "");
+}
 
 $("save").onclick = () => {
   const st = heroState();
@@ -640,7 +718,7 @@ async function storedBundle(courseId) {
 
 // Transcript text cached by the service worker, keyed by video id.
 async function cachedTranscripts(crawl) {
-  const videos = HTTranscripts.collect(crawl.pages || []);
+  const videos = HTTranscripts.collect(HTBundle.chosen(crawl).pages || []);
   if (!videos.length) return {};
   const data = await chrome.storage.local.get(videos.map((v) => "tx:" + v.id));
   const out = {};
@@ -650,7 +728,7 @@ async function cachedTranscripts(crawl) {
 
 // Text the local helper read from pictures and scanned PDF pages.
 async function cachedOcr(crawl) {
-  const jobs = globalThis.HTOcr ? HTOcr.collect(crawl.pages || []) : [];
+  const jobs = globalThis.HTOcr ? HTOcr.collect(HTBundle.chosen(crawl).pages || []) : [];
   if (!jobs.length) return {};
   const data = await chrome.storage.local.get(jobs.map((j) => "ocr:" + j.id));
   const out = {};
@@ -677,7 +755,7 @@ function crawlStatusText() {
   if (crawlPending) return crawlPendingLabel;
   if (!c) return "Not read yet.";
   if (c.status === "running") return "Reading course pages…";
-  if (c.status === "transcribing") return "Transcribing videos locally… you can close this popup.";
+  if (c.status === "transcribing") return HTProgress.slowNote(c) || "Turning videos into text on your computer…";
   if (c.status === "error") {
     const ex = HTErrors.explain(c.error || "unknown error");
     return "Stopped: " + ex.title + " — " + ex.fix;
@@ -753,7 +831,7 @@ async function refreshCourse() {
   current.needsAccess = !(await hasHtuAccess());
   current.tab = await activeTab();
   $("pagecard").style.display = isElearning(current.tab.url || "") ? "" : "none";
-  $("packLabel").textContent = onCustomSite(current.tab.url || "") ? "Add study notes to what you copy" : "Add HTU and Pearson rules to what you copy";
+  $("packLabel").textContent = noHtu(current.tab.url || "") ? "Add study notes to what you copy" : "Add HTU and Pearson rules to what you copy";
   renderSites();
   const m = COURSE_RE.exec(current.tab.url || "");
   current.courseId = m ? m[1] : "";
@@ -850,7 +928,7 @@ $("crawl").onclick = async () => {
     const injectAndRetry = async () => {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/progress.js", "lib/pagebar.js", "lib/auto-rule.js", "lib/html2md.js", "content/extract.js", "content/crawl.js"],
+        files: ["lib/debug.js", "vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/progress.js", "lib/pagebar.js", "lib/auto-rule.js", "lib/html2md.js", "content/extract.js", "content/crawl.js"],
       });
       return sendStart();
     };
@@ -892,8 +970,11 @@ $("bundle").onclick = () => exclusive("bundle", async () => {
     // finishes. Reuse it only when the pack setting matches; otherwise rebuild.
     const { md, stored } = await courseMarkdown();
     download(md, slug(c.courseTitle) + "-bundle.md", "text/markdown");
-    const tx = (c.transcriptCount || (stored && stored.transcripts) || 0);
-    status("Bundle: " + c.pages.length + " pages, " + tx + " transcripts, " + md.length + " chars");
+    const tx = (c.skipWeeks || []).length ? Object.keys(await cachedTranscripts(c)).length
+      : (c.transcriptCount || (stored && stored.transcripts) || 0);
+    await countMissing();
+    const gap = missingNote();
+    status("Saved " + howMuch() + " as a file: " + plural(HTBundle.chosen(c).pages.length, "page") + ", " + plural(tx, "transcript") + ", " + humanSize(md.length) + "." + (gap ? " " + gap : ""));
   } catch (e) { fail(e); }
 });
 
@@ -904,7 +985,21 @@ function showHelperUpdate(outdated) {
 chrome.storage.local.get("helperOutdated", (d) => showHelperUpdate(!!(d && d.helperOutdated)));
 $("helperUpd").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); };
 
-// Live progress: the service worker rewrites the crawl key as pages/transcripts arrive.
+// Store installs update by themselves. A copy installed by hand cannot, so once
+// a day it asks GitHub for the newest version number and says if there is one.
+async function checkForNewer() {
+  const latest = await HTUpdates.newerRelease();
+  if (!latest) return;
+  $("newVersion").textContent = "CourseLens " + latest + " is out. You have " + VERSION + ". Get the new one";
+  $("newVersion").style.display = "inline-block";
+}
+$("newVersion").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: HTUpdates.RELEASES }); };
+checkForNewer().catch(() => {}); // offline: ask again next time
+
+// A quiet step sends no news, so look at the clock while one is running.
+setInterval(() => { if (current.crawl && current.crawl.status === "transcribing") renderCrawl(); }, 5000);
+
+// Live progress: the service worker writes the course and its progress as pages/transcripts arrive.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.helperOutdated) showHelperUpdate(!!changes.helperOutdated.newValue);
   if (area === "local" && Object.keys(changes).some((k) => k.startsWith("crawl:") && !k.endsWith(":" + current.courseId))) {
@@ -917,10 +1012,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
     renderHero();
   }
   if (area !== "local" || !current.courseId) return;
-  const key = "crawl:" + current.courseId;
   const bkey = "bundle:" + current.courseId;
-  if (changes[key]) {
-    current.crawl = changes[key].newValue;
+  const crawlNow = HTProgress.changed(current.crawl, changes, current.courseId);
+  if (crawlNow !== undefined) {
+    current.crawl = crawlNow;
     crawlAttempt += 1; // Invalidate any start timeout or late response.
     crawlPending = false;
     crawlPendingLabel = "";
@@ -950,42 +1045,38 @@ function renderSites() {
   });
 }
 
-const uniSay = (t) => { $("uniMsg").textContent = t || ""; };
-
-async function addSite() {
-  const origin = HTSite.normalizeOrigin($("uniUrl").value);
-  if (!origin) return uniSay("That does not look like a web address. Example: https://elearning.your-university.edu");
-  if (HTSite.isHtu(origin)) return uniSay("HTU is already built in.");
-  // Saved first: the browser's permission window can close this popup, and the
-  // background finishes the job when the permission arrives.
-  const next = customSites.filter((s) => s.origin !== origin).concat({ origin, name: HTSite.displayName(origin) });
-  await chrome.storage.local.set({ [HTSite.KEY]: next });
-  customSites = next;
-  let ok = false;
-  try { ok = await chrome.permissions.request({ origins: [HTSite.matchPattern(origin)] }); } catch (e) { ok = false; }
-  if (!ok) {
-    customSites = customSites.filter((s) => s.origin !== origin);
-    await chrome.storage.local.set({ [HTSite.KEY]: customSites });
-    renderSites();
-    return uniSay("Not allowed, so nothing was added. CourseLens cannot read your courses without it.");
-  }
-  await chrome.runtime.sendMessage({ action: "sitesSync" });
-  $("uniUrl").value = "";
-  renderSites();
-  uniSay("Added. Open your eLearning in a tab (reload it if it was already open) and sign in; CourseLens reads your courses there.");
-}
-
 async function removeSite(origin) {
   customSites = customSites.filter((s) => s.origin !== origin);
   await chrome.storage.local.set({ [HTSite.KEY]: customSites });
   try { await chrome.permissions.remove({ origins: [HTSite.matchPattern(origin)] }); } catch (e) { /* already gone */ }
   await chrome.runtime.sendMessage({ action: "sitesSync" });
   renderSites();
-  uniSay("Removed. Captured courses stay on this computer.");
+  status("Removed. Captured courses stay on this computer.");
 }
 
-$("uniAdd").onclick = () => addSite().catch((e) => uniSay((e && e.message) || "Could not add it."));
-$("uniUrl").onkeydown = (e) => { if (e.key === "Enter") $("uniAdd").click(); };
+// One press on a university's own eLearning. Must run straight from the click, or
+// the browser will not ask. Saved first: its permission window can close the
+// popup, and the background finishes the job when the permission arrives.
+async function addUni(origin) {
+  const before = customSites;
+  customSites = before.filter((s) => s.origin !== origin).concat({ origin, name: HTSite.displayName(origin) });
+  chrome.storage.local.set({ [HTSite.KEY]: customSites });
+  let ok = false;
+  try { ok = await chrome.permissions.request({ origins: [HTSite.matchPattern(origin)] }); } catch (e) { ok = false; }
+  if (!ok) {
+    customSites = before;
+    await chrome.storage.local.set({ [HTSite.KEY]: before });
+    return status("Not allowed, so nothing changed. Press the button again and choose Allow.");
+  }
+  await chrome.runtime.sendMessage({ action: "sitesSync" });
+  await chrome.tabs.reload(current.tab.id); // so reading starts on this page
+  renderSites();
+  await refreshCourse();
+  status("Done. Sign in if asked, then open a course.");
+}
+
+// The address is asked for in one place only: the setup page.
+$("uniAdd").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#site") });
 
 $("openPortal").onclick = () => chrome.tabs.create({ url: "https://sis.htu.edu.jo/" });
 $("openTeams").onclick = () => chrome.tabs.create({ url: "https://teams.microsoft.com/" });
@@ -998,9 +1089,43 @@ $("newhere").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: ch
 // First weeks: point new students to the 1-minute setup until it's done.
 Promise.resolve(chrome.storage.local.get("onboarded")).then((d) => { if (!(d && d.onboarded)) $("newhere").style.display = "block"; }).catch(() => {});
 Promise.resolve(chrome.storage.sync.get("profile")).then((d) => { current.ais = window.HTAiSites ? HTAiSites.chosen(d && d.profile) : []; }).catch(() => {});
-$("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: "https://bridge.mubx.dev/feedback.html" + (VERSION ? "?v=" + VERSION : "") }); };
+$("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: "https://courselens.mubx.dev/feedback" + (VERSION ? "?v=" + VERSION : "") }); };
 
 $("opt").onclick = () => chrome.runtime.openOptionsPage();
+
+// --- Debug log ----------------------------------------------------------------
+const note = (event, data) => { if (globalThis.HTDebug) HTDebug.log(event, data); };
+if (globalThis.HTDebug) HTDebug.start("popup");
+document.addEventListener("click", (e) => {
+  const b = e.target && e.target.closest && e.target.closest("button, a");
+  if (b && b.id) note("click " + b.id);
+}, true);
+if (globalThis.MutationObserver) {
+  new MutationObserver(() => { if ($("s").textContent) note("popup message", { message: $("s").textContent }); })
+    .observe($("s"), { childList: true, characterData: true, subtree: true });
+}
+Promise.resolve(chrome.storage.local.get("debug:on")).then((d) => {
+  $("debugOn").checked = !!(d && d["debug:on"]);
+  $("debugcard").open = $("debugOn").checked;
+  note("popup opened");
+}).catch(() => {});
+$("debugOn").onchange = async () => {
+  await chrome.storage.local.set({ "debug:on": $("debugOn").checked });
+  note("recording started");
+  status($("debugOn").checked ? "Recording. Repeat the problem, then press Save debug log." : "Recording stopped.");
+};
+$("debugSave").onclick = () => exclusive("debugSave", async () => {
+  try {
+    await chrome.runtime.sendMessage({ action: "debugFlush" });
+    const env = await chrome.runtime.sendMessage({ action: "debugEnv" });
+    download(await HTDebug.save(env), "courselens-debug-" + new Date().toISOString().replace(/[:.]/g, "-") + ".txt", "text/plain");
+    status("Debug log saved to your downloads.");
+  } catch (e) { fail(e); }
+});
+$("debugClear").onclick = async () => {
+  await chrome.runtime.sendMessage({ action: "debugClear" });
+  status("Debug log cleared.");
+};
 
 refreshCourse().catch(fail);
 renderTeamsCard().then(refreshTeams).catch(() => {});

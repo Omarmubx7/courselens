@@ -90,7 +90,7 @@ try {
 } catch { $torchVer = "" }
 $ErrorActionPreference = $prevEap
 if (-not $torchVer) { Warn "PyTorch could not be loaded on this PC. Videos still work with the faster engine. If they do not, install the Microsoft Visual C++ Redistributable (https://aka.ms/vs/17/release/vc_redist.x64.exe) and re-run this setup." }
-$cons = Join-Path $env:TEMP "htu-bridge-torch.txt"
+$cons = Join-Path $env:TEMP "courselens-torch.txt"
 if ($torchVer) { "torch==$torchVer" | Set-Content -Encoding ascii $cons } else { "" | Set-Content -Encoding ascii $cons }
 & $python -m pip install --user easyocr pymupdf -c $cons
 if ($LASTEXITCODE -ne 0) { Warn "Picture reader not installed (videos still work). Re-run this setup later to add it." }
@@ -133,7 +133,13 @@ if ($isFirefox) {
   $manifestPath = Join-Path $here "$name.firefox.json"
   $bases = @("HKCU:\Software\Mozilla\NativeMessagingHosts")
 } else {
-  $manifest.allowed_origins = @("chrome-extension://$ExtensionId/")
+  # Keep the copies allowed before (a store install and a local one, or Chrome and Edge).
+  $allowed = @()
+  if (Test-Path $manifestPath) {
+    try { $allowed = @((Get-Content $manifestPath -Raw | ConvertFrom-Json).allowed_origins) } catch { $allowed = @() }
+  }
+  $allowed = @($allowed + "chrome-extension://$ExtensionId/" | Where-Object { $_ -match '^chrome-extension://[a-p]{32}/$' } | Select-Object -Unique)
+  $manifest.allowed_origins = $allowed
   $bases = @("HKCU:\Software\Google\Chrome\NativeMessagingHosts", "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts", "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", "HKCU:\Software\Chromium\NativeMessagingHosts")
 }
 [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))

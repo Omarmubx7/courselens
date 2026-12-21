@@ -1,4 +1,4 @@
-# HTU Bridge — Student Guide
+# CourseLens — Student Guide
 
 **Version 0.7.4 · Chrome extension for HTU eLearning (Moodle)**
 
@@ -8,7 +8,7 @@
 
 ### What it does
 
-HTU Bridge captures your course pages from HTU eLearning and exports them as Markdown, with the HTU and Pearson context pack attached. Paste the output into ChatGPT, Claude, or any AI to get help that actually knows your course.
+CourseLens captures your course pages from HTU eLearning and exports them as Markdown, with the HTU and Pearson context pack attached. Paste the output into ChatGPT, Claude, or any AI to get help that actually knows your course.
 
 It **never** sends your password, cookies, or personal data anywhere. Everything stays on your computer.
 
@@ -18,14 +18,14 @@ It **never** sends your password, cookies, or personal data anywhere. Everything
 
 1. Go to `chrome://extensions` → enable **Developer mode** (top right).
 2. Click **Load unpacked** → select the `extension/` folder inside this repo.
-3. Pin the HTU Bridge icon in your Chrome toolbar.
+3. Pin the CourseLens icon in your Chrome toolbar.
 
 ---
 
 ### Export a single page
 
 1. Open any page on `elearning.htu.edu.jo` (lecture, assignment, forum, etc.).
-2. Click the HTU Bridge icon.
+2. Click the CourseLens icon.
 3. Click **Copy page for AI** — the Markdown is in your clipboard.
    - Or click **Download page (.md)** to save a file.
 4. Paste into your AI.
@@ -35,7 +35,7 @@ It **never** sends your password, cookies, or personal data anywhere. Everything
 ### Crawl a whole course
 
 1. Open the **course home page** (the one with all the sections listed).
-2. Click the HTU Bridge icon → **Crawl course**.
+2. Click the CourseLens icon → **Crawl course**.
 3. Wait. The extension works through each page (≥ 1.5 s between requests). Progress shows in the popup and in the Chrome badge.
 4. When done, click **Download course bundle (.md)** — one file with every page, every deadline, every attachment link, and all video links.
 
@@ -45,7 +45,7 @@ It **never** sends your password, cookies, or personal data anywhere. Everything
 
 ### Get lecture transcripts (Windows)
 
-1. Click the HTU Bridge icon → **Transcript helper setup…**
+1. Click the CourseLens icon → **Transcript helper setup…**
 2. Download the Windows installer and double-click it. No admin needed.
 3. Click **Check my installation** to verify.
 4. Re-crawl or use **Resume crawl** — transcripts appear in the bundle automatically.
@@ -76,9 +76,9 @@ The local MCP bridge lets Claude Code and Claude Desktop read your crawled cours
 ```json
 {
   "mcpServers": {
-    "htu-bridge": {
+    "courselens": {
       "command": "node",
-      "args": ["/path/to/htu-bridge/mcp-server/server.js"]
+      "args": ["/path/to/courselens/mcp-server/server.js"]
     }
   }
 }
@@ -92,7 +92,7 @@ The local MCP bridge lets Claude Code and Claude Desktop read your crawled cours
 
 ### ما الذي تفعله الإضافة؟
 
-**HTU Bridge** تلتقط صفحات مساقاتك من موقع التعلم الإلكتروني لجامعة الحسين التقنية وتصدّرها بصيغة Markdown مع حزمة السياق الخاصة بـ HTU وبيرسون. يمكنك لصق الناتج في ChatGPT أو Claude أو أي ذكاء اصطناعي للحصول على مساعدة تعرف مساقك فعلاً.
+**CourseLens** تلتقط صفحات مساقاتك من موقع التعلم الإلكتروني لجامعة الحسين التقنية وتصدّرها بصيغة Markdown مع حزمة السياق الخاصة بـ HTU وبيرسون. يمكنك لصق الناتج في ChatGPT أو Claude أو أي ذكاء اصطناعي للحصول على مساعدة تعرف مساقك فعلاً.
 
 **لا ترسل** كلمة مرورك أو ملفات تعريف الارتباط أو بياناتك الشخصية إلى أي مكان. كل شيء يبقى على جهازك.
 
@@ -102,14 +102,14 @@ The local MCP bridge lets Claude Code and Claude Desktop read your crawled cours
 
 ١. افتح `chrome://extensions` → فعّل **Developer mode** (وضع المطوّر، أعلى اليمين).  
 ٢. انقر **Load unpacked** → اختر مجلد `extension/` داخل هذا المستودع.  
-٣. ثبّت أيقونة HTU Bridge في شريط أدوات Chrome.
+٣. ثبّت أيقونة CourseLens في شريط أدوات Chrome.
 
 ---
 
 ### تصدير صفحة واحدة
 
 ١. افتح أي صفحة على `elearning.htu.edu.jo` (محاضرة، واجب، منتدى، إلخ).  
-٢. انقر على أيقونة HTU Bridge.  
+٢. انقر على أيقونة CourseLens.  
 ٣. انقر **Copy page for AI** — المحتوى بصيغة Markdown في الحافظة.  
    - أو انقر **Download page (.md)** لحفظ ملف.  
 ٤. الصق النتيجة في الذكاء الاصطناعي.
@@ -119,7 +119,7 @@ The local MCP bridge lets Claude Code and Claude Desktop read your crawled cours
 ### زحف مساق كامل (Course Crawl)
 
 ١. افتح **الصفحة الرئيسية للمساق** (الصفحة التي تعرض جميع الوحدات).  
-٢. انقر على أيقونة HTU Bridge ← **Crawl course**.  
+٢. انقر على أيقونة CourseLens ← **Crawl course**.  
 ٣. انتظر. تعمل الإضافة عبر كل صفحة (فاصل ≥ ١.٥ ثانية بين الطلبات). يظهر التقدم في النافذة المنبثقة وفي شارة Chrome.  
 ٤. عند الانتهاء، انقر **Download course bundle (.md)** — ملف واحد يحتوي كل الصفحات والمواعيد النهائية وروابط المرفقات وروابط الفيديوهات.
 
@@ -129,7 +129,7 @@ The local MCP bridge lets Claude Code and Claude Desktop read your crawled cours
 
 ### استخراج نصوص المحاضرات (Windows)
 
-١. انقر على أيقونة HTU Bridge ← **Transcript helper setup…**  
+١. انقر على أيقونة CourseLens ← **Transcript helper setup…**  
 ٢. حمّل برنامج التثبيت لنظام Windows وانقر نقراً مزدوجاً عليه. لا تحتاج صلاحيات المدير.  
 ٣. انقر **Check my installation** للتحقق.  
 ٤. أعد الزحف أو استخدم **Resume crawl** — ستظهر النصوص في الحزمة تلقائياً.

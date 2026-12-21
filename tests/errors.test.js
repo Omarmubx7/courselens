@@ -3,8 +3,9 @@ const assert = require("node:assert/strict");
 const { explain, line, RULES } = require("../extension/lib/errors");
 
 const cases = [
-  ["Specified native messaging host not found.", /Transcript helper not installed/, /Install the video reader/],
-  ["connectNative failed: No such native application com.htu.bridge.transcriber", /Transcript helper not installed/, /Install the video reader/],
+  ["Specified native messaging host not found.", /video reader is not installed/, /Install the video reader/],
+  ["Access to the specified native messaging host is forbidden.", /different copy of CourseLens/, /Install the video reader/],
+  ["connectNative failed: No such native application com.htu.bridge.transcriber", /video reader is not installed/, /Install the video reader/],
   ["sesskey not found on the course page", /session expired/i, /sign in/i],
   ["Session expired while fetching https://elearning.htu.edu.jo/course/view.php?id=8356", /session expired/i, /sign in/i],
   ["HTTP 403 loading https://elearning.htu.edu.jo/x", /refused the request/i, /Sign out and back in/],

@@ -14,6 +14,7 @@ function harness(opts) {
   const nativeName = [];
   const badgeCalls = [];
   const installed = [];
+  const startup = [];
   const chrome = {
     action: {
       setBadgeText: async (details) => { badgeCalls.push(Object.assign({ method: "text" }, details)); },
@@ -24,6 +25,7 @@ function harness(opts) {
       getURL: (p) => p,
       onMessage: { addListener: (fn) => listeners.push(fn) },
       onInstalled: { addListener: (fn) => installed.push(fn) },
+      onStartup: { addListener: (fn) => startup.push(fn) },
       lastError: null,
       connectNative: (name) => {
         nativeName.push(name);
@@ -82,7 +84,7 @@ function harness(opts) {
   vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { send, store, nativeName, badgeCalls, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
+  return { send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -322,7 +324,7 @@ test("a helper without the picture reader: pictures skipped once, videos still t
 
 for (const [name, pong, expectOpen, expectFlag] of [
   ["an older helper (no version) gets the update page", { ok: true, ytdlp: true, whisper: true }, true, true],
-  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 7 }, false, false],
+  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 8 }, false, false],
   ["no helper installed gets nothing", null, false, false],
 ]) {
   test("after an extension update, " + name, async () => {
@@ -650,9 +652,10 @@ test("a running transcript pass is not marked done by a rebuild, and another cou
 });
 
 // Fake helper: answers uploads and pictures, and records what was asked.
-function laneHelper(log) {
+function laneHelper(log, ramGb) {
   return (msg, reply) => {
     log.push(msg.cmd);
+    if (msg.cmd === "info") return ramGb ? reply({ id: msg.id, ok: true, ramGb }) : reply({ id: msg.id, ok: false, error: "unknown command info" });
     if (msg.cmd === "ocr") return setTimeout(() => reply({ id: msg.id, ok: true, text: "words" }), 5);
     // The long video is still running; pictures must not wait for it.
     if (msg.cmd === "transcript") return setTimeout(() => reply({ id: msg.id, ok: true, text: "talk" }), 80);
@@ -667,7 +670,7 @@ const mixedCrawl = () => ({
 
 test("a roomy computer reads pictures beside the video, each in its own helper", async () => {
   const log = [];
-  const h = harness({ onNative: laneHelper(log), sandbox: { navigator: { hardwareConcurrency: 12 } } });
+  const h = harness({ onNative: laneHelper(log, 15.8), sandbox: { navigator: { hardwareConcurrency: 12 } } });
   h.store["crawl:7"] = mixedCrawl();
   await h.send({ action: "bundleRebuild", courseId: "7" }); // cut-off pass: carries on
   await until(() => h.store["crawl:7"].status === "done");
@@ -675,6 +678,19 @@ test("a roomy computer reads pictures beside the video, each in its own helper",
   assert.ok(h.store["tx:111"]);
   assert.ok(!Object.keys(h.store).some((k) => k.startsWith("try:")));
 });
+
+for (const [name, ramGb] of [["8 GB of memory", 7.8], ["an older helper that cannot say its memory", 0]]) {
+  test("one lane on a many-thread computer with " + name, async () => {
+    const log = [];
+    const h = harness({ onNative: laneHelper(log, ramGb), sandbox: { navigator: { hardwareConcurrency: 8 } } });
+    h.store["crawl:7"] = mixedCrawl();
+    await h.send({ action: "bundleRebuild", courseId: "7" });
+    await until(() => h.store["crawl:7"].status === "done");
+    assert.equal(h.nativeName.length, 1);
+    assert.ok(h.store["tx:111"]);
+    assert.ok(log.includes("ocr"));
+  });
+}
 
 test("a job that was cut off three times is skipped until the student asks again", async () => {
   const log = [];
@@ -723,7 +739,7 @@ test("cancelling the reading also stops the pass that was running beside it", as
   const h = harness({ onNative: () => {} });
   await h.send({ action: "crawlReset", courseId: "51" });
   await h.send({ action: "crawlPage", courseId: "51", page: videoPage() });
-  await until(() => h.store["crawl:51"].tr);
+  await until(() => h.store["crawlprog:51"] && h.store["crawlprog:51"].tr);
   await h.send({ action: "crawlCancel", courseId: "51" });
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(h.store["crawl:51"].status, "cancelled");
@@ -734,9 +750,46 @@ test("the videos bar is recorded even when every video was transcribed before", 
   h.store["tx:1098115072"] = { id: "1098115072", text: "Cached.", source: "vimeo-captions" };
   await h.send({ action: "crawlReset", courseId: "52" });
   await h.send({ action: "crawlPage", courseId: "52", page: videoPage() });
-  assert.equal(h.store["crawl:52"].tr.video.done, 1);
+  assert.equal((await h.send({ action: "crawlGet", courseId: "52" })).tr.video.done, 1);
   await h.send({ action: "crawlDone", courseId: "52" });
   await until(() => h.store["crawl:52"].status === "done" && h.store["bundle:52"]);
   await new Promise((r) => setTimeout(r, 50));
-  assert.equal(h.store["crawl:52"].tr.video.total, 1);
+  assert.equal((await h.send({ action: "crawlGet", courseId: "52" })).tr.video.total, 1);
+});
+
+test("a progress step does not rewrite the course's pages", async () => {
+  const h = harness({});
+  await h.send({ action: "crawlReset", courseId: "60" });
+  await h.send({ action: "crawlPage", courseId: "60", page: page("u1", "One") });
+  const saved = h.store["crawl:60"];
+  await h.send({ action: "crawlProgress", courseId: "60", done: 1, total: 2, current: "Two" });
+  assert.equal(h.store["crawl:60"], saved, "the course record was written again");
+  assert.equal(h.store["crawlprog:60"].current, "Two");
+  const crawl = await h.send({ action: "crawlGet", courseId: "60" });
+  assert.deepEqual([crawl.done, crawl.pages.length], [1, 1]);
+  await h.send({ action: "crawlClear", courseId: "60" });
+  assert.ok(!Object.keys(h.store).some((k) => k.startsWith("crawl")));
+});
+
+test("unticked weeks are not transcribed, and the choice survives reading the course again", async () => {
+  const h = harness();
+  const at = "https://elearning.htu.edu.jo/mod/page/view.php?id=1";
+  await h.send({ action: "crawlReset", courseId: "77" });
+  await h.send({ action: "crawlPage", courseId: "77", page: { type: "course_home", source_url: "https://elearning.htu.edu.jo/course/view.php?id=77", markdown: "## Week 1\n\n- [Intro](" + at + ")", videos: [] } });
+  await h.send({ action: "crawlWeeks", courseId: "77", skip: ["Week 1"] });
+  const again = await h.send({ action: "crawlReset", courseId: "77" });
+  assert.deepEqual(Array.from(again.skipWeeks), ["Week 1"]);
+});
+
+test("opening the browser reminds about an old reader on the icon, without starting it or opening tabs", async () => {
+  for (const outdated of [true, false]) {
+    const opened = [];
+    const h = harness({ extra: { tabs: { create: (o) => { opened.push(o.url); return Promise.resolve({ id: 1 }); }, query: async () => [] } } });
+    h.store.helperOutdated = outdated;
+    h.startup.forEach((fn) => fn());
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(h.badgeCalls.some((c) => c.text === "NEW"), outdated);
+    assert.equal(h.nativeName.length, 0);
+    assert.equal(opened.length, 0);
+  }
 });

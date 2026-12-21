@@ -1,5 +1,5 @@
 // Content script: extracts the current Moodle page as Markdown + metadata.
-// Config-driven (config.json). Pure helpers are exposed on globalThis.HTUBridge
+// Config-driven (config.json). Pure helpers are exposed on globalThis.CourseLens
 // so tests can run them against samples/ in jsdom.
 (function () {
   const DEFAULTS = {
@@ -289,7 +289,7 @@
     return extractFrom(document, cfg, location.href, globalThis.htmlToMd, { baseUrl: location.href });
   }
 
-  globalThis.HTUBridge = {
+  globalThis.CourseLens = {
     detectType, pickContent, readBreadcrumb, metaFromBreadcrumb,
     cleanTitle, findVideos, findAttachments, findDeadlines, courseOutline, outlineByLinks, activityLinks, extractFrom,
     loadConfig, slug, courseCode, courseInfo, courseIdFromDoc,

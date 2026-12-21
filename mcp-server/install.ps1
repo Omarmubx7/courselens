@@ -1,4 +1,4 @@
-# One-click installer for the HTU Bridge MCP bridge native messaging host.
+# One-click installer for the CourseLens MCP bridge native messaging host.
 # What this does, top to bottom:
 #   1. Registers the native messaging host for Chrome and Edge (current user, no admin).
 #  Nothing else is installed - no Python packages, no downloads. The MCP server
@@ -20,7 +20,7 @@ function Ok($m) { Write-Host "    OK  $m" -ForegroundColor Green }
 function Die($m) { Write-Host "`nFAILED: $m" -ForegroundColor Red; Read-Host "Press Enter to close"; exit 1 }
 
 Write-Host ""
-Write-Host "HTU Bridge - MCP bridge setup" -ForegroundColor White
+Write-Host "CourseLens - MCP bridge setup" -ForegroundColor White
 Write-Host "Registers the native messaging host so MCP clients (Claude Desktop, Claude Code, OpenCode)"
 Write-Host "can read your crawled HTU course data locally. Nothing is uploaded anywhere."
 Write-Host ""
@@ -34,7 +34,7 @@ if (-not (Test-Path $hostPath)) { Die "host.cmd not found next to install.ps1" }
 
 $manifest = [ordered]@{
   name            = $name
-  description     = "HTU Bridge MCP bridge (local read-only access to crawled course data)"
+  description     = "CourseLens MCP bridge (local read-only access to crawled course data)"
   path            = $hostPath
   type            = "stdio"
 }
@@ -57,7 +57,7 @@ foreach ($base in $bases) {
 
 Write-Host ""
 Write-Host "Done. Next steps:" -ForegroundColor Green
-Write-Host "  1. In the HTU Bridge extension, open Options and click 'Enable MCP Bridge' to approve pairing."
+Write-Host "  1. In the CourseLens extension, open Options and click 'Enable MCP Bridge' to approve pairing."
 Write-Host "  2. Configure your MCP client (Claude Desktop, Claude Code, OpenCode) to run:"
 Write-Host "     node $here/server.js"
 Write-Host "  3. Use MCP tools: list_courses, get_page, get_assignment_criteria, search_course"

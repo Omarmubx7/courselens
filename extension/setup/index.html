@@ -28,12 +28,14 @@
       <button type="button" id="linux" class="alt">Linux installer</button>
     </p>
     <pre id="out" hidden></pre>
+    <p class="note">The file you download is tiny (under 100 KB) because it is only a starter. Opening it downloads these, about 1 GB or more in total:</p>
     <table>
       <tr><th>What it installs</th><th>Download</th><th>Why</th></tr>
       <tr><td>Python 3</td><td>~30 MB</td><td>runs the tools below (Windows: installed if missing; Mac and Linux: install it first)</td></tr>
       <tr><td>yt-dlp</td><td>~3 MB</td><td>downloads the lecture audio from Vimeo</td></tr>
       <tr><td>openai-whisper + PyTorch</td><td>~200 MB</td><td>turns speech into text, on your computer</td></tr>
       <tr><td>ffmpeg</td><td>~40 MB</td><td>converts audio</td></tr>
+      <tr><td>Picture reader (EasyOCR) and its models</td><td>~250 MB</td><td>reads words in slides and scanned PDFs</td></tr>
       <tr><td>CourseLens helper</td><td>~10 KB</td><td>lets the extension talk to these tools (no network)</td></tr>
       <tr><td>Whisper "small" model</td><td>~460 MB</td><td>downloaded with the first transcript</td></tr>
     </table>
@@ -68,5 +70,6 @@
 <script src="helper.js"></script>
 <script src="setup.js"></script>
 <script src="advanced.js"></script>
+<script src="../lib/bold.js"></script>
 </body>
 </html>

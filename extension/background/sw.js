@@ -3,7 +3,13 @@
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
 // Chrome runs this as a service worker; Firefox loads the libs first via
 // background.scripts (see tools/store/package.js), where importScripts is absent.
-if (typeof importScripts === "function") importScripts("../lib/site.js", "../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js");
+if (typeof importScripts === "function") importScripts("../lib/debug.js", "../lib/site.js", "../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js", "../lib/progress.js", "../lib/updates.js");
+
+const dbg = (event, data) => { if (globalThis.HTDebug) HTDebug.log(event, data); };
+if (globalThis.HTDebug) HTDebug.start("background", true);
+// A new line like this in the middle of a job means the browser stopped the
+// background and started it again.
+dbg("background started");
 
 const HOST = "com.htu.bridge.transcriber";
 const MCP_HOST = "com.htu.bridge.mcp";
@@ -32,9 +38,22 @@ function blankCrawl(courseId, courseTitle) {
 async function readCrawl(courseId) {
   if (!courseId) return null;
   const key = keyFor(courseId);
-  const data = await chrome.storage.local.get(key);
-  return data[key] || null;
+  const progressKey = HTProgress.keyFor(courseId);
+  const data = await chrome.storage.local.get([key, progressKey]);
+  return HTProgress.merge(data[key], data[progressKey]);
 }
+
+// The progress goes in its own record; the pages are written only when something
+// else about the course changed.
+function writeCrawl(crawl, progressOnly) {
+  const { main, progress } = HTProgress.split(crawl);
+  const out = { [HTProgress.keyFor(crawl.courseId)]: progress };
+  if (!progressOnly) out[keyFor(crawl.courseId)] = main;
+  return chrome.storage.local.set(out);
+}
+
+// Everything but the pages and the progress, to see whether it changed.
+const restOf = (crawl) => JSON.stringify(Object.assign(HTProgress.split(crawl).main, { pages: (crawl.pages || []).length, updatedAt: "" }));
 
 // All writes go through one chain so a background transcription pass and a
 // popup message can never overwrite each other mid-save.
@@ -45,7 +64,7 @@ async function setBadge(text, title, color) {
   try {
     await Promise.all([
       chrome.action.setBadgeText({ text }),
-      chrome.action.setBadgeBackgroundColor({ color: color || "#b92433" }),
+      chrome.action.setBadgeBackgroundColor({ color: color || "#ab1d30" }),
       chrome.action.setTitle({ title: title || "CourseLens" }),
     ]);
   } catch (e) {
@@ -54,7 +73,7 @@ async function setBadge(text, title, color) {
 }
 
 function badgeFor(crawl) {
-  if (!crawl) return { text: "", title: "CourseLens", color: "#b92433" };
+  if (!crawl) return { text: "", title: "CourseLens", color: "#ab1d30" };
   if (crawl.status === "running") {
     const done = Math.max(0, Number(crawl.done) || 0);
     const total = Math.max(0, Number(crawl.total) || 0);
@@ -63,7 +82,7 @@ function badgeFor(crawl) {
     return {
       text: pct + "%",
       title: "CourseLens: crawling " + detail + (crawl.current ? " — " + crawl.current : ""),
-      color: "#b92433",
+      color: "#ab1d30",
     };
   }
   if (crawl.status === "transcribing") {
@@ -74,19 +93,19 @@ function badgeFor(crawl) {
     return {
       text: pct + "%",
       title: "CourseLens: transcribing " + (total ? done + "/" + total : "…"),
-      color: "#dc2d59",
+      color: "#ab1d30",
     };
   }
   if (crawl.status === "error") {
-    return { text: "!", title: "CourseLens: crawl needs attention — open the popup", color: "#b91c1c" };
+    return { text: "!", title: "CourseLens: crawl needs attention — open the popup", color: "#8c1527" };
   }
-  return { text: "", title: "CourseLens", color: "#b92433" };
+  return { text: "", title: "CourseLens", color: "#ab1d30" };
 }
 
 function save(crawl) {
   crawl.updatedAt = new Date().toISOString();
   const run = saveChain.then(async () => {
-    await chrome.storage.local.set({ [keyFor(crawl.courseId)]: crawl });
+    await writeCrawl(crawl);
     const badge = badgeFor(crawl);
     await setBadge(badge.text, badge.title, badge.color);
     return crawl;
@@ -101,10 +120,12 @@ function patch(courseId, change) {
   const run = saveChain.then(async () => {
     const crawl = await readCrawl(courseId);
     if (!crawl) return null;
+    const pages = crawl.pages;
+    const rest = restOf(crawl);
     change(crawl);
     // While reading, "updatedAt" says the course tab is alive: leave it to it.
     if (crawl.status !== "running") crawl.updatedAt = new Date().toISOString();
-    await chrome.storage.local.set({ [keyFor(courseId)]: crawl });
+    await writeCrawl(crawl, crawl.pages === pages && restOf(crawl) === rest);
     const badge = badgeFor(crawl);
     await setBadge(badge.text, badge.title, badge.color);
     return crawl;
@@ -114,7 +135,7 @@ function patch(courseId, change) {
 }
 
 async function clearBadge() {
-  await setBadge("", "CourseLens", "#b92433");
+  await setBadge("", "CourseLens", "#ab1d30");
 }
 
 async function readText(path) {
@@ -173,6 +194,7 @@ async function readOcr(jobs) {
 }
 
 async function buildBundle(crawl) {
+  const began = Date.now();
   const videos = HTTranscripts.collect(crawl.pages);
   const transcripts = await readTranscripts(videos);
   const ocr = await readOcr(HTOcr.collect(crawl.pages));
@@ -186,6 +208,7 @@ async function buildBundle(crawl) {
     markdown,
   };
   await chrome.storage.local.set({ [bundleKeyFor(crawl.courseId)]: record });
+  dbg("bundle built", { pages: record.pages, textChars: record.size, ms: Date.now() - began });
   crawl.transcriptCount = record.transcripts;
   crawl.bundle = { builtAt: record.builtAt, size: record.size, transcripts: record.transcripts };
   delete crawl.bundleError;
@@ -230,6 +253,7 @@ function openSession() {
   function connect() {
     if (port) return port;
     port = chrome.runtime.connectNative(HOST);
+    dbg("helper connect");
     port.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === "stage") {
@@ -249,6 +273,7 @@ function openSession() {
     port.onDisconnect.addListener((p) => {
       const err = (p && p.error) || chrome.runtime.lastError; // Firefox: port.error
       port = null;
+      dbg("helper disconnect error", { message: (err && err.message) || "no reason given" });
       failAll((err && err.message) || "Native host disconnected");
     });
     return port;
@@ -331,8 +356,9 @@ function stopPass(courseId) {
 // Videos without a transcript plus pictures not yet read (unless the helper
 // said it has no picture reader; re-running the setup clears that).
 async function missingTranscripts(crawl) {
-  const videos = HTTranscripts.collect((crawl && crawl.pages) || []);
-  const jobs = crawl && crawl.ocrOff ? [] : HTOcr.collect((crawl && crawl.pages) || []);
+  const pages = (crawl && HTBundle.chosen(crawl).pages) || [];
+  const videos = HTTranscripts.collect(pages);
+  const jobs = crawl && crawl.ocrOff ? [] : HTOcr.collect(pages);
   if (!videos.length && !jobs.length) return 0;
   const have = await readTranscripts(videos);
   const read = await readOcr(jobs);
@@ -497,6 +523,20 @@ async function triesOf(id) {
   return Number((await chrome.storage.local.get(key))[key]) || 0;
 }
 
+// Reading pictures beside a video needs both models in memory (about 4 GB), so
+// two lanes need the threads and the memory. The helper is asked: the browser's
+// own figure stops at 8 GB and Firefox has none. No answer (an older helper)
+// means one lane.
+const TWO_LANES_GB = 11; // a "12 GB" computer can report a little less
+const INFO_MS = 10 * 1000;
+function helperRam(session) {
+  let timer;
+  return Promise.race([
+    session.request({ cmd: "info" }).then((r) => Number(r.ramGb) || 0, () => 0),
+    new Promise((resolve) => { timer = setTimeout(resolve, INFO_MS, 0); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 // Videos and pictures of the course as it is now, with what is already read.
 async function courseJobs(crawl) {
   // Vimeo only plays when asked from the university's own page, so the helper needs its address.
@@ -504,8 +544,9 @@ async function courseJobs(crawl) {
   // Files are fetched with the student's session, so only from the course's own site.
   const home = HTSite.originOf(crawl.homeUrl) || "https://elearning.htu.edu.jo";
   const mine = (x) => HTSite.originOf(x.url) === home;
-  const videos = HTTranscripts.collect(crawl.pages || []).filter((v) => !v.file || mine(v)).map((v) => Object.assign({ referer }, v));
-  const jobs = HTOcr.collect(crawl.pages || []).filter(mine).map((j) => Object.assign({ ocr: true }, j));
+  const pages = HTBundle.chosen(crawl).pages || [];
+  const videos = HTTranscripts.collect(pages).filter((v) => !v.file || mine(v)).map((v) => Object.assign({ referer }, v));
+  const jobs = HTOcr.collect(pages).filter(mine).map((j) => Object.assign({ ocr: true }, j));
   return { videos, jobs, have: await readTranscripts(videos), read: await readOcr(jobs) };
 }
 
@@ -528,7 +569,8 @@ function lineFor(items, got, handled, current) {
   const total = items.length;
   const done = items.filter((x) => got[x.id] || handled.has(x.id)).length;
   const part = current && done < total ? current.percent / 100 : 0;
-  return { total, done, pct: total ? Math.min(100, Math.floor(((done + part) / total) * 100)) : 0, current: current ? current.text : "" };
+  const have = items.filter((x) => got[x.id]).length;
+  return { total, done, got: have, pct: total ? Math.min(100, Math.floor(((done + part) / total) * 100)) : 0, current: current ? current.text : "" };
 }
 
 // The card on the page has a videos bar whenever the course has videos, also
@@ -561,8 +603,17 @@ async function transcribeCourse(first) {
     let state = await courseJobs(crawl);
     // Two lanes on a computer with room for them: a long video never holds back
     // the files. Small computers do one thing at a time.
-    const roomy = typeof navigator !== "undefined" && navigator.hardwareConcurrency >= 8;
-    const kinds = roomy ? ["video", "pictures"] : ["all"];
+    let firstSession = null;
+    let ramGb = 0;
+    // Nothing to read means no helper to start, so nothing to ask it either.
+    const work = crawl.status === "running" || nextJobs("all", crawl, state, handled).length;
+    if (work && typeof navigator !== "undefined" && navigator.hardwareConcurrency >= 8) {
+      firstSession = openSession();
+      activeSessions.add(firstSession);
+      ramGb = await helperRam(firstSession);
+    }
+    const kinds = ramGb >= TWO_LANES_GB ? ["video", "pictures"] : ["all"];
+    dbg("lanes", { count: kinds.length, ramGb });
     let failed = 0;
     let ocrFailed = 0;
     let stuck = 0;
@@ -578,6 +629,9 @@ async function transcribeCourse(first) {
         done: handled.size,
         total: handled.size + left,
         current: [now.video, now.pictures].filter(Boolean).map((x) => x.text).join(" | "),
+        // The step being worked on and since when, so a slow one can be named.
+        stage: (now.video || now.pictures || {}).stage || "",
+        since: (now.video || now.pictures || {}).since || 0,
         video: lineFor(state.videos, state.have, handled, now.video),
         pictures: lineFor(crawl.ocrOff ? [] : state.jobs, state.read, handled, now.pictures),
       };
@@ -608,8 +662,8 @@ async function transcribeCourse(first) {
     };
 
     let awake = kinds.length;
-    const runLane = async (kind) => {
-      const session = openSession();
+    const runLane = async (kind, lane) => {
+      const session = (lane === 0 && firstSession) || openSession();
       activeSessions.add(session);
       try {
         while (!transcribeCancelled && !fatal) {
@@ -629,14 +683,19 @@ async function transcribeCourse(first) {
           await chrome.storage.local.set({ [tryKeyFor(item.id)]: tries + 1 });
           const line = item.ocr ? "pictures" : "video";
           const name = item.ocr ? item.name : item.title;
-          now[line] = { text: name, percent: 0 };
+          now[line] = { text: name, percent: 0, stage: "start", since: Date.now() };
           await report();
           let best = 0;
+          const began = Date.now();
+          dbg("job start", { kind: line, id: item.id, tries: tries + 1 });
           const onStage = (stage, percent) => {
+            dbg("job step", { id: item.id, stage, percent });
             // Moving forward: not the job that keeps cutting us off.
-            if (percent > best) { best = percent; chrome.storage.local.set({ [tryKeyFor(item.id)]: 1 }); }
+            const moved = percent > best;
+            if (moved) { best = percent; chrome.storage.local.set({ [tryKeyFor(item.id)]: 1 }); }
             const label = stageLabel(stage, percent);
-            now[line] = { text: (label ? label + " — " : "") + name, percent: best };
+            const same = !moved && now[line] && now[line].stage === stage;
+            now[line] = { text: (label ? label + " — " : "") + name, percent: best, stage, since: same ? now[line].since : Date.now() };
             report();
           };
           const run = () => (item.ocr ? ocrOne : transcribeOne)(session, item, onStage);
@@ -652,6 +711,7 @@ async function transcribeCourse(first) {
               : { [txKeyFor(item.id)]: { id: item.id, title: item.title, text: res.text, source: res.source || "", at: new Date().toISOString() } });
             await chrome.storage.local.remove(tryKeyFor(item.id));
             handled.add(item.id);
+            dbg("job done", { id: item.id, ms: Date.now() - began, source: res.source, textChars: (res.text || "").length });
             now[line] = null;
             state = await courseJobs(crawl);
             await refresh();
@@ -669,6 +729,7 @@ async function transcribeCourse(first) {
               continue;
             }
             console.error("could not read " + item.id + ":", e);
+            dbg("job failed", { id: item.id, ms: Date.now() - began, message: msg });
             if (isFatalHostError(msg)) {
               fatal = msg; // helper missing or broken: the bundle keeps the links
               closeSessions();
@@ -699,7 +760,7 @@ async function transcribeCourse(first) {
     const notes = [];
     if (failed && !fatal) notes.push(failed + " video(s) could not be transcribed (" + lastError + ").");
     if (ocrFailed && !fatal) notes.push(ocrFailed + " picture(s) could not be read.");
-    if (stuck) notes.push(stuck + " file(s) were skipped: they stopped the computer " + MAX_TRIES + " times. Press Get video transcripts to try again.");
+    if (stuck) notes.push(stuck + " file(s) were skipped: they stopped the computer " + MAX_TRIES + " times. Press Get the missing videos to try again.");
     if (crawl.ocrOff && state.jobs.some((j) => !state.read[j.id])) notes.push("Pictures were not read: run the helper setup again to add the picture reader.");
     if (transcribeCancelled) notes.splice(0, notes.length, "Stopped by you; re-crawl to finish the rest.");
 
@@ -779,7 +840,7 @@ async function handle(msg) {
   }
   if (msg.action === "crawlClear") {
     if (courseId) {
-      await chrome.storage.local.remove([keyFor(courseId), bundleKeyFor(courseId)]);
+      await chrome.storage.local.remove([keyFor(courseId), bundleKeyFor(courseId), HTProgress.keyFor(courseId)]);
       await clearBadge();
     }
     return { ok: true };
@@ -813,7 +874,7 @@ async function handle(msg) {
       if (!key.startsWith("crawl:")) continue;
       const crawl = all[key];
       if (!crawl || crawl.status === "running") continue;
-      if (crawl.ocrOff) { delete crawl.ocrOff; await save(crawl); } // the helper was just (re)installed
+      if (crawl.ocrOff) { delete crawl.ocrOff; await patch(crawl.courseId, (c) => { delete c.ocrOff; }); } // the helper was just (re)installed
       if ((await missingTranscripts(crawl)) && queueTranscription(crawl)) queued.push(crawl.courseTitle || crawl.courseId);
     }
     return { ok: true, queued };
@@ -834,11 +895,28 @@ async function handle(msg) {
   }
   if (!courseId) return { error: "courseId missing" };
 
+  // Sent before every page; patch() reads the course itself, so once is enough.
+  if (msg.action === "crawlProgress") {
+    const move = (c) => {
+      c.done = msg.done || 0;
+      c.total = msg.total || 0;
+      c.current = msg.current || "";
+      c.status = "running";
+      c.updatedAt = new Date().toISOString();
+    };
+    const moved = await patch(courseId, move);
+    if (moved) return moved;
+    const fresh = blankCrawl(courseId);
+    move(fresh);
+    return save(fresh);
+  }
+
   let crawl = await readCrawl(courseId);
   switch (msg.action) {
     case "crawlReset": {
       const resume = !!(msg.resume && crawl && (crawl.pages || []).length);
       const next = blankCrawl(courseId, msg.courseTitle || (crawl && crawl.courseTitle) || "");
+      if (crawl && crawl.skipWeeks) next.skipWeeks = crawl.skipWeeks;
       if (resume) {
         next.pages = crawl.pages;
         next.done = crawl.done || 0;
@@ -846,6 +924,15 @@ async function handle(msg) {
       }
       await chrome.storage.local.remove(bundleKeyFor(courseId));
       return save(next);
+    }
+    case "crawlWeeks": {
+      if (!crawl) return null;
+      crawl.skipWeeks = (msg.skip || []).map(String);
+      crawl = await save(crawl);
+      crawl = (await noteLines(courseId)) || crawl;
+      wakeLanes();
+      if (crawl.status === "done" && !crawl.transcribeError && (await autoConfig()).transcribe !== false && (await missingTranscripts(crawl))) queueTranscription(crawl);
+      return crawl;
     }
     case "crawlPage": {
       if (!crawl) crawl = blankCrawl(courseId);
@@ -862,14 +949,6 @@ async function handle(msg) {
         if ((await autoConfig()).transcribe !== false) queueTranscription(crawl);
       }
       return crawl;
-    }
-    case "crawlProgress": {
-      if (!crawl) crawl = blankCrawl(courseId);
-      crawl.done = msg.done || 0;
-      crawl.total = msg.total || 0;
-      crawl.current = msg.current || "";
-      crawl.status = "running";
-      return save(crawl);
     }
     case "crawlDone":
     case "crawlCancel":
@@ -995,7 +1074,7 @@ async function handleMcp(msg) {
             courseTitle: v.courseTitle || "",
             status: v.status || "unknown",
             pages: (v.pages || []).length,
-            updatedAt: v.updatedAt || "",
+            updatedAt: HTProgress.merge(v, keys[HTProgress.keyFor(v.courseId)]).updatedAt || "",
           });
         }
       }
@@ -1201,8 +1280,38 @@ if (chrome.runtime.onStartup) {
   chrome.runtime.onStartup.addListener(resumeQuietly);
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+// What the saved log says about this computer. No course content, no names.
+async function debugEnv() {
+  const all = await chrome.storage.local.get(null);
+  const captured = Object.keys(all).filter((k) => k.startsWith("crawl:") && all[k]).map((k) => {
+    const c = HTProgress.merge(all[k], all[HTProgress.keyFor(all[k].courseId)]);
+    return { course: c.courseId, status: c.status, pages: (c.pages || []).length, textChars: JSON.stringify(c).length,
+      error: c.error, transcribeError: c.transcribeError, note: c.transcribeNote, updated: c.updatedAt };
+  });
+  const nav = typeof navigator !== "undefined" ? navigator : {};
+  return {
+    version: chrome.runtime.getManifest ? chrome.runtime.getManifest().version : "",
+    browser: nav.userAgent, threads: nav.hardwareConcurrency, memoryGB: nav.deviceMemory,
+    helper: await helperState(), captured,
+  };
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg.action !== "string") return;
+  if (msg.action === "debugLog") {
+    if (globalThis.HTDebug) HTDebug.add(msg.entry, msg.urgent);
+    return;
+  }
+  if (msg.action === "debugFlush" || msg.action === "debugClear") {
+    const job = !globalThis.HTDebug ? Promise.resolve() : msg.action === "debugClear" ? HTDebug.clear() : HTDebug.flush();
+    Promise.resolve(job).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg.action === "debugEnv") {
+    debugEnv().then(sendResponse, (e) => sendResponse({ error: (e && e.message) || String(e) }));
+    return true;
+  }
+  if (msg.action !== "wait") dbg("request " + msg.action, { course: msg.courseId, fromTab: !!(sender && sender.tab), done: msg.done, total: msg.total });
   if (msg.action === "gdocRead") {
     readGoogleDoc(msg.url).then(sendResponse, (e) => sendResponse({ ok: false, error: (e && e.message) || String(e) }));
     return true;
@@ -1215,9 +1324,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   // like the course crawl does (the badge is only the percent, never content).
   if (msg.action === "teamsBadge") {
     const pct = Math.max(0, Math.min(100, Number(msg.percent) || 0));
-    const badge = msg.status === "running" ? { text: pct + "%", title: "CourseLens: reading Teams " + pct + "%" + (msg.team ? " — " + msg.team : ""), color: "#b92433" }
-      : msg.status === "error" ? { text: "!", title: "CourseLens: Teams capture needs attention — open the popup", color: "#b91c1c" }
-      : { text: "", title: "CourseLens", color: "#b92433" };
+    const badge = msg.status === "running" ? { text: pct + "%", title: "CourseLens: reading Teams " + pct + "%" + (msg.team ? " — " + msg.team : ""), color: "#47399c" }
+      : msg.status === "error" ? { text: "!", title: "CourseLens: Teams capture needs attention — open the popup", color: "#47399c" }
+      : { text: "", title: "CourseLens", color: "#47399c" };
     setBadge(badge.text, badge.title, badge.color).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: true }));
     return true;
   }
@@ -1269,14 +1378,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     msg.action === "bundleRebuild" || msg.action === "transcribeStart" ||
     msg.action === "transcribeAll" || msg.action.startsWith("mcp");
   if (!isCrawl) return;
+  const asked = Date.now();
   enqueue(msg)
-    .then(sendResponse)
-    .catch((e) => sendResponse({ error: e && e.message ? e.message : String(e) }));
+    .then((result) => {
+      const ms = Date.now() - asked;
+      if (ms > 500) dbg("slow request", { action: msg.action, ms });
+      sendResponse(result);
+    })
+    .catch((e) => {
+      dbg("request failed", { action: msg.action, message: (e && e.message) || String(e) });
+      sendResponse({ error: e && e.message ? e.message : String(e) });
+    });
   return true; // async response
 });
 
 // The helper version this extension needs (host.py HELPER_VERSION).
-const HELPER_REQUIRED = 7;
+const HELPER_REQUIRED = 8;
 
 // Asks the installed helper which version it is. Resolves "none" (not
 // installed or not starting), "old" or "current"; never rejects.
@@ -1309,6 +1426,20 @@ async function checkHelperAfterUpdate() {
     try { chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); } catch (e) { /* no tabs API in tests */ }
   }
   return st;
+}
+
+// When the browser opens: a quiet reminder on the icon. It reads what is already
+// known (the update check above and the setup page keep helperOutdated), so it
+// never starts the video reader on a weak laptop. The popup banner stays.
+async function checkAtStart() {
+  if ((await chrome.storage.local.get("helperOutdated")).helperOutdated) {
+    await setBadge("NEW", "CourseLens: your video reader needs a quick update. Click here.");
+  }
+  const latest = globalThis.HTUpdates ? await HTUpdates.newerRelease() : "";
+  if (latest) await setBadge("NEW", "CourseLens " + latest + " is out. Click here to get it.");
+}
+if (chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(() => checkAtStart().catch((e) => console.error("start check:", e)));
 }
 
 chrome.runtime.onInstalled.addListener((details) => {

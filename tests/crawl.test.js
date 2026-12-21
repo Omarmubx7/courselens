@@ -42,13 +42,13 @@ const CMS = {
 };
 
 function run(h, overrides) {
-  return h.w.HTUBridge.crawlCourse(Object.assign({
+  return h.w.CourseLens.crawlCourse(Object.assign({
     cfg: CFG,
     htmlToMd: h.w.htmlToMd,
     courseId: "8356",
     fetchDoc: sampleFetcher(h.w),
     postJson: async () => CMS,
-    extractFrom: h.w.HTUBridge.extractFrom,
+    extractFrom: h.w.CourseLens.extractFrom,
     delay: 0,
     onPage: async (page) => h.pages.push(page),
     onProgress: (done, total, current) => h.progress.push([done, total, current]),
@@ -159,7 +159,7 @@ test("crawl fails clearly when the course page has no sesskey", async () => {
 test("startCrawl stops when the service worker cannot save a page", async () => {
   const h = harness();
   const messages = [];
-  h.w.HTUBridge.loadConfig = async () => CFG;
+  h.w.CourseLens.loadConfig = async () => CFG;
   h.w.chrome.runtime.sendMessage = async (msg) => {
     messages.push(msg);
     if (msg.action === "crawlPage") return { error: "QUOTA_BYTES quota exceeded" };
@@ -179,7 +179,7 @@ test("startCrawl stops when the service worker cannot save a page", async () => 
     };
   };
 
-  await assert.rejects(h.w.HTUBridge.startCrawl({ courseId: "8356" }), /QUOTA_BYTES/);
+  await assert.rejects(h.w.CourseLens.startCrawl({ courseId: "8356" }), /QUOTA_BYTES/);
   assert.ok(messages.some((m) => m.action === "crawlError" && /QUOTA_BYTES/.test(m.error)));
   assert.ok(!messages.some((m) => m.action === "crawlDone"));
 });
@@ -188,25 +188,25 @@ test("auto-start only crawls when configured, idle and not recently captured", (
   const h = harness();
   const auto = { crawl_on_course_open: true, skip_if_fresh_hours: 24 };
   const now = Date.parse("2026-12-05T12:00:00.000Z");
-  assert.equal(h.w.HTUBridge.shouldAutoStart(null, auto, now), true);
-  assert.equal(h.w.HTUBridge.shouldAutoStart(null, { crawl_on_course_open: false }, now), false);
-  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "running" }, auto, now), false);
-  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "cancelled", pages: [{}] }, auto, now), false);
+  assert.equal(h.w.CourseLens.shouldAutoStart(null, auto, now), true);
+  assert.equal(h.w.CourseLens.shouldAutoStart(null, { crawl_on_course_open: false }, now), false);
+  assert.equal(h.w.CourseLens.shouldAutoStart({ status: "running" }, auto, now), false);
+  assert.equal(h.w.CourseLens.shouldAutoStart({ status: "cancelled", pages: [{}] }, auto, now), false);
   assert.equal(
-    h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: new Date(now - 3600e3).toISOString() }, auto, now),
+    h.w.CourseLens.shouldAutoStart({ status: "done", updatedAt: new Date(now - 3600e3).toISOString() }, auto, now),
     false
   );
   assert.equal(
-    h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: new Date(now - 25 * 3600e3).toISOString() }, auto, now),
+    h.w.CourseLens.shouldAutoStart({ status: "done", updatedAt: new Date(now - 25 * 3600e3).toISOString() }, auto, now),
     true
   );
-  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done" }, auto, now), true);
+  assert.equal(h.w.CourseLens.shouldAutoStart({ status: "done" }, auto, now), true);
   // A fresh capture made by an older (or unknown) version is captured again after an update.
   const fresh = new Date(now - 3600e3).toISOString();
-  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: fresh, extVersion: "0.9.6" }, auto, now, "0.9.6"), false);
-  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: fresh, extVersion: "0.9.4" }, auto, now, "0.9.6"), true);
-  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "done", updatedAt: fresh }, auto, now, "0.9.6"), true);
-  assert.equal(h.w.HTUBridge.shouldAutoStart({ status: "cancelled", updatedAt: fresh }, auto, now, "0.9.6"), false);
+  assert.equal(h.w.CourseLens.shouldAutoStart({ status: "done", updatedAt: fresh, extVersion: "0.9.6" }, auto, now, "0.9.6"), false);
+  assert.equal(h.w.CourseLens.shouldAutoStart({ status: "done", updatedAt: fresh, extVersion: "0.9.4" }, auto, now, "0.9.6"), true);
+  assert.equal(h.w.CourseLens.shouldAutoStart({ status: "done", updatedAt: fresh }, auto, now, "0.9.6"), true);
+  assert.equal(h.w.CourseLens.shouldAutoStart({ status: "cancelled", updatedAt: fresh }, auto, now, "0.9.6"), false);
 });
 
 test("URL activities are fetched with forceview=1 so Moodle shows the link instead of leaving the site", async () => {
@@ -255,15 +255,15 @@ test("a capture left 'running' by a closed tab is picked up again", () => {
   const auto = { crawl_on_course_open: true, skip_if_fresh_hours: 24 };
   const now = Date.parse("2026-12-05T12:00:00.000Z");
   const at = (ms) => ({ status: "running", updatedAt: new Date(now - ms).toISOString() });
-  assert.equal(h.w.HTUBridge.shouldAutoStart(at(30e3), auto, now), false);
-  assert.equal(h.w.HTUBridge.shouldAutoStart(at(10 * 60e3), auto, now), true);
+  assert.equal(h.w.CourseLens.shouldAutoStart(at(30e3), auto, now), false);
+  assert.equal(h.w.CourseLens.shouldAutoStart(at(10 * 60e3), auto, now), true);
 });
 
 test("the course page shows a progress card that ends with Course ready", async () => {
   const h = harness();
-  h.w.HTUBridge.loadConfig = async () => CFG;
+  h.w.CourseLens.loadConfig = async () => CFG;
   const seen = [];
-  const card = () => h.w.document.getElementById("htu-bridge-progress");
+  const card = () => h.w.document.getElementById("courselens-progress");
   h.w.chrome.runtime.sendMessage = async (msg) => {
     if (msg.action === "crawlProgress" && card()) seen.push(card().textContent);
     return { ok: true };
@@ -271,7 +271,42 @@ test("the course page shows a progress card that ends with Course ready", async 
   h.w.fetch = async (url) => String(url).includes("/lib/ajax/")
     ? { ok: true, status: 200, json: async () => [{ data: { cm: [] } }] }
     : { ok: true, status: 200, redirected: false, url: HOME, headers: { get: () => "text/html" }, text: async () => read("samples/course_home.html") };
-  await h.w.HTUBridge.startCrawl({ courseId: "8356" });
+  await h.w.CourseLens.startCrawl({ courseId: "8356" });
   assert.match(seen[0], /CourseLens is reading.*100%.*Page 1 of 1, almost done/);
   assert.match(card().textContent, /Course ready.*Click the CourseLens icon/);
+});
+
+test("the card on the course page follows a progress-only storage change", async () => {
+  const h = harness();
+  let changed;
+  h.w.setInterval = () => 0;
+  h.w.chrome.storage = Object.assign({}, h.w.chrome.storage, { onChanged: { addListener: (fn) => { changed = fn; } } });
+  h.w.eval(read("extension/content/crawl.js")); // registers its listener on this stub
+  h.w.CourseLens.loadConfig = async () => CFG;
+  const tr = (done) => ({ video: { done, total: 4, pct: done * 25, current: "Lecture " + done } });
+  h.w.chrome.runtime.sendMessage = async (msg) =>
+    msg.action === "crawlDone" ? { courseId: "8356", status: "transcribing", tr: tr(1) } : { ok: true };
+  h.w.fetch = async (url) => String(url).includes("/lib/ajax/")
+    ? { ok: true, status: 200, json: async () => [{ data: { cm: [] } }] }
+    : { ok: true, status: 200, redirected: false, url: HOME, headers: { get: () => "text/html" }, text: async () => read("samples/course_home.html") };
+  await h.w.CourseLens.startCrawl({ courseId: "8356" });
+  const card = () => h.w.document.getElementById("courselens-progress").textContent;
+  assert.match(card(), /1 of 4 · Lecture 1/);
+  changed({ "crawlprog:8356": { newValue: { tr: tr(3) } } }, "local");
+  assert.match(card(), /3 of 4 · Lecture 3/);
+});
+
+test("a transcript pass started from the popup gets a card on the course page", () => {
+  const { w } = load(HOME, "course_home.html", ["extension/lib/progress.js", "extension/lib/pagebar.js", "extension/lib/auto-rule.js"]);
+  let changed;
+  w.setInterval = () => 0;
+  w.chrome = Object.assign({}, w.chrome, { storage: Object.assign({}, w.chrome && w.chrome.storage, { onChanged: { addListener: (fn) => { changed = fn; } } }) });
+  w.eval(read("extension/content/crawl.js"));
+  const card = () => (w.document.getElementById("courselens-progress") || {}).textContent || "";
+  const course = { courseId: "8356", status: "transcribing", tr: { video: { done: 0, total: 2, got: 0, pct: 0, current: "Lecture 1" } } };
+  changed({ "crawl:8356": { newValue: course } }, "local");
+  assert.match(card(), /0 of 2 · Lecture 1.*Now the videos/);
+  changed({ "crawl:8356": { newValue: Object.assign({}, course, { status: "done", transcribeError: "Specified native messaging host not found." }) } }, "local");
+  assert.match(card(), /Videos were not read/);
+  assert.doesNotMatch(card(), /Course ready/);
 });

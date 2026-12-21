@@ -36,7 +36,7 @@
     const jobs = crawl && crawl.pages ? HTOcr.collect(crawl.pages) : [];
     if (!jobs.length) { bar(100); return say("This course has no picture-only pages. Nothing to save."); }
     const lib = globalThis.pdfjsLib;
-    if (lib) lib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL("vendor/pdfjs/pdf.worker.min.js");
+    if (lib) lib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL("vendor/pdfjs/pdf.worker.min.mjs");
     const entries = [];
     let notes = [];
     for (let j = 0; j < jobs.length && entries.length < MAX_IMAGES; j++) {

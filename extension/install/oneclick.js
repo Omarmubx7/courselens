@@ -46,7 +46,7 @@
     return [
       "@echo off",
       "setlocal",
-      'set "SETUP=%TEMP%\\htu-bridge-setup-%RANDOM%.ps1"',
+      'set "SETUP=%TEMP%\\courselens-setup-%RANDOM%.ps1"',
       'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$s = Get-Content -Raw -LiteralPath \'%~f0\'; $m = [regex]::Match($s, \'(?s)###HTU_PAYLOAD###\\r?\\n(.*?)\\r?\\n###HTU_END###\'); [IO.File]::WriteAllText($env:SETUP, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($m.Groups[1].Value -replace \'\\s\', \'\'))))"',
       "if errorlevel 1 (",
       "  echo Could not prepare the installer.",

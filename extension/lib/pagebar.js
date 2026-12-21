@@ -4,15 +4,23 @@
 (function () {
   let box = null;
 
-  const CARD = "width:280px;padding:14px 16px;border-radius:14px;background:#fff;color:#240f11;box-shadow:0 12px 32px rgba(36,15,17,.22)";
+  const CARD = "width:280px;padding:14px 16px;border-radius:14px;background:rgba(236,234,240,.78);color:#1a2233;-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border:1px solid rgba(255,255,255,.75);box-shadow:0 12px 32px rgba(18,18,22,.18)";
   const HTML = '<div style="display:flex;justify-content:space-between;gap:8px"><b></b><b></b></div>' +
-    '<div style="height:8px;margin:8px 0 6px;border-radius:5px;background:#e2e8f0;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#d22334,#b92e52);transition:width .6s ease"></i></div>' +
+    '<div style="height:8px;margin:8px 0 6px;border-radius:5px;background:rgba(70,60,90,.18);overflow:hidden"><i style="display:block;height:100%;width:0;transition:width .6s ease"></i></div>' +
     '<span style="display:block;overflow-wrap:anywhere"></span>';
+
+  // The card takes its system's colour: eLearning red, portal blue, Teams purple.
+  function systemColour() {
+    const host = (typeof location !== "undefined" && location.hostname) || "";
+    if (/(^|\.)(teams\.microsoft\.com|teams\.cloud\.microsoft|sharepoint\.com)$/.test(host)) return "#47399c";
+    return /^(sis|portal)\./.test(host) ? "#14507f" : "#ab1d30";
+  }
 
   function card(data) {
     const el = document.createElement("div");
     el.style.cssText = CARD;
     el.innerHTML = HTML;
+    el.querySelector("i").style.background = systemColour();
     if (data) fill(el, data.pct, data.label, data.text);
     return el;
   }
@@ -29,7 +37,7 @@
     if (typeof document === "undefined" || !document.body) return;
     if (!box || !box.isConnected) {
       box = document.createElement("div");
-      box.id = "htu-bridge-progress";
+      box.id = "courselens-progress";
       box.setAttribute("role", "status");
       box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99999;display:flex;flex-direction:column;gap:8px;font:13px/1.45 system-ui,sans-serif;direction:ltr;text-align:left";
       box.append(document.createElement("div"), card());

@@ -72,7 +72,7 @@
     try {
       const code = await (await fetch(url)).text();
       const blob = new Blob([code, "\n;self.postMessage({ htuReady: 1 });"], { type: "text/javascript" });
-      const worker = new Worker(URL.createObjectURL(blob));
+      const worker = new Worker(URL.createObjectURL(blob), { type: "module" });
       const ready = await new Promise((resolve) => {
         const timer = setTimeout(() => resolve(false), 5000);
         worker.onmessage = (e) => { if (e.data && e.data.htuReady) { clearTimeout(timer); resolve(true); } };
@@ -92,11 +92,11 @@
     if (bytes.byteLength > o.maxFileBytes) throw new Error("PDF too large (> " + Math.round(o.maxFileBytes / 1048576) + " MB)");
     const getURL = (p) => { try { return chrome.runtime.getURL(p); } catch (e) { return p; } };
     try {
-      lib.GlobalWorkerOptions.workerSrc = getURL("vendor/pdfjs/pdf.worker.min.js");
+      lib.GlobalWorkerOptions.workerSrc = getURL("vendor/pdfjs/pdf.worker.min.mjs");
     } catch (e) { /* worker optional; fake worker will be used */ }
-    await startWorker(lib, getURL("vendor/pdfjs/pdf.worker.min.js"));
+    await startWorker(lib, getURL("vendor/pdfjs/pdf.worker.min.mjs"));
     const doc = await lib.getDocument({
-      data: bytes,
+      data: new Uint8Array(bytes).slice(), // pdf.js takes this buffer away; keep the caller's for a retry
       isEvalSupported: false,
       useSystemFonts: true,
       standardFontDataUrl: getURL("vendor/pdfjs/standard_fonts/"),

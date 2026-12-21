@@ -1,7 +1,7 @@
-# AGENTS.md: HTU Bridge
+# AGENTS.md: CourseLens
 
 ## Role
-You are a senior engineer building **HTU Bridge** with the owner. Be concise and direct. Produce working code and files, not long explanations. Iterate in small, testable steps. Ask at most one question at a time, and only when blocked.
+You are a senior engineer building **CourseLens** with the owner. Be concise and direct. Produce working code and files, not long explanations. Iterate in small, testable steps. Ask at most one question at a time, and only when blocked.
 
 ## What we are building
 A Manifest V3 Chrome extension for students of HTU (Jordan). It extracts content from the login-protected HTU eLearning site **using the student's own browser session** and exports it as Markdown, prepended with an HTU/Pearson "context pack", so the student can paste/feed it to their own AI. Later phases add a local MCP server so tools like Claude Desktop/Code/OpenCode can fetch course content directly, and a remote config for auto-updating selectors and packs.

@@ -79,7 +79,8 @@ function popup(opts) {
       onChanged: { addListener: (fn) => storageListeners.push(fn) },
     },
   };
-  ["extension/lib/site.js", "extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  w.setInterval = () => 0; // the slow-step clock would keep the test process alive
+  ["extension/lib/site.js", "extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/lib/updates.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };
@@ -186,7 +187,7 @@ test("bundle button downloads one markdown file with the context pack", async ()
   await p.w.document.getElementById("bundle").onclick();
   await tick(p.w);
   assert.deepEqual(p.download, ["networking-fall-27-all-sections-bundle.md"]);
-  assert.match(p.text("s"), /Bundle: 2 pages/);
+  assert.match(p.text("s"), /Saved the whole course as a file: 2 pages/);
 });
 
 test("bundle button refuses before a crawl exists", async () => {
@@ -212,7 +213,7 @@ test("transcribing state shows progress and cancels the transcript pass", async 
   const p = popup({ crawl });
   await tick(p.w);
   assert.equal(p.text("crawl"), "Stop transcripts");
-  assert.equal(p.text("crawlbar"), "Transcribing videos locally… you can close this popup.");
+  assert.equal(p.text("crawlbar"), "Turning videos into text on your computer…");
   assert.equal(p.text("pct"), "33%");
   assert.equal(p.text("progtxt"), "1/3 — Switches");
   assert.equal(p.w.document.getElementById("progressbar").getAttribute("aria-label"), "Transcript progress");
@@ -232,7 +233,7 @@ test("bundle download reuses the stored bundle with transcripts", async () => {
   await p.w.document.getElementById("bundle").onclick();
   await tick(p.w);
   assert.deepEqual(p.download, ["networking-fall-27-all-sections-bundle.md"]);
-  assert.match(p.text("s"), /1 transcripts/);
+  assert.match(p.text("s"), /1 transcript,/);
 });
 
 test("single-page copy embeds cached transcript under its video", async () => {
@@ -304,20 +305,20 @@ test("unchecking the context pack rebuilds instead of reusing the stored bundle"
   const blobArg = p.download.length;
   assert.equal(blobArg, 1);
   assert.doesNotMatch(p.text("s"), /STORED/);
-  assert.match(p.text("s"), /Bundle: 2 pages/);
+  assert.match(p.text("s"), /Saved the whole course as a file: 2 pages/);
 });
 
 test("transcriber problems are surfaced in the popup", async () => {
   const p = popup({ crawl: { ...CRAWL, transcribeError: "Specified native messaging host not found." } });
   await tick(p.w);
-  assert.match(p.text("crawlbar"), /Transcripts: Transcript helper not installed/);
+  assert.match(p.text("crawlbar"), /Transcripts: The video reader is not installed/);
   assert.match(p.text("crawlbar"), /Install the video reader/);
   assert.match(p.w.document.getElementById("crawlbar").title, /native messaging host not found/i);
   assert.ok(p.w.document.getElementById("setup").classList.contains("attn"));
 });
 
 test("hero: crawled course offers one big Copy course button that copies the bundle", async () => {
-  const p = popup();
+  const p = popup({ local: { "tx:1": { text: "Said in the video." } } });
   await tick(p.w);
   assert.equal(p.text("heroTitle"), "Course ready");
   assert.equal(p.text("go"), "Copy course for AI");
@@ -349,7 +350,7 @@ test("hero: copy stays grey until videos and pictures are finished", async () =>
   const p = popup({ crawl: { ...CRAWL, status: "transcribing", updatedAt: new Date().toISOString(), tr: { done: 1, total: 2 } } });
   await tick(p.w);
   assert.equal(p.text("go"), "Copy course for AI");
-  assert.match(p.text("heroTitle"), /Almost ready · 50%/);
+  assert.match(p.text("heroTitle"), /Reading videos · 50%/);
   assert.equal(p.w.document.getElementById("go").disabled, true);
   assert.equal(p.w.document.getElementById("save").style.display, "none", "no half file either");
 });
@@ -489,7 +490,7 @@ test("transcript hint, setup, feedback and profile open the right pages", async 
   press("fb");
   press("opt");
   const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
-  assert.deepEqual(opened, ["setup/index.html#install", "setup/index.html#install", "https://bridge.mubx.dev/feedback.html"]);
+  assert.deepEqual(opened, ["setup/index.html#install", "setup/index.html#install", "https://courselens.mubx.dev/feedback"]);
   assert.ok(p.channel.some((c) => c[0] === "options"), "profile opens the options page");
 });
 
@@ -583,9 +584,9 @@ test("New here? shows until the guide was seen; How to use always opens it", asy
 test("a course captured by an older version says so and points to Re-crawl", async () => {
   const old = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.3" } });
   await tick(old.w);
-  assert.equal(old.text("heroTitle"), "Course ready (older capture)");
-  assert.match(old.text("heroSub"), /Read course again/);
-  const same = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.6" } });
+  assert.equal(old.text("heroTitle"), "Course ready");
+  assert.match(old.text("heroSub"), /by itself when you open the course page/);
+  const same = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.6" }, local: { "tx:1": { text: "Said." } } });
   await tick(same.w);
   assert.equal(same.text("heroTitle"), "Course ready");
 });
@@ -796,4 +797,124 @@ test("the banner and colour follow the site you are on", async () => {
     assert.equal(p.text("whereTitle"), title);
     assert.equal(p.w.document.getElementById("doors").style.display, cls === "other" ? "" : "none");
   }
+});
+
+test("a progress-only storage change moves the bar", async () => {
+  const p = popup({ crawl: { ...CRAWL, status: "running", done: 1, total: 4, current: "One", updatedAt: new Date().toISOString() } });
+  await tick(p.w);
+  assert.equal(p.text("pct"), "25%");
+  p.storageListeners.forEach((fn) => fn({ "crawlprog:8356": { newValue: { done: 3, total: 4, current: "Three", updatedAt: new Date().toISOString() } } }, "local"));
+  assert.equal(p.text("pct"), "75%");
+  assert.equal(p.text("progtxt"), "3/4 — Three");
+});
+
+test("a video reader that refused this copy never ends in Course ready", async () => {
+  const p = popup({ crawl: { ...CRAWL, transcribeError: "Access to the specified native messaging host is forbidden." } });
+  await tick(p.w);
+  assert.equal(p.text("heroTitle"), "Pages ready, some words missing");
+  assert.match(p.text("heroSub"), /the words of 1 video\..*different copy of CourseLens/);
+  assert.equal(p.text("heroHint"), "Set up the video reader");
+});
+
+test("before the first step the popup says the video reader is starting", async () => {
+  const p = popup({ crawl: { ...CRAWL, status: "transcribing", updatedAt: new Date().toISOString(), tr: { done: 0, total: 1, video: { done: 0, total: 1, got: 0, pct: 0 } } } });
+  await tick(p.w);
+  assert.match(p.text("heroSub"), /Starting the video reader/);
+  assert.equal(p.w.document.getElementById("go").disabled, true);
+});
+
+test("a slow download says why and lets the student copy what is ready", async () => {
+  const tr = { done: 40, total: 96, stage: "download", since: Date.now() - 5 * 60 * 1000, video: { done: 40, total: 96, got: 40, pct: 41 } };
+  const p = popup({ crawl: { ...CRAWL, status: "transcribing", updatedAt: new Date().toISOString(), tr } });
+  await tick(p.w);
+  assert.match(p.text("heroSub"), /^Got 40 of 96 videos\. .*good internet connection/);
+  assert.equal(p.text("go"), "Copy what's ready");
+  assert.equal(p.w.document.getElementById("go").disabled, false);
+  assert.equal(p.w.document.getElementById("save").style.display, "");
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  const clips = p.channel.filter((c) => c[0] === "clip");
+  assert.equal(clips.length, 1);
+  assert.match(clips[0][1], /no transcript yet/);
+  assert.match(p.text("s"), /Not in it yet: the words of 1 video/);
+});
+
+test("a long course is copied whole in one press", async () => {
+  const long = { ...CRAWL, pages: [1, 2].map((n) => ({ type: "lecture", title: "Big " + n, source_url: "https://e/" + n, markdown: "word ".repeat(50000), videos: [], attachments: [], deadlines: [] })) };
+  const p = popup({ crawl: long });
+  await tick(p.w);
+  await p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  const clips = p.channel.filter((c) => c[0] === "clip");
+  assert.equal(clips.length, 1);
+  assert.ok(clips[0][1].length > 400000);
+  assert.match(clips[0][1], /Big 1[\s\S]*Big 2/);
+  assert.doesNotMatch(clips[0][1], /sent in \d+ parts/);
+  assert.match(p.text("s"), /Copied the whole course.*Save as a file/);
+});
+
+test("a copy installed by hand says when a newer version is out; a store copy does not ask", async () => {
+  const latest = { "latest:version": { version: "0.99.0", at: Date.now() } };
+  const byHand = popup({ version: "0.16.1", local: latest });
+  await tick(byHand.w);
+  assert.match(byHand.text("newVersion"), /CourseLens 0\.99\.0 is out\. You have 0\.16\.1/);
+  const store = popup({ version: "0.16.1", manifest: { update_url: "https://clients2.google.com/x" }, local: latest });
+  await tick(store.w);
+  assert.equal(store.text("newVersion"), "");
+});
+
+test("unticking a week in the popup saves the choice and shows it, with no error", async () => {
+  const at = "https://elearning.htu.edu.jo/mod/page/view.php?id=1";
+  const home = { type: "course_home", source_url: "https://elearning.htu.edu.jo/course/view.php?id=8356", videos: [], attachments: [], deadlines: [],
+    markdown: "## Week 1\n\n- [Intro](" + at + ")\n\n## Week 2\n\n- [Later](" + at + "0)" };
+  const p = popup({ crawl: { ...CRAWL, pages: [home, ...CRAWL.pages] } });
+  await tick(p.w);
+  const sent = [];
+  const orig = p.w.chrome.runtime.sendMessage;
+  p.w.chrome.runtime.sendMessage = async (m) => { sent.push(m); return orig(m); };
+  const box = p.w.document.querySelectorAll("#weekList input")[1];
+  box.click();
+  await tick(p.w);
+  assert.deepEqual(Array.from(sent.find((m) => m.action === "crawlWeeks").skip), ["Week 2"]);
+  assert.equal(p.text("weeksTitle"), "Weeks: 1 of 2 chosen");
+  p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  assert.match(p.text("s"), /Copied 1 of 2 weeks/);
+  assert.doesNotMatch(p.text("s"), /error/i);
+});
+
+test("a student of another university sees nothing of HTU's", async () => {
+  const sites = [{ origin: "https://elearning.zu.edu.jo", name: "zu.edu.jo" }];
+  for (const url of ["https://example.com/", "https://teams.microsoft.com/"]) {
+    const p = popup({ url, local: { sites } });
+    await tick(p.w);
+    const d = p.w.document;
+    assert.match(d.body.className, /\bnohtu\b/);
+    assert.equal(p.text("heroTitle"), "Open your eLearning");
+    assert.doesNotMatch([p.text("heroTitle"), p.text("heroSub"), p.text("whereTitle"), p.text("go")].join(" "), /HTU|Teams|Portal/);
+    assert.equal(p.w.getComputedStyle(d.getElementById("openPortal")).display, "none");
+  }
+  const htu = popup({ url: "https://example.com/" });
+  await tick(htu.w);
+  assert.doesNotMatch(htu.w.document.body.className, /nohtu/);
+});
+
+test("another university's eLearning is recognised by its address and added in one press", async () => {
+  const p = popup({ url: "https://elearning.zu.edu.jo/my/", permissions: { granted: true, allow: true } });
+  p.w.chrome.storage.local.set = async () => {};
+  await tick(p.w);
+  assert.equal(p.text("heroTitle"), "Your university: zu.edu.jo");
+  assert.match(p.w.document.body.className, /\bnohtu\b/);
+  p.w.document.getElementById("go").onclick();
+  await tick(p.w);
+  assert.deepEqual(Array.from(p.channel.find((c) => c[0] === "permissions.request")[1]), ["https://elearning.zu.edu.jo/*"]);
+  assert.ok(p.channel.some((c) => c[0] === "tabs.reload"));
+});
+
+test("a short university name becomes its eLearning address", () => {
+  const Site = require("../extension/lib/site.js");
+  assert.equal(Site.fromShortName("ZU"), "https://elearning.zu.edu.jo");
+  assert.equal(Site.fromShortName("moodle.abc.edu"), "moodle.abc.edu");
+  assert.equal(Site.detectUni("https://elearning.htu.edu.jo/my/"), "");
+  assert.equal(Site.detectUni("https://elearning.zu.edu.jo/my/"), "https://elearning.zu.edu.jo");
 });

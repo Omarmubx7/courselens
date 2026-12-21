@@ -72,7 +72,7 @@ def read_cookie():
 
 def make_session():
     s = requests.Session()
-    s.headers["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) HTU-Bridge-recon/0.1"
+    s.headers["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) CourseLens-recon/0.1"
     s.cookies.set("MoodleSession", read_cookie(), domain="elearning.htu.edu.jo")
     return s
 

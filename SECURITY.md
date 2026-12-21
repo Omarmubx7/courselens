@@ -22,4 +22,4 @@ We will acknowledge the report, discuss a fix in private, and credit you in the 
 
 ## Scope
 
-HTU Bridge runs in the student's own browser and on their own machine. There is no project server holding student data.
+CourseLens runs in the student's own browser and on their own machine. There is no project server holding student data.

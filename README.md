@@ -3,8 +3,8 @@
 **Turn your university's login-protected eLearning course into one clean file your own AI can study with you.**
 
 <p>
-  <a href="https://github.com/Omarmubx7/htu-bridge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Omarmubx7/htu-bridge?label=release&color=2ea44f"></a>
-  <a href="https://github.com/Omarmubx7/htu-bridge/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Omarmubx7/htu-bridge/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Omarmubx7/courselens/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Omarmubx7/courselens?label=release&color=2ea44f"></a>
+  <a href="https://github.com/Omarmubx7/courselens/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Omarmubx7/courselens/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-4285f4">
   <img alt="Chrome, Edge, Brave, Firefox" src="https://img.shields.io/badge/browsers-Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Firefox-orange">
@@ -16,8 +16,8 @@
   <img alt="Never reads cookies or passwords" src="https://img.shields.io/badge/cookies%20%26%20passwords-never%20read-brightgreen">
   <img alt="Shipped dependencies: 0 known vulnerabilities" src="https://img.shields.io/badge/shipped%20dependencies-0%20known%20vulnerabilities-brightgreen">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-ff69b4"></a>
-  <a href="https://github.com/Omarmubx7/htu-bridge/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Omarmubx7/htu-bridge?style=flat"></a>
-  <a href="https://github.com/Omarmubx7/htu-bridge/commits"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Omarmubx7/htu-bridge"></a>
+  <a href="https://github.com/Omarmubx7/courselens/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Omarmubx7/courselens?style=flat"></a>
+  <a href="https://github.com/Omarmubx7/courselens/commits"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Omarmubx7/courselens"></a>
 </p>
 
 ## What is this?
@@ -50,10 +50,10 @@ These were taken on the HTU version. Other universities see the same popup with 
 |---|---|---|
 | **Chrome, Edge, Brave, Opera** | [Chrome Web Store](https://chromewebstore.google.com/detail/courselens/poiifhhhgcdkiidpdbjgldpaeofecilo?authuser=0&hl=en) | automatic |
 | **Firefox** | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/courselens/) | automatic |
-| Chrome family, manual install | [`htu-bridge-chrome.zip`](https://github.com/Omarmubx7/htu-bridge/releases/latest/download/htu-bridge-chrome.zip) | you download new versions |
-| Firefox, manual install | [`htu-bridge-firefox.xpi`](https://github.com/Omarmubx7/htu-bridge/releases/latest/download/htu-bridge-firefox.xpi) | you download new versions |
+| Chrome family, manual install | [`courselens-chrome.zip`](https://github.com/Omarmubx7/courselens/releases/latest/download/courselens-chrome.zip) | you download new versions |
+| Firefox, manual install | [`courselens-firefox.xpi`](https://github.com/Omarmubx7/courselens/releases/latest/download/courselens-firefox.xpi) | you download new versions |
 
-All versions and release notes: **[Releases](https://github.com/Omarmubx7/htu-bridge/releases)**. Prefer the store links: they update themselves.
+All versions and release notes: **[Releases](https://github.com/Omarmubx7/courselens/releases)**. Prefer the store links: they update themselves.
 
 ---
 
@@ -89,7 +89,7 @@ All versions and release notes: **[Releases](https://github.com/Omarmubx7/htu-br
 
 ### Manual install (no store)
 
-**Chrome, Edge, Brave:** download `htu-bridge-chrome.zip`, unzip it to a folder you will keep, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick that folder.
+**Chrome, Edge, Brave:** download `courselens-chrome.zip`, unzip it to a folder you will keep, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick that folder.
 
 **Firefox:** open the downloaded `.xpi` in Firefox, or use `about:debugging#/runtime/this-firefox` > **Load Temporary Add-on** and pick `manifest.json` from the unzipped Firefox zip.
 
@@ -104,7 +104,7 @@ Reading **lecture videos** (transcripts) and **picture-only slides** (OCR) uses 
 ## Updating
 
 - **Store installs** (Chrome Web Store, Firefox Add-ons) update **automatically**. Nothing to do.
-- **Manual installs**: download the newest zip from [Releases](https://github.com/Omarmubx7/htu-bridge/releases), unzip over the old folder, then click **Reload** on `chrome://extensions`.
+- **Manual installs**: download the newest zip from [Releases](https://github.com/Omarmubx7/courselens/releases), unzip over the old folder, then click **Reload** on `chrome://extensions`.
 - **Selectors and pack versions** can be refreshed as plain data (JSON, never code) without a new release.
 - **The video reader helper** is a separate piece. If a new version needs a newer helper, the popup tells you with an **Update your video reader** link; run the setup again.
 - Press **Read course** again after an update to pick up new fixes. Your older captures stay on your computer until you remove them.
@@ -116,9 +116,11 @@ Reading **lecture videos** (transcripts) and **picture-only slides** (OCR) uses 
 **HTU students:** nothing to set up.
 
 **Any other Moodle university:**
-1. Open the CourseLens popup. In **Another university**, paste your eLearning address (for example `https://elearning.your-university.edu`) and press **Add my university**.
+1. Open your eLearning, then the CourseLens popup. A Jordanian address like `elearning.<university>.edu.jo` is recognised: press **Use CourseLens here**. For any other address, press **Use another university** and type it in the setup page.
 2. Your browser asks you to allow **that one site**. Say yes. (Nothing is allowed silently, and you can remove a site any time.)
 3. Sign in to eLearning, open a course (reload the tab if it was already open) and the course is read automatically.
+
+Untick the weeks you do not need before copying or saving. Video transcripts need the free video reader (Windows, macOS or Linux; about 1 GB or more to download). Store copies update by themselves, and CourseLens tells you when the video reader needs updating.
 
 You get a neutral context pack: no HTU or Pearson rules, only a study guide that tells your AI to explain your course, quiz you, point at pictures, and never write graded work. Private Google Drive videos and Google Docs need one extra click, **Allow Google Drive**.
 
@@ -153,7 +155,7 @@ Everything the extension cannot read is named in the file ("Activities not read"
 | **Course bundle (.md)** | One Markdown file: study guide, table of contents, every page, file text and transcripts. Copied in parts if it is too long for one chat message. |
 | **Lecture transcripts** | Local helper (`yt-dlp` plus Whisper) turns videos into text. Results are cached. |
 | **Save picture pages** | Saves picture-only slides as images, named after their section, in batches you can attach to an AI chat. |
-| **Another university** | Add any Moodle site yourself; one site at a time, browser-approved. |
+| **Use another university** | Add any Moodle site yourself; one site at a time, browser-approved. |
 | **SIS course list (HTU)** | Copies the visible course table from the HTU student portal for semester planning. Read-only. |
 | **Microsoft Teams (HTU, optional)** | Reads a class team's posts and files. Read-only. |
 | **Context packs** | `extension/packs/`: HTU and Pearson packs for HTU, `generic-core.md` for everyone else. |
@@ -358,7 +360,7 @@ Third-party components and their licenses are listed in [NOTICE](NOTICE).
 ## Repository layout
 
 ```text
-htu-bridge/
+courselens/
 ├── extension/          The browser extension (load this folder)
 │   ├── background/     Service worker: crawl state, transcript pass
 │   ├── content/        Page readers: extract, crawl, SIS, Teams
@@ -422,7 +424,7 @@ For the full testing approach, see [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Adding or improving a university
 
-**Most Moodle universities already work** through the popup's **Another university** card (see above), with no code change. This section is for making a university work *better*, or for a platform that is not Moodle.
+**Most Moodle universities already work** through the popup's **Use another university** button (see above), with no code change. This section is for making a university work *better*, or for a platform that is not Moodle.
 
 ### How the code decides what is HTU and what is not
 
@@ -482,7 +484,7 @@ Every error says what broke and how to fix it. Hover over the status line or pro
 | HTTP 5xx | The eLearning site is down. Wait, then press **Resume**. If it persists, contact your university IT |
 | Cannot reach the eLearning site | Check your connection or VPN, and confirm the site opens in a normal tab |
 | Storage full | Very rare (the extension asks for unlimited local storage). Remove old courses by clearing this extension's data at `chrome://extensions` |
-| The popup does not recognise my university | Add it under **Another university** and approve the site, then reload the eLearning tab |
+| The popup does not recognise my university | Press **Use another university** in the popup and approve the site, then reload the eLearning tab |
 | A course is too long for my AI | It is copied in parts; press the button again for the next part |
 | Setup fails at the picture reader / PyTorch | Install the Microsoft Visual C++ Redistributable (`https://aka.ms/vs/17/release/vc_redist.x64.exe`) and run the setup again. Videos still work without it |
 | No speech was detected | There was nothing to transcribe in that video. Its link stays in the bundle |

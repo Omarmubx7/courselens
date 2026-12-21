@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native messaging host for the HTU Bridge MCP server.
+"""Native messaging host for the CourseLens MCP server.
 
 Chrome launches this process when the extension calls
 chrome.runtime.connectNative("com.htu.bridge.mcp"). This host is a local-only
@@ -8,7 +8,7 @@ bridge:
   MCP client (Claude Desktop/Code/OpenCode)
       -> stdio MCP JSON-RPC -> mcp-server/server.js
       -> TCP 127.0.0.1:18765 (length-prefixed JSON) -> this host
-      -> Chrome native messaging (stdin/stdout) -> HTU Bridge extension
+      -> Chrome native messaging (stdin/stdout) -> CourseLens extension
 
 The extension answers read-only tool requests (list/search/get) from crawled
 course data already stored locally. No cookies, no credentials, no network

@@ -196,6 +196,27 @@
   // comment widgets, Turnitin ids, user-profile links, a truncated copy of the
   // feedback before the full one). Keep the facts: status, grade, feedback,
   // similarity %, file names.
+  // In one line, "Start of a post ... Start of a post and the rest": the text
+  // before " ... " is at least 31 characters and is repeated right after it.
+  function dropSummaries(line) {
+    let out = "";
+    let from = 0; // first character not yet copied or dropped
+    for (let dots = line.indexOf(" ... "); dots !== -1; dots = line.indexOf(" ... ", dots + 1)) {
+      let next = dots + 4;
+      while (line[next] === " ") next++;
+      const head = line.slice(next, next + 31);
+      if (head.length < 31 || head.indexOf("|", 1) !== -1 || /^\s/.test(head)) continue;
+      const floor = Math.max(from, line.lastIndexOf("|", dots)); // may start on a "|", never cross one
+      for (let at = line.indexOf(head, floor); at !== -1 && at + 31 <= dots; at = line.indexOf(head, at + 1)) {
+        if (!line.startsWith(line.slice(at, dots), next)) continue;
+        out += line.slice(from, at);
+        from = next;
+        break;
+      }
+    }
+    return out + line.slice(from);
+  }
+
   function cleanMoodleNoise(md) {
     let s = String(md || "");
     s = s.replace(/!\[[^\]]*\]\([^)]*\/theme\/image\.php\/[^)]*\)/g, "");
@@ -209,7 +230,7 @@
     // Your own submitted files: the name is enough, the private link is not.
     s = s.replace(/\[([^\]]+)\]\([^)]*\/assignsubmission_file\/[^)]*\)/g, "$1");
     // "Summary ... Full text" -> "Full text"
-    s = s.replace(/(\S[^|\n]{30,}?) \.\.\. +(?=\1)/g, "");
+    s = s.split("\n").map(dropSummaries).join("\n");
     // Squeeze runs of spaces left by the removals, but never indentation or code.
     let fence = false;
     s = s.split("\n").map((line) => {
@@ -239,36 +260,6 @@
   function looksLikeClassList(text) {
     const ids = new Set(String(text || "").match(/(?<![\d.])\d{8,10}(?![\d.])/g) || []);
     return ids.size >= 5;
-  }
-
-  // A course can be longer than an AI chat accepts. Cut it between pages (never inside
-  // one unless one page alone is too long) and tell the AI how many parts to expect.
-  function splitParts(md, max) {
-    const text = String(md || "");
-    if (text.length <= max) return [text];
-    const pieces = text.split(/\n(?=---\n\n## \d+\. )/);
-    const chunks = [];
-    pieces.forEach((p) => {
-      if (p.length <= max) return chunks.push(p);
-      // One huge page: cut at line breaks.
-      let cur = "";
-      p.split("\n").forEach((line) => {
-        if (cur.length + line.length + 1 > max && cur) { chunks.push(cur); cur = ""; }
-        cur += (cur ? "\n" : "") + line.slice(0, max);
-      });
-      if (cur) chunks.push(cur);
-    });
-    const parts = [];
-    let cur = "";
-    chunks.forEach((c) => {
-      if (cur && cur.length + c.length + 1 > max) { parts.push(cur); cur = ""; }
-      cur += (cur ? "\n" : "") + c;
-    });
-    if (cur) parts.push(cur);
-    const n = parts.length;
-    return parts.map((p, i) => (i === 0
-      ? "> This course is sent in " + n + " parts because it is long. This is part 1 of " + n + ". Read it, but do not reply with your first answer until the LAST part arrives; just say \"Part 1 received\".\n\n"
-      : "> Part " + (i + 1) + " of " + n + " of the same course." + (i === n - 1 ? " This is the last part: now follow \"Your first reply\" from part 1." : " Just say \"Part " + (i + 1) + " received\".") + "\n\n") + p);
   }
 
   function stripLinks(md) {
@@ -484,8 +475,53 @@
     return out.reduce((list, p) => list.concat(p, after.get(p) || []), []);
   }
 
+  // The course's weeks, read off the course page outline: what is listed under each heading.
+  const activityKey = (url) => String(url || "").replace(/&redirect=\d+/, "").split("#")[0];
+  function weeksOf(crawl) {
+    const home = ((crawl && crawl.pages) || []).find((p) => p && p.type === "course_home");
+    const weeks = [];
+    let week = null;
+    String((home && home.markdown) || "").split("\n").forEach((line) => {
+      const heading = /^## (.+)$/.exec(line.trim());
+      if (heading) {
+        week = /^Activities not read/.test(heading[1]) ? null : { title: oneLine(heading[1]), urls: new Set(), names: new Set() };
+        if (week) weeks.push(week);
+        return;
+      }
+      const item = week && /^- (?:\[(.*)\]\((\S+)\)|(.+?))(?: _\(.*\)_)?$/.exec(line.trim());
+      if (!item) return;
+      week.names.add(oneLine(item[1] || item[3]));
+      if (item[2]) week.urls.add(activityKey(item[2]));
+    });
+    return weeks.filter((w) => w.names.size);
+  }
+
+  // The course as the student chose it: unticked weeks (crawl.skipWeeks) are left
+  // out of the file and their videos are not transcribed. Anything that belongs
+  // to no week stays.
+  function chosen(crawl) {
+    const skip = new Set((crawl && crawl.skipWeeks) || []);
+    if (!skip.size) return crawl;
+    const weeks = weeksOf(crawl);
+    const weekOf = (url, name) => weeks.find((w) => w.urls.has(activityKey(url))) || weeks.find((w) => w.names.has(oneLine(name)));
+    const off = (week) => !!week && skip.has(week.title);
+    const pages = [];
+    (crawl.pages || []).forEach((p) => {
+      if (!p) return;
+      if (p.type !== "course_home") {
+        if (!off(weekOf(p.activity_url || p.source_url, p.title))) pages.push(p);
+        return;
+      }
+      // Videos posted on the course page itself belong to the week that lists them.
+      pages.push(Object.assign({}, p, { videos: (p.videos || []).filter((v) => !(fileOf(v && v.url) && off(weekOf(v.url, fileOf(v.url))))) }));
+    });
+    return Object.assign({}, crawl, { pages });
+  }
+
   function bundleMarkdown(crawl, opts) {
     opts = opts || {};
+    const left = ((crawl && crawl.skipWeeks) || []).filter((t) => weeksOf(crawl).some((w) => w.title === t));
+    crawl = chosen(crawl);
     const all = (crawl && crawl.pages) || [];
     const home = all.find((p) => p && p.type === "course_home");
     const transcripts = opts.transcripts || {};
@@ -501,6 +537,7 @@
     const out = [frontMatter(fmCrawl, capturedAt, { transcripts: used }), ""];
     if (opts.pack && opts.pack.trim()) out.push("<!-- CONTEXT PACK -->", dedupePack(opts.pack.trim(), pages), "");
     out.push("# " + title, "");
+    if (left.length) out.push("> The student left these parts out of this file on purpose: " + left.join("; ") + ".", "");
     const target = criteriaTarget(pages);
     if (target) out.push(target, "");
     const progress = progressTable(pages);
@@ -554,7 +591,7 @@
     return stats;
   }
 
-  const api = { splitParts, bundleMarkdown, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug, courseCode, assignmentChecklist, parseCriteria, criteriaTarget, commandVerb, cleanPdfText, cleanMoodleNoise, cleanDeadline, stripLinks };
+  const api = { bundleMarkdown, weeksOf, chosen, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug, courseCode, assignmentChecklist, parseCriteria, criteriaTarget, commandVerb, cleanPdfText, cleanMoodleNoise, cleanDeadline, stripLinks };
   globalThis.HTBundle = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();
