@@ -24,3 +24,15 @@ test("the study file restores terms in machine transcripts only", () => {
   assert.match(file("whisper:small"), /English terms restored from the course\)\s+الrouter/);
   assert.match(file("vimeo-captions"), /\(vimeo-captions\)\s+الراوتر/);
 });
+
+test("look-alike Arabic words are refused: vowel places, inner hamza, the w sound", () => {
+  const g = T.glossary("sent sent website website finite finite server server switch switch");
+  const arabic = "سنوات البوست فإنت";
+  assert.equal(T.restore(arabic, g), arabic);
+  assert.equal(T.restore("السيرفر سويتش", g), "الserver switch");
+});
+
+test("an Arabic 'and' or plural around the English word is kept", () => {
+  const g = T.glossary("router router port port destination destination");
+  assert.equal(T.restore("وروتر البورتات ودستانيشن", g), "وrouter الports وdestination");
+});

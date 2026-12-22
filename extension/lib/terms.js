@@ -7,34 +7,48 @@
   // holding one is a real Arabic word and is left alone.
   const ARABIC_ONLY = /[عحقصضظذخةىؤئء]/;
   const AR = { "ب": "b", "پ": "b", "ت": "t", "ط": "t", "ث": "s", "ج": "j", "غ": "j", "د": "d", "ر": "r", "ز": "z", "س": "s", "ش": "S", "ف": "f", "ڤ": "f", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "ا": "", "أ": "", "إ": "", "آ": "", "و": "", "ي": "" };
-  const COMMON = new Set("about above after again against also always another answer around assignment available based because been before being below best between both brief cannot case change check choose class come common could course create date demonstrate describe different discuss does done down during each either end enough evidence example explain file find first following form from full give good grade group have here high however identify image include including information into just keep know large last later learner learning least lecture less level like list little long look made main make many mean means merit might more most much must name need never next none note number often once only open other over page part pass pearson people point possible present provide question read real really report same section see seen several should show side since small some student such take task term than that their them then there these they thing this those though three through time title true turn type under unit until upon used user uses using very video want week well were what when where which while will with within without work would write your taken cont weaknesses someone certain slower outcome".split(" "));
+  const COMMON = new Set("about above after again against also always another answer around assignment available based because been before being below best between both brief cannot case change check choose class come common could course create date demonstrate describe different discuss does done down during each either end enough evidence example explain file find first following form from full give good grade group have here high however identify image include including information into just keep know large last later learner learning least lecture less level like list little long look made main make many mean means merit might more most much must name need never next none note number often once only open other over page part pass pearson people point possible present provide question read real really report same section see seen several should show side since small some student such take task term than that their them then there these they thing this those though three through time title true turn type under unit until upon used user uses using very video want week well were what when where which while will with within without work would write your taken cont weaknesses someone certain slower outcome various makes rather sent covered btec ensure language picture finite".split(" "));
 
   // Everyday Arabic words whose consonants happen to spell an English word.
-  const ARABIC_WORDS = new Set("تكون يكون بكون نكون اكون كانت كان كنت بيانات البيانات بينات البينات بسيط بسيطة كبير كبيرة اكبر أكبر الكل كلهم تلات تلاتة تالت التالت تاني التاني بين بينهم بدون دون دايما دائما ممكن يمكن لازم كمان منه منها فيها فيهم عنا عندنا هاي هاد هون هناك بعدين قبل بعد مثلا يعني بس كيف ليش وين شو كتير قليل نفس غير كل بكل لكل مثل زي عشان مشان لانه لأنه انه إنه بانه اللي الي تبع تبعت تبعها يبعت بتبعت نبعت ابعت بيبعت مرسل المرسل مستقبل المستقبل نتأكد بارد بالن يمسكوا سمين اياتكم سيارتين".split(" "));
+  const ARABIC_WORDS = new Set("تكون يكون بكون نكون اكون كانت كان كنت بيانات البيانات بينات البينات بسيط بسيطة كبير كبيرة اكبر أكبر الكل كلهم تلات تلاتة تالت التالت تاني التاني بين بينهم بدون دون دايما دائما ممكن يمكن لازم كمان منه منها فيها فيهم عنا عندنا هاي هاد هون هناك بعدين قبل بعد مثلا يعني بس كيف ليش وين شو كتير قليل نفس غير كل بكل لكل مثل زي عشان مشان لانه لأنه انه إنه بانه اللي الي تبع تبعت تبعها يبعت بتبعت نبعت ابعت بيبعت مرسل المرسل مستقبل المستقبل نتأكد بارد بالن مسار مسارات المسارات أسالي فلوس بيتك ثالث الثالث ثلاث يمسكوا سمين اياتكم سيارتين".split(" "));
 
-  const collapse = (s) => s.replace(/tS/g, "S").replace(/(.)\1+/g, "$1");
-
-  function arabicKey(word) {
-    if (ARABIC_ONLY.test(word)) return "";
-    let out = "";
-    for (const ch of word) {
-      if (!(ch in AR)) return "";
-      out += AR[ch];
+  // A spelling as consonants (key), remembering where a vowel sits between them:
+  // vowels[i] is true when one follows the i-th consonant.
+  function shape(letters) {
+    const cons = [], vowels = [];
+    for (const ch of letters) {
+      if (ch === "*") { if (cons.length) vowels[cons.length - 1] = true; continue; }
+      const last = cons[cons.length - 1];
+      if (ch === "S" && last === "t") { cons[cons.length - 1] = "S"; continue; }
+      if (ch !== last) cons.push(ch);
     }
-    return collapse(out);
+    return { key: cons.join(""), vowels };
   }
 
-  function englishKey(word) {
-    let s = word.toLowerCase()
-      .replace(/(t|s|ss)ion/g, "Sn")
+  function arabicShape(word) {
+    // A hamza inside a word ("فإنت", "تأكد") only happens in real Arabic.
+    if (ARABIC_ONLY.test(word) || /.[أإآ]/.test(word)) return shape("");
+    let out = "";
+    for (const ch of word) {
+      if (!(ch in AR)) return shape("");
+      out += AR[ch] || "*";
+    }
+    return shape(out);
+  }
+
+  function englishShape(word) {
+    return shape(word.toLowerCase()
+      .replace(/(t|s|ss)ion/g, "Son")
       .replace(/sh/g, "S").replace(/ch/g, "tS")
       .replace(/ph/g, "f").replace(/ck/g, "k").replace(/qu/g, "k")
       .replace(/c(?=[eiy])/g, "s").replace(/c/g, "k").replace(/q/g, "k")
       .replace(/x/g, "ks").replace(/p/g, "b").replace(/v/g, "f").replace(/g/g, "j")
-      .replace(/th/g, "s");
-    s = s.replace(/[aeiouwy]/g, "");
-    return collapse(s);
+      .replace(/th/g, "s")
+      .replace(/[aeiouwy]/g, "*"));
   }
+
+  const arabicKey = (word) => arabicShape(word).key;
+  const englishKey = (word) => englishShape(word).key;
 
   // The English words of the course text, by consonant key; the commonest wins.
   function glossary(text) {
@@ -53,12 +67,19 @@
   }
 
   // Two-consonant keys match too much, so they need two long words.
-  function lookup(byKey, key, arabic) {
+  function lookup(byKey, arabic) {
+    const heard = arabicShape(arabic);
+    const key = heard.key;
     const word = byKey.get(key);
     if (!word || ARABIC_WORDS.has(arabic)) return "";
     // "أدرس" can be "address"; a word that starts with a consonant cannot.
     if (/^[اأإآ]/.test(arabic) !== /^[aeiou]/.test(word)) return "";
     if (key.length < 3 && !(arabic.length >= 5 && word.length >= 6)) return "";
+    // "website" starts with a w sound, "البوست" does not.
+    if (/^w(?!r)/.test(word) !== /^و/.test(arabic)) return "";
+    // A long vowel in the Arabic needs a vowel at the same place: "سنوات" is not "sent".
+    const written = englishShape(word).vowels;
+    if (heard.vowels.some((v, i) => v && !written[i])) return "";
     return arabic.length >= 4 ? word : "";
   }
 
@@ -66,13 +87,22 @@
 
   function restore(text, byKey) {
     if (!byKey || !byKey.size) return String(text || "");
-    return String(text || "").replace(/[ء-يپڤ]+/g, (arabic) => {
+    // One Arabic word, allowing for "and" in front and the Arabic plural at the end.
+    function english(arabic) {
+      if (ARABIC_WORDS.has(arabic)) return "";
       const prefix = (arabic.match(PREFIX) || [""])[0];
       const stem = arabic.slice(prefix.length);
-      if (ARABIC_WORDS.has(arabic)) return arabic;
-      const word = lookup(byKey, arabicKey(stem), stem);
-      return word ? prefix + word : arabic;
-    });
+      const word = lookup(byKey, stem);
+      if (word) return prefix + word;
+      if (/^و.{4,}/.test(arabic)) {
+        const rest = english(arabic.slice(1));
+        if (rest) return "و" + rest;
+      }
+      const one = /^.{4,}ات$/.test(stem) && lookup(byKey, stem.slice(0, -2));
+      return one ? prefix + one + (one.endsWith("s") ? "" : "s") : "";
+    }
+
+    return String(text || "").replace(/[ء-يپڤ]+/g, (arabic) => english(arabic) || arabic);
   }
 
   const api = { glossary, restore, arabicKey, englishKey };
