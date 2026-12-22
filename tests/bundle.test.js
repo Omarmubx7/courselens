@@ -313,3 +313,11 @@ test("a course-page video file gets its own section, next to its week", () => {
   assert.match(md, /^pages: 3$/m);
   assert.match(md, /^transcripts: 1$/m);
 });
+
+test("the course address comes from the captured pages when the crawl has none", () => {
+  const { homeUrl } = require("../extension/lib/bundle");
+  const at = "https://elearning.zu.edu.jo/course/view.php?id=2";
+  assert.equal(homeUrl({ pages: [{ source_url: "https://elearning.zu.edu.jo/x" }, { type: "course_home", source_url: at }] }), at);
+  assert.equal(homeUrl({ pages: [{ source_url: at }] }), at);
+  assert.equal(homeUrl(undefined), "");
+});

@@ -58,6 +58,8 @@ if [ "$(uname)" = "Linux" ] && ! "$PY" -c "import torch" >/dev/null 2>&1; then
 fi
 "$PY" -m pip install --upgrade yt-dlp
 "$PY" -m pip install openai-whisper
+# host.sh uses the private environment only once the required packages are in it.
+touch "$VENV/.ready"
 # Optional: same Whisper models, faster and lighter. openai-whisper stays as the fallback.
 # av 19 broke faster-whisper's file reading, so it is held below that.
 "$PY" -m pip install faster-whisper "av<19" || echo "  Faster speech engine not installed (videos still work, only slower)."
@@ -87,6 +89,7 @@ if command -v ffmpeg >/dev/null 2>&1; then
 else
   "$PY" -m pip install imageio-ffmpeg
   mkdir -p "$HERE/bin"
+  rm -f "$HERE/bin/ffmpeg" # an old link would be followed, not replaced
   "$PY" -c "import imageio_ffmpeg,shutil,sys; shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), sys.argv[1])" "$HERE/bin/ffmpeg"
   chmod +x "$HERE/bin/ffmpeg"
   echo "    OK  ffmpeg ready"

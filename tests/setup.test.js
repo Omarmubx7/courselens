@@ -310,8 +310,14 @@ test("Setup: a refused site is not saved", async () => {
   assert.match(p.$("screen").textContent, /Not allowed/);
 });
 
-test("the install screen's safety note can show every file the installer runs", () => {
-  const read = (f) => fs.readFileSync(path.join(__dirname, "..", "extension", f), "utf8");
-  assert.match(read("setup/setup.js"), /HTHelper\.sources\(\)/);
-  assert.match(read("setup/helper.js"), /const files = await sources\(kind\)/);
+test("the install screen's safety note shows every file the installer runs", async () => {
+  const p = await setupPage({ hash: "#install" });
+  await p.helperMissing();
+  const note = p.w.document.querySelector(".trust details");
+  note.open = true;
+  note.dispatchEvent(new p.w.Event("toggle"));
+  await tick();
+  const names = ["install.ps1", "host.cmd", "host.py", "selftest.py", "uninstall.ps1"];
+  assert.deepEqual([...note.querySelectorAll("h3")].map((e) => e.textContent), names);
+  assert.deepEqual([...note.querySelectorAll("pre")].map((e) => e.textContent), names.map((n) => "# " + n));
 });

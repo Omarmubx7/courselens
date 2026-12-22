@@ -440,7 +440,7 @@ async function courseMarkdown() {
   const c = current.crawl;
   const withPack = $("pack").checked;
   const stored = await storedBundle(current.courseId);
-  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || ""), c.homeUrl) : "";
+  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || ""), HTBundle.homeUrl(c)) : "";
   return { md: HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c), ocr: await cachedOcr(c) }), stored };
 }
 

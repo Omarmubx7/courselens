@@ -26,6 +26,7 @@ function harness(opts) {
       onMessage: { addListener: (fn) => listeners.push(fn) },
       onInstalled: { addListener: (fn) => installed.push(fn) },
       onStartup: { addListener: (fn) => startup.push(fn) },
+      onUpdateAvailable: { addListener: (fn) => (chrome.updateAvailable = fn) },
       lastError: null,
       connectNative: (name) => {
         nativeName.push(name);
@@ -84,7 +85,7 @@ function harness(opts) {
   vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
+  return { chrome, send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -794,6 +795,13 @@ test("opening the browser reminds about an old reader on the icon, without start
     assert.equal(h.nativeName.length, 0);
     assert.equal(opened.length, 0);
   }
+});
+
+test("a downloaded update is offered; one only found in the store is not", async () => {
+  const h = harness();
+  assert.equal(h.store.updateReady, undefined);
+  h.chrome.updateAvailable({ version: "9.0.0" });
+  await until(() => h.store.updateReady === "9.0.0");
 });
 
 test("a reader newer than the extension is noted for the popup", async () => {

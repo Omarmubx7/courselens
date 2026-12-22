@@ -68,6 +68,9 @@ test("installers keep the packages in a private environment", () => {
   assert.match(sh, /python3 -m venv/);
   assert.doesNotMatch(sh, /--user |python3 -m pip/);
   assert.match(readText("tools/transcriber/host.sh"), /venv\/bin\/python/);
+  // A half-installed environment is never picked up.
+  assert.match(sh, /pip install openai-whisper\n[^\n]*\ntouch "\$VENV\/\.ready"/);
+  assert.match(readText("tools/transcriber/host.sh"), /venv\/\.ready/);
   assert.match(readText("tools/transcriber/install.ps1"), /-m venv/);
   for (const [, copy] of pairs.filter(([src]) => src.endsWith(".sh"))) {
     assert.ok(!readText(copy).includes("\r"), copy + " has Windows line endings");

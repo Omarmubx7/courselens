@@ -918,3 +918,15 @@ test("a short university name becomes its eLearning address", () => {
   assert.equal(Site.detectUni("https://elearning.htu.edu.jo/my/"), "");
   assert.equal(Site.detectUni("https://elearning.zu.edu.jo/my/"), "https://elearning.zu.edu.jo");
 });
+
+test("an HTU course copy carries the HTU rules, though the saved crawl has no course address", async () => {
+  const home = { type: "course_home", source_url: "https://elearning.htu.edu.jo/course/view.php?id=8356", markdown: "Hi.", videos: [], attachments: [], deadlines: [] };
+  const p = popup({ crawl: { ...CRAWL, pages: [home, ...CRAWL.pages] } });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await tick(p.w);
+  const out = p.channel.find((c) => c[0] === "clip")[1];
+  assert.match(out, /PACK:packs\/htu-core\.md/);
+  assert.match(out, /PACK:packs\/pearson-criteria\.md/);
+  assert.doesNotMatch(out, /generic-core/);
+});

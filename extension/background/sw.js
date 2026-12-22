@@ -198,7 +198,7 @@ async function buildBundle(crawl) {
   const videos = HTTranscripts.collect(crawl.pages);
   const transcripts = await readTranscripts(videos);
   const ocr = await readOcr(HTOcr.collect(crawl.pages));
-  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || ""), crawl.homeUrl), transcripts, ocr });
+  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || ""), HTBundle.homeUrl(crawl)), transcripts, ocr });
   const record = {
     courseId: String(crawl.courseId),
     builtAt: new Date().toISOString(),
@@ -543,15 +543,17 @@ function helperRam(session) {
 // A reader newer than this extension means the extension is the old half; the
 // popup says so.
 async function noteReader(version) {
-  if (Number(version)) await chrome.storage.local.set({ readerNewer: Number(version) > HELPER_REQUIRED });
+  // Only a notice: a failed write must not stop the videos.
+  try { await chrome.storage.local.set({ readerNewer: Number(version) > HELPER_REQUIRED }); } catch (e) { console.error("reader notice:", e); }
 }
 
 // Videos and pictures of the course as it is now, with what is already read.
 async function courseJobs(crawl) {
   // Vimeo only plays when asked from the university's own page, so the helper needs its address.
-  const referer = HTSite.originOf(crawl.homeUrl) ? HTSite.originOf(crawl.homeUrl) + "/" : "";
+  const site = HTSite.originOf(HTBundle.homeUrl(crawl));
+  const referer = site ? site + "/" : "";
   // Files are fetched with the student's session, so only from the course's own site.
-  const home = HTSite.originOf(crawl.homeUrl) || "https://elearning.htu.edu.jo";
+  const home = site || "https://elearning.htu.edu.jo";
   const mine = (x) => HTSite.originOf(x.url) === home;
   const pages = HTBundle.chosen(crawl).pages || [];
   const videos = HTTranscripts.collect(pages).filter((v) => !v.file || mine(v)).map((v) => Object.assign({ referer }, v));

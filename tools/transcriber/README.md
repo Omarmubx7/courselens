@@ -11,8 +11,7 @@ Nothing leaves the machine. No account, no API key, no cost.
 ## Requirements
 
 - Python 3.9+ on `PATH`
-- `python -m yt_dlp --version`
-- `python -c "import whisper"`
+- `yt-dlp` and `openai-whisper` (the installer puts them in `venv/`)
 - `ffmpeg` on `PATH` (used by yt-dlp and Whisper)
 
 ## Install (one button, recommended)
@@ -43,9 +42,11 @@ Re-run it if the extension folder moves (the unpacked ID is derived from the pat
 
 ## Check it without Chrome
 
+The packages live in the helper's own environment, so check with its Python: `tools\transcriber\venv\Scripts\python.exe` on Windows, `tools/transcriber/venv/bin/python` on macOS/Linux. (If Windows could not make one, plain `python` is the right one.) If you installed from the setup page, use **Check my installation** there instead.
+
 ```powershell
-python tools\transcriber\selftest.py ping
-python tools\transcriber\selftest.py transcript 1098115072 30930f4e7c
+tools\transcriber\venv\Scripts\python.exe tools\transcriber\selftest.py ping
+tools\transcriber\venv\Scripts\python.exe tools\transcriber\selftest.py transcript 1098115072 30930f4e7c
 ```
 
 Expect `ok: True` and the first 500 characters of the transcript.

@@ -110,7 +110,7 @@
   }
 
   // Speech-to-text sometimes gets stuck and writes one phrase over and over.
-  const LOOP = /(?<=^|\s)(\S+(?: \S+){0,7}?)(?: \1){3,}(?=\s|$)/g;
+  const LOOP = /(?<=^|\s)(\S+(?: \S+){0,19}?)(?: \1){3,}(?=\s|$)/g;
   const unloop = (text) => String(text || "").replace(LOOP, "$1");
 
   const api = { unloop, glossary, restore, arabicKey, englishKey };

@@ -41,3 +41,14 @@ test("a phrase the recogniser got stuck on is written once; normal repetition st
   assert.equal(T.unloop("then data link data link data link data link data link ends"), "then data link ends");
   assert.equal(T.unloop("no no no stop"), "no no no stop");
 });
+
+test("words that only appear in attached files are restored too", () => {
+  const url = "https://player.vimeo.com/video/1098115072";
+  const crawl = { courseId: "1", pages: [{ type: "lecture", title: "L", markdown: "", videos: [{ url }], files: [{ name: "s.pptx", url: "x", text: "router router" }] }] };
+  assert.match(bundleMarkdown(crawl, { transcripts: { 1098115072: { text: "الراوتر", source: "whisper:small" } } }), /الrouter/);
+});
+
+test("a long sentence stuck on repeat is collapsed too", () => {
+  const s = "ونحن نقوم بعمل سبنثين لكي تكون مطلوب منك عدد معين من الhost";
+  assert.equal(require("../extension/lib/terms.js").unloop(Array(9).fill(s).join(" ")), s);
+});
