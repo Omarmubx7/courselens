@@ -1401,15 +1401,16 @@ function helperState() {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
-    const timer = setTimeout(() => finish("none"), 60000); // first Whisper import can be slow
+    const timer = setTimeout(() => finish("none"), 60000); // a cold start can be slow
     try {
       const port = chrome.runtime.connectNative(HOST);
       port.onMessage.addListener((msg) => {
-        finish(msg && msg.ok ? (Number(msg.version) >= HELPER_REQUIRED ? "current" : "old") : "none");
+        // Any answer without the version, "unknown command" included, is an old helper.
+        finish(msg && Number(msg.version) >= HELPER_REQUIRED ? "current" : msg ? "old" : "none");
         try { port.disconnect(); } catch (e) { /* gone */ }
       });
       port.onDisconnect.addListener(() => finish("none"));
-      port.postMessage({ id: 1, cmd: "ping" });
+      port.postMessage({ id: 1, cmd: "info" }); // answers without loading Whisper
     } catch (e) {
       finish("none");
     }

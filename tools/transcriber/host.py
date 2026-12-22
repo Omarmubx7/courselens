@@ -745,7 +745,7 @@ def ping(msg):
 
 def info(msg):
     """Cheap facts about this computer (ping also loads Whisper, which is slow)."""
-    return {"id": msg.get("id"), "ok": True, "ramGb": round(ram_gb(), 1)}
+    return {"id": msg.get("id"), "ok": True, "ramGb": round(ram_gb(), 1), "version": HELPER_VERSION}
 
 
 def main():
