@@ -39,7 +39,7 @@ button.big:hover:not(:disabled){background:var(--a2);border-color:var(--a2)}
 #heroSub{font-size:12px;color:var(--muted);margin:8px 4px 0;overflow-wrap:anywhere}
 #heroBar{height:9px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px;display:none}
 #heroFill{display:block;height:100%;width:0;background:var(--a);transition:width .6s ease}
-#helperUpd,#newVersion,#updateReady,#readerNewer{display:none;margin-top:8px;padding:8px 14px;border-radius:14px;font-size:12px;font-weight:600;text-decoration:none;background:rgba(255,238,194,.75);color:#6b4300}
+#helperUpd,#newVersion,#updateReady,#readerNewer{display:none;margin-top:8px;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:600;text-decoration:none;background:rgba(255,238,194,.75);color:#6b4300}
 #heroHint,#newhere{display:none;margin-top:8px;font-size:12px;color:var(--accent);text-decoration:none}
 #newhere{font-weight:600}
 #doors button{display:flex;align-items:center;gap:10px;margin-top:8px;text-align:left}
@@ -133,11 +133,13 @@ button.big:hover:not(:disabled),#openPortal:hover:not(:disabled),#openTeams:hove
 #openPortal::before,#openTeams::before{background:#fff!important}
 #where.glass,#where{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 b{font-weight:800;color:var(--ink)}
-/* Round, deeper glass: stronger blur over richer colour, with a lit top edge. */
+/* Deeper glass: stronger blur over richer colour, with a lit top edge.
+   Corners: 18px for the outer cards, 12px for buttons, less for what sits inside a card. */
 body{--card:rgba(255,255,255,.34);--edge:rgba(255,255,255,.85);background:radial-gradient(circle at 8% 4%,var(--tint) 0,transparent 42%),radial-gradient(circle at 102% 30%,color-mix(in srgb,var(--a) 38%,transparent) 0,transparent 40%),radial-gradient(circle at -5% 72%,color-mix(in srgb,var(--a) 30%,transparent) 0,transparent 38%),radial-gradient(circle at 60% 108%,var(--tint) 0,transparent 55%),var(--paper)}
 .glass,.group,#weeks,button,#msg,#ver{-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%)}
-.group,#weeks,#msg{border-radius:22px;border:1px solid var(--edge);box-shadow:0 12px 32px rgba(60,30,60,.16),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.35)}
-button,button.big,#next button{border-radius:999px}
+.group,#weeks,#msg{border-radius:18px;border:1px solid var(--edge);box-shadow:0 12px 32px rgba(60,30,60,.16),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.35)}
+button,button.big,#next button{border-radius:12px}
+.weekbtns button{border-radius:8px}
 button{box-shadow:0 8px 24px rgba(60,30,60,.14),inset 0 1px 0 #fff}
 button.big,#openPortal,#openTeams{box-shadow:0 12px 28px color-mix(in srgb,var(--a) 38%,transparent),inset 0 1px 1px rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.14)}
 button.row{border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
