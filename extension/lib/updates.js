@@ -35,10 +35,15 @@
   // A store copy: ask the store now instead of waiting hours for the browser's
   // own round. Chrome-family only (Firefox has no such call); the browser limits
   // how often it really asks, and installs when the extension is idle.
+  // When the store already has a newer version, its number is kept so the popup
+  // can offer to restart into it now.
   async function askStore() {
     const manifest = chrome.runtime.getManifest ? chrome.runtime.getManifest() : null;
     if (!manifest || !manifest.update_url || !chrome.runtime.requestUpdateCheck) return;
-    try { await chrome.runtime.requestUpdateCheck(); } catch (e) { /* the browser's own check still runs */ }
+    try {
+      const r = await chrome.runtime.requestUpdateCheck();
+      if (r && r.status === "update_available" && r.version) await chrome.storage.local.set({ updateReady: r.version });
+    } catch (e) { /* the browser's own check still runs */ }
   }
 
   const api = { RELEASES, newer, newerRelease, askStore };

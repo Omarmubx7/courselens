@@ -795,3 +795,13 @@ test("opening the browser reminds about an old reader on the icon, without start
     assert.equal(opened.length, 0);
   }
 });
+
+test("a reader newer than the extension is noted for the popup", async () => {
+  const h = harness({
+    extra: { tabs: { create: () => {} } },
+    onNative: (msg, reply) => reply({ id: msg.id, ok: true, version: 10 }),
+  });
+  h.fireInstalled({ reason: "update", previousVersion: "0.16.9" });
+  await until(() => "readerNewer" in h.store);
+  assert.equal(h.store.readerNewer, true);
+});

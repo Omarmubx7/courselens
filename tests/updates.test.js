@@ -17,3 +17,14 @@ test("only a store copy asks the store for an update, and a refusal is harmless"
   }
   delete globalThis.chrome;
 });
+
+test("a version the store is holding is remembered, so the popup can offer it", async () => {
+  const stored = {};
+  const before = global.chrome;
+  global.chrome = {
+    runtime: { getManifest: () => ({ update_url: "x" }), requestUpdateCheck: async () => ({ status: "update_available", version: "9.0.0" }) },
+    storage: { local: { set: async (v) => Object.assign(stored, v) } },
+  };
+  try { await askStore(); } finally { global.chrome = before; }
+  assert.equal(stored.updateReady, "9.0.0");
+});

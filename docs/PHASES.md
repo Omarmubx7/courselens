@@ -292,3 +292,5 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] Helper version 9: students with the helper are asked to run setup again
 - [ ] helper-install CI job (Ubuntu, Arch, macOS) passes on GitHub
 - [ ] Store upload
+- [x] Popup says when an update is waiting, and when the reader is newer than the extension
+- [x] Rounder, stronger glass in the popup and setup page

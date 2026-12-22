@@ -79,3 +79,8 @@ code{font-size:.9em;overflow-wrap:anywhere}
 body{background:radial-gradient(circle at 10% 6%,#eabdc6 0,transparent 40%),radial-gradient(circle at 95% 45%,#eabdc6 0,transparent 35%),radial-gradient(circle at 25% 100%,#eabdc6 0,transparent 45%),var(--paper) fixed}
 input,pre,button.alt{-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);box-shadow:0 6px 20px rgba(60,40,70,.1),inset 0 1px 0 rgba(255,255,255,.7)}
 b{font-weight:800;color:var(--ink)}
+input,pre{border-radius:18px}
+button,button.alt,.huge{border-radius:999px}
+.choices button,details button.alt{border-radius:22px}
+body{--card:rgba(255,255,255,.34)}
+input,pre,button.alt{-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);border-color:rgba(255,255,255,.85);box-shadow:0 12px 32px rgba(60,30,60,.16),inset 0 1px 0 #fff}

@@ -532,9 +532,18 @@ const INFO_MS = 10 * 1000;
 function helperRam(session) {
   let timer;
   return Promise.race([
-    session.request({ cmd: "info" }).then((r) => Number(r.ramGb) || 0, () => 0),
+    session.request({ cmd: "info" }).then(async (r) => {
+      await noteReader(r.version);
+      return Number(r.ramGb) || 0;
+    }, () => 0),
     new Promise((resolve) => { timer = setTimeout(resolve, INFO_MS, 0); }),
   ]).finally(() => clearTimeout(timer));
+}
+
+// A reader newer than this extension means the extension is the old half; the
+// popup says so.
+async function noteReader(version) {
+  if (Number(version)) await chrome.storage.local.set({ readerNewer: Number(version) > HELPER_REQUIRED });
 }
 
 // Videos and pictures of the course as it is now, with what is already read.
@@ -1406,6 +1415,7 @@ function helperState() {
       const port = chrome.runtime.connectNative(HOST);
       port.onMessage.addListener((msg) => {
         // Any answer without the version, "unknown command" included, is an old helper.
+        noteReader(msg && msg.version).catch(() => {});
         finish(msg && Number(msg.version) >= HELPER_REQUIRED ? "current" : msg ? "old" : "none");
         try { port.disconnect(); } catch (e) { /* gone */ }
       });
@@ -1437,11 +1447,23 @@ async function checkAtStart() {
   if ((await chrome.storage.local.get("helperOutdated")).helperOutdated) {
     await setBadge("NEW", "CourseLens: your video reader needs a quick update. Click here.");
   }
+  const ready = (await chrome.storage.local.get("updateReady")).updateReady;
+  if (ready && globalThis.HTUpdates && HTUpdates.newer(ready, chrome.runtime.getManifest().version)) {
+    await setBadge("NEW", "CourseLens " + ready + " is ready. Click here to update.");
+  }
   const latest = globalThis.HTUpdates ? await HTUpdates.newerRelease() : "";
   if (latest) await setBadge("NEW", "CourseLens " + latest + " is out. Click here to get it.");
 }
 if (chrome.runtime.onStartup) {
   chrome.runtime.onStartup.addListener(() => checkAtStart().catch((e) => console.error("start check:", e)));
+}
+
+// The browser has downloaded a new version and is waiting for a quiet moment.
+if (chrome.runtime.onUpdateAvailable) {
+  chrome.runtime.onUpdateAvailable.addListener((d) => {
+    chrome.storage.local.set({ updateReady: d.version }).then(() => setBadge("NEW", "CourseLens " + d.version + " is ready. Click here to update."))
+      .catch((e) => console.error("update notice:", e));
+  });
 }
 
 chrome.runtime.onInstalled.addListener((details) => {

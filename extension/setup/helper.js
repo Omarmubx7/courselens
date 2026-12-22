@@ -42,6 +42,7 @@
         port.onMessage.addListener((msg) => {
           if (msg && msg.ok) {
             const outdated = !(Number(msg.version) >= REQUIRED);
+            try { chrome.storage.local.set({ readerNewer: Number(msg.version) > REQUIRED }); } catch (e) { /* no storage in tests */ }
             finish(!!(msg.ytdlp && msg.whisper) && !outdated, "Connected to the transcript helper.\n" +
               "Version: " + (outdated ? "OLD (run the installer again)" : msg.version) + "\n" +
               "yt-dlp: " + (msg.ytdlp ? "yes" : "MISSING (run the installer again)") + "\n" +
