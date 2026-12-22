@@ -165,6 +165,22 @@
     render();
   }
 
+  // Shown wherever the installer is offered: what it does, and the code itself.
+  function trustBox() {
+    const code = h("div", {});
+    const read = h("details", {
+      ontoggle: async () => {
+        if (!read.open || code.childNodes.length) return;
+        try {
+          for (const [name, text] of Object.entries(await HTHelper.sources())) code.append(h("h3", { dir: "ltr" }, name), h("pre", { dir: "ltr" }, text));
+        } catch (err) { console.error("sources:", err); code.textContent = t("failed"); }
+      },
+    }, h("summary", {}, t("trustRead")), code);
+    return h("section", { class: "trust" }, h("h2", {}, t("trustQ")),
+      h("ul", {}, ...["trust1", "trust2", "trust3"].map((k) => h("li", {}, t(k)))),
+      read, h("a", { href: "https://github.com/Omarmubx7/courselens", target: "_blank", rel: "noopener" }, t("trustSrc")));
+  }
+
   function installScreen() {
     const st = HTHelper.state.status;
     const oops = problem && h("p", { class: "problem", role: "alert" }, t(problem));
@@ -278,6 +294,7 @@
     $("uiLang").lang = ui === "ar" ? "en" : "ar";
     const s = SCREENS[step]();
     screen.replaceChildren(...s.nodes.filter(Boolean));
+    if (step === "install" && HTHelper.state.status !== "ready") screen.append(trustBox());
     // The answer has the keyboard, so Enter moves on.
     (s.focus || screen).focus({ preventScroll: true });
     $("advanced").hidden = step !== "home";

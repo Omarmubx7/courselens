@@ -294,3 +294,5 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [ ] Store upload
 - [x] Popup says when an update is waiting, and when the reader is newer than the extension
 - [x] Rounder, stronger glass in the popup and setup page
+- [x] Safety note with readable installer source; guard tests for permissions, remote code and new addresses
+- [ ] Owner: 2-step verification on Google, Mozilla and GitHub; Chrome "Verified CRX Uploads"

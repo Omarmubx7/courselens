@@ -56,6 +56,7 @@ PRIVATE BY DESIGN
 • Never reads, stores or sends your password or session cookies.
 • Everything is saved in your browser on your computer. Nothing is uploaded.
 • It only reads sites you approve.
+• The video reader is optional. You can read every file its installer runs before you run it, and all the code is public: github.com/Omarmubx7/courselens
 
 CourseLens is an independent student project, not affiliated with or endorsed by any university or by the services it works with. AI answers can be wrong: always check them against your course material.
 
@@ -89,6 +90,7 @@ CourseLens is an independent student project, not affiliated with or endorsed by
 • لا يقرأ كلمة مرورك ولا ملفات تعريف الارتباط ولا يخزّنها ولا يرسلها.
 • كل شيء يُحفظ في متصفحك على جهازك. لا يُرفع أي شيء.
 • يقرأ المواقع التي توافق عليها فقط.
+• قارئ الفيديو اختياري، وتستطيع قراءة كل ملف يشغّله قبل تشغيله، وكل الكود منشور: github.com/Omarmubx7/courselens
 
 CourseLens مشروع طلابي مستقل، وغير تابع لأي جامعة أو للخدمات التي يعمل معها. قد يخطئ الذكاء الاصطناعي، فتحقّق من إجاباته في مادة مساقك.
 

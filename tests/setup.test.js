@@ -309,3 +309,9 @@ test("Setup: a refused site is not saved", async () => {
   assert.equal(p.local.sites, undefined);
   assert.match(p.$("screen").textContent, /Not allowed/);
 });
+
+test("the install screen's safety note can show every file the installer runs", () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", "extension", f), "utf8");
+  assert.match(read("setup/setup.js"), /HTHelper\.sources\(\)/);
+  assert.match(read("setup/helper.js"), /const files = await sources\(kind\)/);
+});
