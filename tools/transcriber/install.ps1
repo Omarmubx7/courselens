@@ -1,7 +1,8 @@
 # One-click installer for the CourseLens transcript helper.
 # What this does, top to bottom:
 #   1. Finds Python 3; installs it with winget (current user) if it is missing.
-#   2. pip installs yt-dlp and openai-whisper (plus PyTorch, ~200 MB).
+#   2. Makes a private Python environment (venv\ next to this file) and installs
+#      yt-dlp and openai-whisper (plus PyTorch, ~200 MB) into it.
 #   3. Checks for ffmpeg (needed by both tools); gets a small one if missing.
 #   4. Registers the native messaging host for Chrome and Edge (current user, no admin).
 #   5. Runs a self-test (imports + Whisper model check) so you know it works.
@@ -58,16 +59,48 @@ Ok "found: $pythonExe ($(& $python --version))"
 
 # --- 2. pip packages ---------------------------------------------------------
 Step 2 "Installing yt-dlp and openai-whisper (~200 MB the first time)"
-& $python -m pip install --user --upgrade pip | Out-Null
-& $python -m pip install --user yt-dlp openai-whisper
+# A private environment keeps these apart from the rest of the computer's Python.
+# A half-made one, or one left behind by a Python upgrade, is built again.
+$venv = Join-Path $here "venv"
+$venvPy = Join-Path $venv "Scripts\python.exe"
+function Test-Pip($exe) {
+  $ErrorActionPreference = "SilentlyContinue"
+  if (-not (Test-Path $exe)) { return $false }
+  & $exe -m pip --version 2>$null | Out-Null
+  return $LASTEXITCODE -eq 0
+}
+if (-not (Test-Pip $venvPy)) { & $pythonExe -m venv --clear $venv }
+# If Windows will not make one, install for the current user as earlier versions did.
+$scope = @("--user")
+if (Test-Pip $venvPy) {
+  $python = $venvPy
+  $scope = @()
+} else {
+  Warn "Could not create a private Python environment; installing for your user instead."
+}
+function Install-Main {
+  & $python -m pip install @scope --upgrade pip | Out-Null
+  & $python -m pip install @scope --upgrade yt-dlp
+  if ($LASTEXITCODE -ne 0) { return }
+  & $python -m pip install @scope openai-whisper
+}
+Install-Main
+# Windows path-length limits can stop PyTorch inside this folder: use the old place.
+if ($LASTEXITCODE -ne 0 -and -not $scope) {
+  Warn "Install into the private environment failed; trying your user folder instead."
+  $python = $pythonExe
+  $scope = @("--user")
+  Install-Main
+}
 if ($LASTEXITCODE -ne 0) { Die "pip install failed. Check your network, then re-run." }
+$pythonExe = (& $python -c "import sys;print(sys.executable)").Trim()
 Ok "yt-dlp and openai-whisper installed"
 
 # --- 2a. faster speech engine (optional) --------------------------------------
 # Same Whisper models, quicker on a normal processor and about half the memory.
 # Without it the helper uses openai-whisper, installed above.
 # av 19 broke faster-whisper's file reading, so it is held below that.
-& $python -m pip install --user faster-whisper "av<19"
+& $python -m pip install @scope faster-whisper "av<19"
 if ($LASTEXITCODE -ne 0) { Warn "Faster speech engine not installed (videos still work, only slower)." }
 else { Ok "faster speech engine installed" }
 
@@ -92,7 +125,7 @@ $ErrorActionPreference = $prevEap
 if (-not $torchVer) { Warn "PyTorch could not be loaded on this PC. Videos still work with the faster engine. If they do not, install the Microsoft Visual C++ Redistributable (https://aka.ms/vs/17/release/vc_redist.x64.exe) and re-run this setup." }
 $cons = Join-Path $env:TEMP "courselens-torch.txt"
 if ($torchVer) { "torch==$torchVer" | Set-Content -Encoding ascii $cons } else { "" | Set-Content -Encoding ascii $cons }
-& $python -m pip install --user easyocr pymupdf -c $cons
+& $python -m pip install @scope easyocr pymupdf -c $cons
 if ($LASTEXITCODE -ne 0) { Warn "Picture reader not installed (videos still work). Re-run this setup later to add it." }
 else { Ok "picture reader installed (its Arabic/English models download on first use, ~100 MB)" }
 
@@ -104,7 +137,7 @@ $ff = Get-Command ffmpeg -ErrorAction SilentlyContinue
 if ($ff) {
   Ok "ffmpeg found at $($ff.Source)"
 } else {
-  & $python -m pip install --user imageio-ffmpeg
+  & $python -m pip install @scope imageio-ffmpeg
   if ($LASTEXITCODE -ne 0) { Die "ffmpeg could not be downloaded. Check your network, then re-run." }
   $bin = Join-Path $here "bin"
   New-Item -ItemType Directory -Force -Path $bin | Out-Null

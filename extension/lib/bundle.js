@@ -309,7 +309,7 @@
     return s;
   }
 
-  function pageSection(page, index, transcripts, ocr) {
+  function pageSection(page, index, transcripts, ocr, terms) {
     const out = ["## " + (index + 1) + ". " + oneLine(page.title || "Untitled"), ""];
     // One compact meta line instead of four bullet lines per page.
     const meta = [page.type, page.section && oneLine(page.section)].filter(Boolean);
@@ -373,8 +373,13 @@
       if (!rec || !rec.text) { if (v && v.url) noText.push(v); return; }
       if (used.has(id)) return;
       used.add(id);
-      out.push("#### Transcript" + (nameOf(v) ? ": " + nameOf(v) : "") + (rec.source ? " (" + oneLine(rec.source) + ")" : ""), "");
-      out.push(globalThis.HTTranscripts ? globalThis.HTTranscripts.cleanText(rec.text) : String(rec.text).trim(), "");
+      const text = globalThis.HTTranscripts ? globalThis.HTTranscripts.cleanText(rec.text) : String(rec.text).trim();
+      // Speech-to-text writes English terms in Arabic letters; captions people wrote are left alone.
+      const heard = globalThis.HTTerms && /^whisper/.test(rec.source || "") ? globalThis.HTTerms.unloop(text) : text;
+      const fixed = terms && /^whisper/.test(rec.source || "") ? globalThis.HTTerms.restore(heard, terms) : heard;
+      const source = [rec.source && oneLine(rec.source), fixed !== heard && "English terms restored from the course", heard !== text && "stuck repeats removed"].filter(Boolean).join(", ");
+      out.push("#### Transcript" + (nameOf(v) ? ": " + nameOf(v) : "") + (source ? " (" + source + ")" : ""), "");
+      out.push(fixed, "");
     });
     noText.forEach((v) => out.push("- Video" + (nameOf(v) ? " " + nameOf(v) : "") + " (no transcript yet): its words are not in this file."));
     if (noText.length) out.push("");
@@ -518,6 +523,14 @@
     return Object.assign({}, crawl, { pages });
   }
 
+  // The course's address. The saved crawl does not carry one, so it comes from
+  // the captured pages; it decides which study rules go in the file.
+  const homeUrl = (crawl) => {
+    const all = (crawl && crawl.pages) || [];
+    const home = all.find((p) => p && p.type === "course_home");
+    return (crawl && crawl.homeUrl) || (home && home.source_url) || (all.find((p) => p && p.source_url) || {}).source_url || "";
+  };
+
   function bundleMarkdown(crawl, opts) {
     opts = opts || {};
     const left = ((crawl && crawl.skipWeeks) || []).filter((t) => weeksOf(crawl).some((w) => w.title === t));
@@ -532,7 +545,7 @@
     const capturedAt = opts.capturedAt || read || new Date().toISOString();
     const title = oneLine((crawl && crawl.courseTitle) || "Course " + ((crawl && crawl.courseId) || ""));
     const used = pages.reduce((n, p) => n + (p.videos || []).filter((v) => transcripts[videoId(v && v.url)]).length, 0);
-    const fmCrawl = Object.assign({}, crawl || {}, { pages: captured, homeUrl: (crawl && crawl.homeUrl) || (home && home.source_url) || "" });
+    const fmCrawl = Object.assign({}, crawl || {}, { pages: captured, homeUrl: homeUrl(crawl) });
 
     const out = [frontMatter(fmCrawl, capturedAt, { transcripts: used }), ""];
     if (opts.pack && opts.pack.trim()) out.push("<!-- CONTEXT PACK -->", dedupePack(opts.pack.trim(), pages), "");
@@ -558,7 +571,9 @@
       out.push((i + 1) + ". " + oneLine(p.title || "Untitled") + (tags.length ? " _(" + tags.join(", ") + ")_" : ""));
     });
     out.push("");
-    pages.forEach((p, i) => out.push("---", "", stripLinks(pageSection(p, i, transcripts, opts.ocr)), ""));
+    const terms = globalThis.HTTerms ? globalThis.HTTerms.glossary(pages.map((p) => [p.title, p.markdown,
+      ...(p.files || []).map((f) => f.text), ...ocrDone(p, opts.ocr).map((d) => d.rec.text)].join("\n")).join("\n")) : null;
+    pages.forEach((p, i) => out.push("---", "", stripLinks(pageSection(p, i, transcripts, opts.ocr, terms)), ""));
     if (opts.pack && opts.pack.trim()) {
       out.push("---", "", "## Your turn", "",
         "That was the whole course. Now follow **Your first reply** from the top of this file: short, no page-by-page summary, then wait. " +
@@ -591,7 +606,7 @@
     return stats;
   }
 
-  const api = { bundleMarkdown, weeksOf, chosen, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug, courseCode, assignmentChecklist, parseCriteria, criteriaTarget, commandVerb, cleanPdfText, cleanMoodleNoise, cleanDeadline, stripLinks };
+  const api = { homeUrl, bundleMarkdown, weeksOf, chosen, courseVideoList, bundleStats, frontMatter, pageSection, packMarkdown, slug, courseCode, assignmentChecklist, parseCriteria, criteriaTarget, commandVerb, cleanPdfText, cleanMoodleNoise, cleanDeadline, stripLinks };
   globalThis.HTBundle = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

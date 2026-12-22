@@ -280,3 +280,19 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 ## 0.16.7
 - [x] Chrome store copies ask the store for an update at browser start and popup open
 - [ ] Owner: upload 0.16.7
+
+## 0.16.8
+- [x] Helper installers use a private Python environment (fixes Linux "externally-managed-environment")
+- [ ] Confirmed on a real Linux and a real Mac
+- [ ] Owner: upload 0.16.8
+
+## 0.17.0: transcript accuracy and new reader
+
+- [x] Restore English terms, remove stuck repeats when the study file is built
+- [x] Helper version 9: students with the helper are asked to run setup again
+- [ ] helper-install CI job (Ubuntu, Arch, macOS) passes on GitHub
+- [ ] Store upload
+- [x] Popup says when an update is waiting, and when the reader is newer than the extension
+- [x] Rounder, stronger glass in the popup and setup page
+- [x] Safety note with readable installer source; guard tests for permissions, remote code and new addresses
+- [ ] Owner: 2-step verification on Google, Mozilla and GitHub; Chrome "Verified CRX Uploads"

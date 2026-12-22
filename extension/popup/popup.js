@@ -440,7 +440,7 @@ async function courseMarkdown() {
   const c = current.crawl;
   const withPack = $("pack").checked;
   const stored = await storedBundle(current.courseId);
-  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || ""), c.homeUrl) : "";
+  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || ""), HTBundle.homeUrl(c)) : "";
   return { md: HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c), ocr: await cachedOcr(c) }), stored };
 }
 
@@ -985,6 +985,28 @@ function showHelperUpdate(outdated) {
 chrome.storage.local.get("helperOutdated", (d) => showHelperUpdate(!!(d && d.helperOutdated)));
 $("helperUpd").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); };
 
+// Both halves of a mismatch get a line: a downloaded update waiting to start,
+// and a video reader newer than this extension.
+function showUpdateReady(version) {
+  const ready = !!version && HTUpdates.newer(version, VERSION);
+  $("updateReady").textContent = ready ? "CourseLens " + version + " is ready. Update now (takes a second)" : "";
+  $("updateReady").style.display = ready ? "inline-block" : "none";
+}
+function showReaderNewer(newer) {
+  $("readerNewer").style.display = newer ? "inline-block" : "none";
+}
+chrome.storage.local.get(["updateReady", "readerNewer"], (d) => {
+  showUpdateReady(d && d.updateReady);
+  showReaderNewer(!!(d && d.readerNewer));
+});
+$("updateReady").onclick = (e) => { e.preventDefault(); chrome.runtime.reload(); };
+$("readerNewer").onclick = async (e) => {
+  e.preventDefault();
+  await HTUpdates.askStore(); // a store copy shows "Update now" if the store has it
+  const d = await chrome.storage.local.get("updateReady");
+  if (!d.updateReady || !HTUpdates.newer(d.updateReady, VERSION)) chrome.tabs.create({ url: HTUpdates.RELEASES });
+};
+
 // Store installs update by themselves. A copy installed by hand cannot, so once
 // a day it asks GitHub for the newest version number and says if there is one.
 async function checkForNewer() {
@@ -1003,6 +1025,8 @@ setInterval(() => { if (current.crawl && current.crawl.status === "transcribing"
 // Live progress: the service worker writes the course and its progress as pages/transcripts arrive.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.helperOutdated) showHelperUpdate(!!changes.helperOutdated.newValue);
+  if (area === "local" && changes.updateReady) showUpdateReady(changes.updateReady.newValue);
+  if (area === "local" && changes.readerNewer) showReaderNewer(!!changes.readerNewer.newValue);
   if (area === "local" && Object.keys(changes).some((k) => k.startsWith("crawl:") && !k.endsWith(":" + current.courseId))) {
     refreshPlanCount().catch(() => {});
   }

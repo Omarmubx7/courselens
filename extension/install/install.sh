@@ -1,8 +1,10 @@
 #!/bin/sh
 # One-click installer for the CourseLens transcript helper (macOS / Linux).
 # What this does, top to bottom:
-#   1. Checks python3 and pip are present.
-#   2. pip installs yt-dlp and openai-whisper (plus PyTorch, ~200 MB).
+#   1. Checks python3 is present.
+#   2. Makes a private Python environment (venv/ next to this file) and installs
+#      yt-dlp and openai-whisper (plus PyTorch, ~200 MB) into it. The system Python
+#      is left alone, so Linux and Homebrew "externally-managed-environment" does not apply.
 #   3. Checks for ffmpeg (needed by both tools).
 #   4. Registers the native messaging host for Chrome and Chromium (per-user, no sudo).
 #   5. Runs a self-test so you know it works.
@@ -36,26 +38,41 @@ echo "    OK  $(python3 --version)"
 
 echo ""
 echo "[2/5] Installing yt-dlp and openai-whisper (~200 MB the first time)"
-python3 -m pip install --user --upgrade pip
+VENV="$HERE/venv"
+PY="$VENV/bin/python"
+# A half-made environment, or one left behind by a Python upgrade, has no
+# working pip: build it again.
+if ! "$PY" -m pip --version >/dev/null 2>&1; then
+  if ! python3 -m venv --clear "$VENV" || ! "$PY" -m pip --version >/dev/null 2>&1; then
+    rm -rf "$VENV"
+    echo "FAILED: could not create a private Python environment."
+    echo "On Debian or Ubuntu run: sudo apt install python3-venv   then run this installer again."
+    exit 1
+  fi
+fi
+"$PY" -m pip install --upgrade pip
 # On Linux the normal PyTorch also brings ~2 GB of graphics-card files that this
 # helper never uses; take the processor-only build unless one is installed.
-if [ "$(uname)" = "Linux" ] && ! python3 -c "import torch" >/dev/null 2>&1; then
-  python3 -m pip install --user torch --index-url https://download.pytorch.org/whl/cpu
+if [ "$(uname)" = "Linux" ] && ! "$PY" -c "import torch" >/dev/null 2>&1; then
+  "$PY" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 fi
-python3 -m pip install --user yt-dlp openai-whisper
+"$PY" -m pip install --upgrade yt-dlp
+"$PY" -m pip install openai-whisper
+# host.sh uses the private environment only once the required packages are in it.
+touch "$VENV/.ready"
 # Optional: same Whisper models, faster and lighter. openai-whisper stays as the fallback.
 # av 19 broke faster-whisper's file reading, so it is held below that.
-python3 -m pip install --user faster-whisper "av<19" || echo "  Faster speech engine not installed (videos still work, only slower)."
+"$PY" -m pip install faster-whisper "av<19" || echo "  Faster speech engine not installed (videos still work, only slower)."
 
 # Picture reader (optional): EasyOCR (Arabic + English) + PyMuPDF. Pin the torch
 # Whisper uses so torchvision cannot pull a new (and on Linux ~2 GB) one.
 echo "    Installing the picture reader (EasyOCR + PyMuPDF, optional, ~150 MB)"
-TORCH_VER="$(python3 -c "import torch; print(torch.__version__.split('+')[0])" 2>/dev/null || true)"
+TORCH_VER="$("$PY" -c "import torch; print(torch.__version__.split('+')[0])" 2>/dev/null || true)"
 CONS="$(mktemp)"
 [ -n "$TORCH_VER" ] && echo "torch==$TORCH_VER" > "$CONS"
 EXTRA=""
 if [ "$(uname)" = "Linux" ]; then EXTRA="--extra-index-url https://download.pytorch.org/whl/cpu"; fi
-if python3 -m pip install --user easyocr pymupdf -c "$CONS" $EXTRA; then
+if "$PY" -m pip install easyocr pymupdf -c "$CONS" $EXTRA; then
   echo "    OK  picture reader installed (models download on first use, ~100 MB)"
 else
   echo "    !!  picture reader not installed (videos still work); re-run this script later to add it"
@@ -66,10 +83,14 @@ echo ""
 echo "[3/5] Checking ffmpeg"
 if command -v ffmpeg >/dev/null 2>&1; then
   echo "    OK  $(command -v ffmpeg)"
-else
-  python3 -m pip install --user imageio-ffmpeg
+  # A browser opened from the desktop may not see the same PATH as this window.
   mkdir -p "$HERE/bin"
-  python3 -c "import imageio_ffmpeg,shutil,sys; shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), sys.argv[1])" "$HERE/bin/ffmpeg"
+  ln -sf "$(command -v ffmpeg)" "$HERE/bin/ffmpeg"
+else
+  "$PY" -m pip install imageio-ffmpeg
+  mkdir -p "$HERE/bin"
+  rm -f "$HERE/bin/ffmpeg" # an old link would be followed, not replaced
+  "$PY" -c "import imageio_ffmpeg,shutil,sys; shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), sys.argv[1])" "$HERE/bin/ffmpeg"
   chmod +x "$HERE/bin/ffmpeg"
   echo "    OK  ffmpeg ready"
 fi
@@ -128,7 +149,7 @@ fi
 
 echo ""
 echo "[5/5] Self-test"
-python3 "$HERE/selftest.py" ping || echo "    Self-test failed - the extension will tell you what is missing."
+"$PY" "$HERE/selftest.py" ping || echo "    Self-test failed - the extension will tell you what is missing."
 
 echo ""
 echo "Done. The CourseLens setup tab will say Ready, and transcripts start by themselves."

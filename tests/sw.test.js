@@ -26,6 +26,7 @@ function harness(opts) {
       onMessage: { addListener: (fn) => listeners.push(fn) },
       onInstalled: { addListener: (fn) => installed.push(fn) },
       onStartup: { addListener: (fn) => startup.push(fn) },
+      onUpdateAvailable: { addListener: (fn) => (chrome.updateAvailable = fn) },
       lastError: null,
       connectNative: (name) => {
         nativeName.push(name);
@@ -84,7 +85,7 @@ function harness(opts) {
   vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
+  return { chrome, send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -324,7 +325,9 @@ test("a helper without the picture reader: pictures skipped once, videos still t
 
 for (const [name, pong, expectOpen, expectFlag] of [
   ["an older helper (no version) gets the update page", { ok: true, ytdlp: true, whisper: true }, true, true],
-  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 8 }, false, false],
+  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 9 }, false, false],
+  ["a version 8 helper (info without a version) gets the update page", { ok: true, ramGb: 16 }, true, true],
+  ["a very old helper (unknown command) gets the update page", { ok: false, error: "unknown command info" }, true, true],
   ["no helper installed gets nothing", null, false, false],
 ]) {
   test("after an extension update, " + name, async () => {
@@ -792,4 +795,21 @@ test("opening the browser reminds about an old reader on the icon, without start
     assert.equal(h.nativeName.length, 0);
     assert.equal(opened.length, 0);
   }
+});
+
+test("a downloaded update is offered; one only found in the store is not", async () => {
+  const h = harness();
+  assert.equal(h.store.updateReady, undefined);
+  h.chrome.updateAvailable({ version: "9.0.0" });
+  await until(() => h.store.updateReady === "9.0.0");
+});
+
+test("a reader newer than the extension is noted for the popup", async () => {
+  const h = harness({
+    extra: { tabs: { create: () => {} } },
+    onNative: (msg, reply) => reply({ id: msg.id, ok: true, version: 10 }),
+  });
+  h.fireInstalled({ reason: "update", previousVersion: "0.16.9" });
+  await until(() => "readerNewer" in h.store);
+  assert.equal(h.store.readerNewer, true);
 });

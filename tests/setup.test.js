@@ -9,7 +9,7 @@ const { JSDOM } = require("jsdom");
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const EXT_ID = "abcdefghijklmnopabcdefghijklmnop";
-const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small", ocr: true, version: 8 };
+const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small", ocr: true, version: 9 };
 // A helper from before 0.9.33: works, but sends no version.
 const OLD = { ok: true, ytdlp: true, whisper: true, model: "small" };
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 25));
@@ -308,4 +308,16 @@ test("Setup: a refused site is not saved", async () => {
   await p.answer("elearning.zu.edu.jo");
   assert.equal(p.local.sites, undefined);
   assert.match(p.$("screen").textContent, /Not allowed/);
+});
+
+test("the install screen's safety note shows every file the installer runs", async () => {
+  const p = await setupPage({ hash: "#install" });
+  await p.helperMissing();
+  const note = p.w.document.querySelector(".trust details");
+  note.open = true;
+  note.dispatchEvent(new p.w.Event("toggle"));
+  await tick();
+  const names = ["install.ps1", "host.cmd", "host.py", "selftest.py", "uninstall.ps1"];
+  assert.deepEqual([...note.querySelectorAll("h3")].map((e) => e.textContent), names);
+  assert.deepEqual([...note.querySelectorAll("pre")].map((e) => e.textContent), names.map((n) => "# " + n));
 });

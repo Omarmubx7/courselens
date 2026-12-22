@@ -30,7 +30,7 @@ MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
 # Helpers before 0.9.33 send no version at all; the extension then asks the
 # student to run the setup again. Keep in step with REQUIRED in setup/helper.js
 # and HELPER_REQUIRED in background/sw.js.
-HELPER_VERSION = 8
+HELPER_VERSION = 9
 
 # The student is using this computer while we work: take a share of the cores,
 # never all of them (two thirds stay free for Whisper, more for pictures).
@@ -325,7 +325,7 @@ def load_openai():
     model = whisper.load_model(MODEL)
 
     def run(audio, language):
-        result = model.transcribe(audio, fp16=False, language=language)
+        result = model.transcribe(audio, fp16=False, language=language, condition_on_previous_text=False)
         return (result.get("text") or "").strip(), result.get("language")
 
     return run
@@ -745,7 +745,7 @@ def ping(msg):
 
 def info(msg):
     """Cheap facts about this computer (ping also loads Whisper, which is slow)."""
-    return {"id": msg.get("id"), "ok": True, "ramGb": round(ram_gb(), 1)}
+    return {"id": msg.get("id"), "ok": True, "ramGb": round(ram_gb(), 1), "version": HELPER_VERSION}
 
 
 def main():

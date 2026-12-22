@@ -13,7 +13,7 @@
   };
 
   // The helper version this extension needs (host.py HELPER_VERSION).
-  const REQUIRED = 8;
+  const REQUIRED = 9;
 
   const listeners = [];
   // status: checking | missing | outdated (an older helper answers) |
@@ -42,6 +42,7 @@
         port.onMessage.addListener((msg) => {
           if (msg && msg.ok) {
             const outdated = !(Number(msg.version) >= REQUIRED);
+            try { chrome.storage.local.set({ readerNewer: Number(msg.version) > REQUIRED }); } catch (e) { /* no storage in tests */ }
             finish(!!(msg.ytdlp && msg.whisper) && !outdated, "Connected to the transcript helper.\n" +
               "Version: " + (outdated ? "OLD (run the installer again)" : msg.version) + "\n" +
               "yt-dlp: " + (msg.ytdlp ? "yes" : "MISSING (run the installer again)") + "\n" +
@@ -113,13 +114,18 @@
   }
   async function saveBundled(name) { saveBlob(name, await bundled(name)); }
 
+  // Every file the installer writes and runs, readable before anything happens.
+  async function sources(kind) {
+    const names = (kind || os) === "windows"
+      ? ["install.ps1", "host.cmd", "host.py", "selftest.py", "uninstall.ps1"]
+      : ["install.sh", "host.sh", "host.py", "selftest.py", "uninstall.sh"];
+    return Object.fromEntries(await Promise.all(names.map(async (n) => [n, await bundled(n)])));
+  }
+
   // Builds the installer for this extension on this computer and saves it.
   async function download(kind) {
     kind = kind || os;
-    const names = kind === "windows"
-      ? ["install.ps1", "host.cmd", "host.py", "selftest.py", "uninstall.ps1"]
-      : ["install.sh", "host.sh", "host.py", "selftest.py", "uninstall.sh"];
-    const files = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await bundled(n)])));
+    const files = await sources(kind);
     saveBlob(fileFor[kind], kind === "windows"
       ? HTUInstallers.makeWindowsInstaller(files, extId)
       : HTUInstallers.makeUnixInstaller(files, extId, kind === "mac"));
@@ -127,7 +133,7 @@
   }
 
   globalThis.HTHelper = {
-    state, check, download, saveBundled, extId, validId, isFirefox, os, fileName: fileFor[os], REQUIRED,
+    state, check, download, sources, saveBundled, extId, validId, isFirefox, os, fileName: fileFor[os], REQUIRED,
     onChange: (fn) => listeners.push(fn),
   };
 })();

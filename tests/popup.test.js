@@ -80,7 +80,7 @@ function popup(opts) {
     },
   };
   w.setInterval = () => 0; // the slow-step clock would keep the test process alive
-  ["extension/lib/site.js", "extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/lib/updates.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  ["extension/lib/site.js", "extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/terms.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/lib/updates.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };
@@ -917,4 +917,16 @@ test("a short university name becomes its eLearning address", () => {
   assert.equal(Site.fromShortName("moodle.abc.edu"), "moodle.abc.edu");
   assert.equal(Site.detectUni("https://elearning.htu.edu.jo/my/"), "");
   assert.equal(Site.detectUni("https://elearning.zu.edu.jo/my/"), "https://elearning.zu.edu.jo");
+});
+
+test("an HTU course copy carries the HTU rules, though the saved crawl has no course address", async () => {
+  const home = { type: "course_home", source_url: "https://elearning.htu.edu.jo/course/view.php?id=8356", markdown: "Hi.", videos: [], attachments: [], deadlines: [] };
+  const p = popup({ crawl: { ...CRAWL, pages: [home, ...CRAWL.pages] } });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await tick(p.w);
+  const out = p.channel.find((c) => c[0] === "clip")[1];
+  assert.match(out, /PACK:packs\/htu-core\.md/);
+  assert.match(out, /PACK:packs\/pearson-criteria\.md/);
+  assert.doesNotMatch(out, /generic-core/);
 });

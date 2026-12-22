@@ -3,7 +3,7 @@
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
 // Chrome runs this as a service worker; Firefox loads the libs first via
 // background.scripts (see tools/store/package.js), where importScripts is absent.
-if (typeof importScripts === "function") importScripts("../lib/debug.js", "../lib/site.js", "../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js", "../lib/progress.js", "../lib/updates.js");
+if (typeof importScripts === "function") importScripts("../lib/debug.js", "../lib/site.js", "../lib/office.js", "../lib/terms.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js", "../lib/progress.js", "../lib/updates.js");
 
 const dbg = (event, data) => { if (globalThis.HTDebug) HTDebug.log(event, data); };
 if (globalThis.HTDebug) HTDebug.start("background", true);
@@ -198,7 +198,7 @@ async function buildBundle(crawl) {
   const videos = HTTranscripts.collect(crawl.pages);
   const transcripts = await readTranscripts(videos);
   const ocr = await readOcr(HTOcr.collect(crawl.pages));
-  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || ""), crawl.homeUrl), transcripts, ocr });
+  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || ""), HTBundle.homeUrl(crawl)), transcripts, ocr });
   const record = {
     courseId: String(crawl.courseId),
     builtAt: new Date().toISOString(),
@@ -532,17 +532,28 @@ const INFO_MS = 10 * 1000;
 function helperRam(session) {
   let timer;
   return Promise.race([
-    session.request({ cmd: "info" }).then((r) => Number(r.ramGb) || 0, () => 0),
+    session.request({ cmd: "info" }).then(async (r) => {
+      await noteReader(r.version);
+      return Number(r.ramGb) || 0;
+    }, () => 0),
     new Promise((resolve) => { timer = setTimeout(resolve, INFO_MS, 0); }),
   ]).finally(() => clearTimeout(timer));
+}
+
+// A reader newer than this extension means the extension is the old half; the
+// popup says so.
+async function noteReader(version) {
+  // Only a notice: a failed write must not stop the videos.
+  try { await chrome.storage.local.set({ readerNewer: Number(version) > HELPER_REQUIRED }); } catch (e) { console.error("reader notice:", e); }
 }
 
 // Videos and pictures of the course as it is now, with what is already read.
 async function courseJobs(crawl) {
   // Vimeo only plays when asked from the university's own page, so the helper needs its address.
-  const referer = HTSite.originOf(crawl.homeUrl) ? HTSite.originOf(crawl.homeUrl) + "/" : "";
+  const site = HTSite.originOf(HTBundle.homeUrl(crawl));
+  const referer = site ? site + "/" : "";
   // Files are fetched with the student's session, so only from the course's own site.
-  const home = HTSite.originOf(crawl.homeUrl) || "https://elearning.htu.edu.jo";
+  const home = site || "https://elearning.htu.edu.jo";
   const mine = (x) => HTSite.originOf(x.url) === home;
   const pages = HTBundle.chosen(crawl).pages || [];
   const videos = HTTranscripts.collect(pages).filter((v) => !v.file || mine(v)).map((v) => Object.assign({ referer }, v));
@@ -1393,7 +1404,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // The helper version this extension needs (host.py HELPER_VERSION).
-const HELPER_REQUIRED = 8;
+const HELPER_REQUIRED = 9;
 
 // Asks the installed helper which version it is. Resolves "none" (not
 // installed or not starting), "old" or "current"; never rejects.
@@ -1401,15 +1412,17 @@ function helperState() {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
-    const timer = setTimeout(() => finish("none"), 60000); // first Whisper import can be slow
+    const timer = setTimeout(() => finish("none"), 60000); // a cold start can be slow
     try {
       const port = chrome.runtime.connectNative(HOST);
       port.onMessage.addListener((msg) => {
-        finish(msg && msg.ok ? (Number(msg.version) >= HELPER_REQUIRED ? "current" : "old") : "none");
+        // Any answer without the version, "unknown command" included, is an old helper.
+        noteReader(msg && msg.version).catch(() => {});
+        finish(msg && Number(msg.version) >= HELPER_REQUIRED ? "current" : msg ? "old" : "none");
         try { port.disconnect(); } catch (e) { /* gone */ }
       });
       port.onDisconnect.addListener(() => finish("none"));
-      port.postMessage({ id: 1, cmd: "ping" });
+      port.postMessage({ id: 1, cmd: "info" }); // answers without loading Whisper
     } catch (e) {
       finish("none");
     }
@@ -1436,11 +1449,23 @@ async function checkAtStart() {
   if ((await chrome.storage.local.get("helperOutdated")).helperOutdated) {
     await setBadge("NEW", "CourseLens: your video reader needs a quick update. Click here.");
   }
+  const ready = (await chrome.storage.local.get("updateReady")).updateReady;
+  if (ready && globalThis.HTUpdates && HTUpdates.newer(ready, chrome.runtime.getManifest().version)) {
+    await setBadge("NEW", "CourseLens " + ready + " is ready. Click here to update.");
+  }
   const latest = globalThis.HTUpdates ? await HTUpdates.newerRelease() : "";
   if (latest) await setBadge("NEW", "CourseLens " + latest + " is out. Click here to get it.");
 }
 if (chrome.runtime.onStartup) {
   chrome.runtime.onStartup.addListener(() => checkAtStart().catch((e) => console.error("start check:", e)));
+}
+
+// The browser has downloaded a new version and is waiting for a quiet moment.
+if (chrome.runtime.onUpdateAvailable) {
+  chrome.runtime.onUpdateAvailable.addListener((d) => {
+    chrome.storage.local.set({ updateReady: d.version }).then(() => setBadge("NEW", "CourseLens " + d.version + " is ready. Click here to update."))
+      .catch((e) => console.error("update notice:", e));
+  });
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
