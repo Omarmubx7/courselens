@@ -286,7 +286,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [ ] Confirmed on a real Linux and a real Mac
 - [ ] Owner: upload 0.16.8
 
-## 0.16.9: transcript accuracy and new reader
+## 0.17.0: transcript accuracy and new reader
 
 - [x] Restore English terms, remove stuck repeats when the study file is built
 - [x] Helper version 9: students with the helper are asked to run setup again
