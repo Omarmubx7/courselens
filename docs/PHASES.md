@@ -280,3 +280,8 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 ## 0.16.7
 - [x] Chrome store copies ask the store for an update at browser start and popup open
 - [ ] Owner: upload 0.16.7
+
+## 0.16.8
+- [x] Helper installers use a private Python environment (fixes Linux "externally-managed-environment")
+- [ ] Confirmed on a real Linux and a real Mac
+- [ ] Owner: upload 0.16.8

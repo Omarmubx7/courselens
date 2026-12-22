@@ -32,7 +32,8 @@ powershell -ExecutionPolicy Bypass -File tools\transcriber\install.ps1 -Extensio
 
 4. Reload the extension. The next course crawl runs the transcript pass by itself.
 
-The installer checks Python, pip-installs `yt-dlp` + `openai-whisper`, checks for `ffmpeg`,
+The installer checks Python, makes a private environment in `venv/` next to the helper, installs
+`yt-dlp` + `openai-whisper` into it, checks for `ffmpeg`,
 registers the native host for Chrome (and Edge), and runs a self-test. Re-run it if anything was
 missing; it is idempotent.
 
@@ -51,7 +52,8 @@ Expect `ok: True` and the first 500 characters of the transcript.
 
 ## Model
 
-Default `small` (good accuracy, roughly realtime on CPU). Override per machine:
+Picked by computer: `large-v3-turbo` (8+ threads and 12+ GB, about real time), else `small`, or `base`
+on weak ones. A slow computer moves one model down. Override per machine:
 
 ```powershell
 setx HTU_WHISPER_MODEL base     # faster, weaker

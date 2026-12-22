@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CourseLens",
-  "version": "0.16.7",
+  "version": "0.16.8",
   "description": "Let your AI see your Moodle course: pages, files and video transcripts, then a tutor brief. Nothing is uploaded.",
   "permissions": [
     "storage",

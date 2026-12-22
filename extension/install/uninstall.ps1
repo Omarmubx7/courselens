@@ -20,6 +20,9 @@ if (Test-Path $bin) { Remove-Item $bin -Recurse -Force; Write-Host "  removed $b
 if (Test-Path (Join-Path $here "cache")) { Write-Host "  transcript cache kept at $here\cache (delete it yourself if unwanted)" }
 
 if ($Purge) {
+  $venv = Join-Path $here "venv"
+  if (Test-Path $venv) { Remove-Item $venv -Recurse -Force; Write-Host "  removed $venv" }
+  # Installs from before the private environment used the user's own Python.
   & python -m pip uninstall -y openai-whisper yt-dlp imageio-ffmpeg
   $model = Join-Path $env:USERPROFILE ".cache\whisper"
   if (Test-Path $model) { Remove-Item $model -Recurse -Force; Write-Host "  removed Whisper models ($model)" }

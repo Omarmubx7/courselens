@@ -259,7 +259,7 @@ flowchart TD
     A["Video link found in a page"] --> B{"Captions<br/>available?"}
     B -- yes --> C["Download captions (VTT)<br/>and convert to text"]
     B -- no --> D["Download audio<br/>(yt-dlp, Referer set)"]
-    D --> E["Transcribe locally<br/>(Whisper, default model: small)"]
+    D --> E["Transcribe locally<br/>(Whisper, model picked by computer)"]
     C --> F["Text"]
     E --> F
     F --> G[("Cache in<br/>tools/transcriber/cache/")]
@@ -467,7 +467,7 @@ Some lectures are embedded videos without captions. The extension asks a local h
    ```
    You can also use **Check my installation** on the setup page.
 
-The default model is `small`. Set `HTU_WHISPER_MODEL=base` (faster) or `medium` (better, especially for Arabic) in the environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out in Arabic.
+The helper picks the model by computer: `large-v3-turbo` with 8 or more threads and 12 GB or more of memory, `small` on middling ones, `base` on weak ones; a computer that turns out slow moves one model down. Set `HTU_WHISPER_MODEL=base` (faster) or `medium` (better, especially for Arabic) in the environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out in Arabic.
 
 ---
 
@@ -478,7 +478,7 @@ Every error says what broke and how to fix it. Hover over the status line or pro
 | You see | Fix |
 |---|---|
 | Transcript helper not installed | `powershell -ExecutionPolicy Bypass -File tools\transcriber\install.ps1 -ExtensionId <extension-id>`, then reload the extension |
-| Transcript helper is broken | `python tools\transcriber\selftest.py ping`. If that fails, run `pip install -U yt-dlp openai-whisper` and check that `ffmpeg` is on your PATH |
+| Transcript helper is broken | Run the helper setup again: it rebuilds its private environment if needed and updates yt-dlp |
 | Session expired / HTTP 401 or 403 | Sign in to the eLearning site again, open the course, then press **Re-crawl** |
 | Page not found (404) | The activity is hidden or moved. Tell your lecturer the link is broken |
 | HTTP 5xx | The eLearning site is down. Wait, then press **Resume**. If it persists, contact your university IT |

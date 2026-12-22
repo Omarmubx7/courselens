@@ -20,7 +20,7 @@
     {
       match: /could not download audio/i,
       title: "Video audio could not be downloaded",
-      fix: "Open the lecture in the course page and check the video still plays. Update yt-dlp (pip install -U yt-dlp) and transcribe again. The video link stays in the bundle either way.",
+      fix: "Open the lecture in the course page and check the video still plays. Run the transcript helper setup again (it updates yt-dlp), then transcribe again. The video link stays in the bundle either way.",
     },
     {
       match: /empty transcript/i,

@@ -55,16 +55,26 @@ def ram_gb():
 BOTH_MODELS_GB = 11
 
 
+# Far better on Arabic than "small", but about twice the work and 2 GB of memory.
+TURBO = "large-v3-turbo"
+
+
 def pick_model(cpus, ram):
-    """Small computers get the small-footprint model, so it runs everywhere."""
-    return "base" if cpus <= 4 or 0 < ram < 6 else "small"
+    """Strong computers get the better model; small ones the small-footprint
+    model, so it runs everywhere. Unknown memory counts as not strong."""
+    if cpus <= 4 or 0 < ram < 6:
+        return "base"
+    return TURBO if cpus >= 8 and ram >= BOTH_MODELS_GB else "small"
 
 
 # Counting threads says little about an old processor, so real pieces are timed
 # too. Two slow ones in a row (one can just be a busy moment) move this computer
-# to the light model for good; running the setup of a newer helper asks again.
+# one model down for good; running the setup of a newer helper asks again.
 SPEED_FILE = os.path.join(HERE, "speed.json")
-SLOW_BELOW = 1.5  # seconds of audio per second of work
+LIGHTER = {TURBO: "small", "small": "base"}
+# Seconds of audio per second of work. Turbo is allowed to be slower: about
+# real time is the price of the better text.
+SLOW_BELOW = {TURBO: 0.7, "small": 1.5}
 SLOW_LIMIT = 2
 JUDGE_SECONDS = 60  # shorter pieces are too noisy to judge
 
@@ -92,26 +102,27 @@ MODEL = FORCED_MODEL or read_speed().get("model") or pick_model(CPUS, ram_gb())
 
 def judge_speed(audio_seconds, work_seconds):
     global MODEL, _model
-    if FORCED_MODEL or MODEL != "small" or audio_seconds < JUDGE_SECONDS:
+    if FORCED_MODEL or MODEL not in LIGHTER or audio_seconds < JUDGE_SECONDS:
         return
     saved = read_speed()
-    if audio_seconds / max(work_seconds, 0.001) >= SLOW_BELOW:
+    if audio_seconds / max(work_seconds, 0.001) >= SLOW_BELOW[MODEL]:
         if saved.get("slow"):
-            write_speed(0)
+            write_speed(0, saved.get("model"))
         return
     slow = saved.get("slow", 0) + 1
     if slow < SLOW_LIMIT:
-        write_speed(slow)
+        write_speed(slow, saved.get("model"))
         return
-    log("this computer is slow with the small model; using base from now on")
-    previous, MODEL, _model = _model, "base", None
+    slower, lighter = MODEL, LIGHTER[MODEL]
+    log("this computer is slow with the", slower, "model; using", lighter, "from now on")
+    previous, MODEL, _model = _model, lighter, None
     try:
         get_model()
     except Exception as exc:  # could not fetch it: keep the one that works
-        log("base model unavailable:", exc)
-        MODEL, _model = "small", previous
+        log(lighter, "model unavailable:", exc)
+        MODEL, _model = slower, previous
         return
-    write_speed(slow, "base")
+    write_speed(0, lighter)
 WHISPER_THREADS = max(2, CPUS // 3)
 OCR_THREADS = max(1, CPUS // 6)
 # Long recordings are done in pieces, each saved as it finishes, so a restart
@@ -288,9 +299,16 @@ def make_room(loading):
 
 def get_model():
     """A function: audio samples + language (or None) -> (text, language)."""
-    global _model
+    global _model, MODEL
     if _model is None:
         make_room("speech")
+        if MODEL == TURBO and not FORCED_MODEL:
+            # Only the faster engine can carry turbo on a processor; if it is
+            # missing or the download fails, work with "small" this time.
+            _model = load_faster() if engine() == "faster-whisper" else None
+            if _model is not None:
+                return _model
+            MODEL = "small"
         _model = load_faster() if engine() == "faster-whisper" else None
         _model = _model or load_openai()
     return _model

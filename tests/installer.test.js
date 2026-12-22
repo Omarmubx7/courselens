@@ -62,6 +62,18 @@ test("a reinstall keeps the copies of the extension that were already allowed", 
   assert.match(readText("extension/install/install.sh"), /before \+ new\["allowed_origins"\]/);
 });
 
+// Linux distributions and Homebrew refuse "pip install" outside a private environment.
+test("installers keep the packages in a private environment", () => {
+  const sh = readText("tools/transcriber/install.sh");
+  assert.match(sh, /python3 -m venv/);
+  assert.doesNotMatch(sh, /--user |python3 -m pip/);
+  assert.match(readText("tools/transcriber/host.sh"), /venv\/bin\/python/);
+  assert.match(readText("tools/transcriber/install.ps1"), /-m venv/);
+  for (const [, copy] of pairs.filter(([src]) => src.endsWith(".sh"))) {
+    assert.ok(!readText(copy).includes("\r"), copy + " has Windows line endings");
+  }
+});
+
 test("install.ps1 keeps the Chrome registry registration and no-admin scope", () => {
   const s = readText("tools/transcriber/install.ps1");
   assert.match(s, /HKCU:\\Software\\Google\\Chrome\\NativeMessagingHosts/);
@@ -83,4 +95,10 @@ test("Firefox package: event-page background loads the same libs, fixed add-on i
   for (const f of ["extension/setup/helper.js", "extension/install/oneclick.js"]) {
     assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /htu-bridge@htu-bridge/, f);
   }
+});
+
+test("the helper gives turbo only to strong computers, with a lighter model behind it", () => {
+  const host = readText("tools/transcriber/host.py");
+  assert.match(host, /return TURBO if cpus >= 8 and ram >= BOTH_MODELS_GB else "small"/);
+  assert.match(host, /LIGHTER = \{TURBO: "small", "small": "base"\}/);
 });
