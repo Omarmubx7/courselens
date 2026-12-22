@@ -285,3 +285,10 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] Helper installers use a private Python environment (fixes Linux "externally-managed-environment")
 - [ ] Confirmed on a real Linux and a real Mac
 - [ ] Owner: upload 0.16.8
+
+## 0.16.9: transcript accuracy and new reader
+
+- [x] Restore English terms, remove stuck repeats when the study file is built
+- [x] Helper version 9: students with the helper are asked to run setup again
+- [ ] helper-install CI job (Ubuntu, Arch, macOS) passes on GitHub
+- [ ] Store upload

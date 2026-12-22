@@ -13,7 +13,7 @@
   };
 
   // The helper version this extension needs (host.py HELPER_VERSION).
-  const REQUIRED = 8;
+  const REQUIRED = 9;
 
   const listeners = [];
   // status: checking | missing | outdated (an older helper answers) |

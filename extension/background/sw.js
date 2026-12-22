@@ -1393,7 +1393,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // The helper version this extension needs (host.py HELPER_VERSION).
-const HELPER_REQUIRED = 8;
+const HELPER_REQUIRED = 9;
 
 // Asks the installed helper which version it is. Resolves "none" (not
 // installed or not starting), "old" or "current"; never rejects.

@@ -18,3 +18,28 @@ jobs:
       - run: npm test
       # Only what ships to students must be clean; dev-only tooling is reported but does not fail the build.
       - run: npm audit --omit=dev --audit-level=high
+
+  # The one-click helper installer on a clean computer, with the system's own
+  # Python: the kind that refuses a plain "pip install".
+  helper-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ubuntu, runner: ubuntu-latest, os: linux, container: "" }
+          - { name: arch, runner: ubuntu-latest, os: linux, container: "archlinux:latest" }
+          - { name: mac, runner: macos-latest, os: mac, container: "" }
+    name: helper-install (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    steps:
+      - if: matrix.name == 'arch'
+        run: pacman -Syu --noconfirm python nodejs git
+      - uses: actions/checkout@v4
+      - run: node tools/ci/make-helper-installer.js ${{ matrix.os }} "$RUNNER_TEMP/helper.sh"
+      - run: sh "$RUNNER_TEMP/helper.sh" < /dev/null
+      - name: The installed helper answers
+        run: |
+          dir="$HOME/.local/share/htu-bridge/transcriber"
+          [ "${{ matrix.os }}" = mac ] && dir="$HOME/Library/Application Support/HTU Bridge/Transcriber"
+          python3 tools/ci/ping-helper.py "$dir/host.sh" "$(sed -n 's/^HELPER_VERSION = //p' extension/install/host.py)"

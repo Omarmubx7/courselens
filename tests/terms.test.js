@@ -36,3 +36,8 @@ test("an Arabic 'and' or plural around the English word is kept", () => {
   const g = T.glossary("router router port port destination destination");
   assert.equal(T.restore("وروتر البورتات ودستانيشن", g), "وrouter الports وdestination");
 });
+
+test("a phrase the recogniser got stuck on is written once; normal repetition stays", () => {
+  assert.equal(T.unloop("then data link data link data link data link data link ends"), "then data link ends");
+  assert.equal(T.unloop("no no no stop"), "no no no stop");
+});

@@ -78,3 +78,4 @@ node tools/sim/storage.js     # course size cost
 - Friend installers: dist/friend/. Not tested on a real Linux or Mac. Not committed.
 - Tried large-v3-turbo on strong computers and took it back out: too slow for normal student laptops.
 - New extension/lib/terms.js: restores English course terms in Whisper transcripts when the study file is built. No model change, no network. Tuned on one course only (networking).
+- 0.16.9: helper version 9 (required), stuck repeats removed, z/s and silent gh matching. CI installs the helper on Ubuntu, Arch and macOS; not yet run on GitHub.

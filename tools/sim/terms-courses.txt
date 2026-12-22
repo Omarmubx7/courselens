@@ -1,0 +1,51 @@
+# subject | English term=how a transcript tends to write it in Arabic letters
+anatomy|muscle=ماسل,nerve=نيرف,artery=ارتري,ligament=ليجامنت,tendon=تندون,membrane=ممبرين,skeleton=سكيلتون,cartilage=كارتلج,abdomen=ابدومن,thorax=ثوراكس
+physiology|hormone=هرمون,receptor=ريسبتور,neuron=نيورون,synapse=سينابس,homeostasis=هوميوستيسس,metabolism=ميتابوليزم,insulin=انسولين,plasma=بلازما,kidney=كدني,cortex=كورتكس
+pharmacology|receptor=ريسيبتور,dosage=دوسيج,antibiotic=انتيبيوتيك,agonist=اجونيست,antagonist=انتاجونيست,clearance=كليرانس,toxicity=توكسيسيتي,tablet=تابلت,injection=انجكشن,aspirin=اسبرين
+nursing|patient=بيشنت,infection=انفكشن,catheter=كاثيتر,monitor=مونيتور,assessment=اسسمنت,sterile=ستيرايل,pressure=بريشر,wound=ووند,discharge=ديسشارج,triage=ترياج
+dentistry|enamel=انامل,dentin=دنتين,molar=مولر,crown=كراون,implant=امبلانت,filling=فيلنج,plaque=بلاك,orthodontics=اورثودونتكس,gingiva=جنجيفا,canal=كانال
+microbiology|bacteria=بكتيريا,virus=فايروس,fungus=فنجس,culture=كلتشر,antigen=انتيجين,antibody=انتيبدي,pathogen=باثوجين,colony=كولوني,plasmid=بلازميد,spore=سبور
+biochemistry|protein=بروتين,enzyme=انزايم,glucose=جلوكوز,lipid=ليبيد,substrate=سبستريت,amino=امينو,nucleotide=نيوكليوتايد,catalyst=كاتاليست,peptide=ببتايد,glycogen=جلايكوجين
+chemistry|molecule=موليكيول,electron=الكترون,reaction=رياكشن,solvent=سولفنت,polymer=بوليمر,isotope=ايزوتوب,titration=تايتريشن,acid=اسيد,covalent=كوفالنت,oxidation=اوكسيديشن
+physics|velocity=فيلوسيتي,momentum=مومنتم,friction=فريكشن,energy=انرجي,frequency=فريكونسي,photon=فوتون,gravity=جرافيتي,torque=تورك,voltage=فولتج,magnetic=ماجنتيك
+calculus|derivative=ديريفاتيف,integral=انتجرال,limit=ليمت,function=فنكشن,series=سيريز,gradient=جرادينت,matrix=ماتريكس,theorem=ثيورم,constant=كونستانت,variable=فاريبل
+statistics|median=ميديان,variance=فاريانس,sample=سامبل,regression=ريجريشن,correlation=كوريليشن,probability=بروبابيلتي,histogram=هيستوجرام,outlier=اوتلاير,hypothesis=هايبوثيسس,deviation=ديفيشن
+linear algebra|vector=فيكتور,matrix=ماتركس,eigenvalue=ايجنفاليو,transpose=ترانسبوز,determinant=ديترمنانت,basis=بيسس,scalar=سكيلر,projection=بروجكشن,kernel=كيرنل,rank=رانك
+programming|variable=فيريابل,function=فانكشن,array=اري,loop=لوب,string=سترينج,class=كلاس,object=اوبجكت,method=ميثود,compiler=كومبايلر,pointer=بوينتر
+data structures|stack=ستاك,queue=كيو,tree=تري,graph=جراف,node=نود,sorting=سورتنج,hashing=هاشنج,recursion=ريكيرجن,linked=لينكد,heap=هيب
+databases|table=تيبل,query=كويري,schema=سكيما,transaction=ترانزاكشن,index=اندكس,normalization=نورماليزيشن,primary=برايمري,foreign=فورين,relational=ريليشنال,backup=باكاب
+operating systems|process=بروسس,thread=ثريد,kernel=كيرنل,scheduler=سكيدجولر,deadlock=ديدلوك,memory=ميموري,paging=بيجنج,semaphore=سيمافور,interrupt=انترابت,cache=كاش
+software engineering|requirement=ريكويرمنت,testing=تستنج,sprint=سبرنت,agile=اجايل,deployment=ديبلويمنت,module=موديول,refactoring=ريفاكتورنج,prototype=بروتوتايب,version=فيرجن,design=ديزاين
+web development|server=سيرفر,browser=براوزر,cookie=كوكي,framework=فريموورك,component=كومبوننت,request=ريكويست,response=ريسبونس,endpoint=اندبوينت,layout=لياوت,deploy=ديبلوي
+artificial intelligence|model=موديل,training=ترينينج,dataset=داتاسيت,neural=نيورال,layer=لاير,accuracy=اكيورسي,classifier=كلاسيفاير,overfitting=اوفرفيتنج,feature=فيتشر,agent=ايجنت
+data science|cleaning=كلينينج,mining=مايننج,cluster=كلستر,dashboard=داشبورد,pipeline=بايبلاين,visualization=فيجواليزيشن,prediction=بريدكشن,warehouse=ويرهاوس,outlier=اوتلاير,pandas=بانداز
+electronics|resistor=ريزيستور,capacitor=كاباسيتور,transistor=ترانزستور,diode=دايود,amplifier=امبليفاير,signal=سيجنال,circuit=سيركت,current=كرنت,ground=جراوند,breadboard=بريدبورد
+power systems|generator=جنريتور,transformer=ترانسفورمر,breaker=بريكر,phase=فيز,load=لود,turbine=توربين,grid=جريد,relay=ريليه,inverter=انفيرتر,fault=فولت
+control systems|feedback=فيدباك,controller=كنترولر,sensor=سنسور,actuator=اكتشويتر,stability=ستابيليتي,input=انبوت,output=اوتبوت,transfer=ترانسفير,response=ريسبونس,gain=جين
+mechanical|piston=بستون,bearing=بيرنج,gear=جير,shaft=شافت,stress=ستريس,strain=سترين,turbine=تربين,nozzle=نوزل,valve=فالف,pump=بمب
+thermodynamics|entropy=انتروبي,enthalpy=انثالبي,temperature=تمبريتشر,compressor=كومبريسور,condenser=كوندنسر,boiler=بويلر,cycle=سايكل,isothermal=ايزوثيرمال,pressure=برشر,volume=فوليوم
+civil|concrete=كونكريت,beam=بيم,column=كولمن,foundation=فاونديشن,slab=سلاب,steel=ستيل,load=لود,survey=سيرفي,asphalt=اسفلت,soil=سويل
+architecture|facade=فساد,elevation=اليفيشن,sketch=سكتش,render=رندر,concept=كونسبت,interior=انتيرير,ventilation=فنتيليشن,balcony=بلكوني,landscape=لاندسكيب,module=مودول
+accounting|asset=اسيت,liability=ليابيلتي,equity=ايكويتي,revenue=ريفينيو,expense=اكسبنس,ledger=ليدجر,journal=جورنال,audit=اوديت,balance=بالانس,invoice=انفويس
+finance|investment=انفستمنت,dividend=ديفيدند,portfolio=بورتفوليو,interest=انترست,inflation=انفليشن,stock=ستوك,bond=بوند,risk=ريسك,return=ريتيرن,budget=بدجت
+economics|demand=ديماند,supply=سبلاي,market=ماركت,monopoly=مونوبولي,elasticity=الاستيسيتي,subsidy=سبسيدي,tariff=تاريف,surplus=سيربلس,deficit=ديفيسيت,recession=ريسيشن
+marketing|brand=براند,segment=سيجمنت,campaign=كامبين,customer=كاستمر,pricing=برايسنج,promotion=بروموشن,content=كونتنت,audience=اودينس,conversion=كونفيرجن,funnel=فانل
+management|leadership=ليدرشيب,strategy=ستراتيجي,planning=بلاننج,motivation=موتيفيشن,stakeholder=ستيكهولدر,objective=اوبجكتيف,delegation=ديليجيشن,budget=بادجيت,performance=بيرفورمانس,teamwork=تيمورك
+human resources|recruitment=ريكروتمنت,interview=انترفيو,salary=سالاري,training=تريننج,appraisal=ابريزال,employee=امبلوي,contract=كونتراكت,bonus=بونس,retention=ريتنشن,vacancy=فيكانسي
+supply chain|inventory=انفنتوري,logistics=لوجستكس,supplier=سبلاير,shipment=شيبمنت,warehouse=ويرهاوس,procurement=بروكيورمنت,demand=ديماند,transport=ترانسبورت,packaging=باكجنج,delivery=ديليفري
+entrepreneurship|startup=ستارتب,pitch=بتش,investor=انفستور,prototype=بروتوتايب,market=ماركيت,revenue=ريفنيو,founder=فاوندر,canvas=كانفاس,competitor=كومبتيتور,funding=فندنج
+law|contract=كونتركت,court=كورت,lawyer=لوير,penalty=بنالتي,liability=لايبلتي,statute=ستاتيوت,copyright=كوبيرايت,patent=باتنت,verdict=فيرديكت,appeal=ابيل
+psychology|behavior=بيهيفير,memory=ميموري,cognitive=كوجنتيف,emotion=ايموشن,personality=بيرسوناليتي,anxiety=انكزايتي,therapy=ثيرابي,perception=بيرسبشن,motivation=موتيفيشن,stimulus=ستيميولس
+sociology|society=سوسايتي,culture=كالتشر,identity=ايدنتيتي,gender=جندر,class=كلاس,norm=نورم,family=فاميلي,religion=ريليجن,migration=مايجريشن,poverty=بوفرتي
+education|curriculum=كريكولم,lesson=ليسون,assessment=اسيسمنت,learner=ليرنر,teacher=تيتشر,outcome=اوتكم,classroom=كلاسروم,quiz=كويز,syllabus=سيلابس,pedagogy=بيداجوجي
+english literature|poetry=بويتري,novel=نوفل,narrator=ناريتور,metaphor=ميتافور,character=كاركتر,theme=ثيم,sonnet=سونيت,tragedy=تراجيدي,symbolism=سيمبوليزم,plot=بلوت
+linguistics|grammar=جرامر,syntax=سينتاكس,phoneme=فونيم,morpheme=مورفيم,semantics=سيمانتكس,dialect=دايالكت,vowel=فاول,consonant=كونسوننت,discourse=ديسكورس,lexicon=ليكسيكون
+translation|source=سورس,target=تارجت,equivalence=ايكويفالنس,context=كونتكست,register=ريجستر,draft=درافت,editing=اديتنج,glossary=جلوساري,idiom=ايديوم,literal=ليترال
+graphic design|layout=ليأوت,typography=تايبوجرافي,palette=باليت,vector=فكتور,poster=بوستر,contrast=كونتراست,logo=لوجو,mockup=موكب,pixel=بكسل,illustrator=الستريتور
+photography|camera=كاميرا,lens=لينس,aperture=ابرتشر,shutter=شتر,exposure=اكسبوجر,focus=فوكس,lighting=لايتنج,portrait=بورتريه,tripod=ترايبود,filter=فلتر
+cybersecurity|firewall=فايروول,malware=مالوير,phishing=فيشنج,encryption=انكربشن,password=باسوورد,attacker=اتاكر,vulnerability=فولنيرابيلتي,token=توكن,exploit=اكسبلويت,hacker=هاكر
+cloud computing|cloud=كلاود,container=كونتينر,virtual=فيرتشوال,instance=انستانس,storage=ستوريج,latency=ليتنسي,cluster=كلاستر,serverless=سيرفرلس,region=ريجن,scaling=سكيلنج
+geology|mineral=مينرال,sediment=سيديمنت,fossil=فوسيل,magma=ماجما,fault=فولت,erosion=ايروجن,crystal=كريستال,basalt=بازلت,mantle=مانتل,tectonic=تكتونيك
+environmental|pollution=بوليوشن,recycling=ريسايكلنج,emission=ايميشن,ecosystem=ايكوسيستم,climate=كلايمت,carbon=كاربون,solar=سولار,waste=ويست,groundwater=جراوندووتر,biodiversity=بايوديفيرسيتي
+tourism|hotel=هوتيل,reservation=ريزيرفيشن,destination=ديستينيشن,guest=جيست,hospitality=هوسبيتاليتي,itinerary=ايتينيراري,airline=ايرلاين,resort=ريزورت,ticket=تكت,tourist=توريست
+agriculture|irrigation=ايريجيشن,fertilizer=فيرتيلايزر,harvest=هارفست,pesticide=بستيسايد,livestock=لايفستوك,greenhouse=جرينهاوس,nitrogen=نيتروجين,seedling=سيدلنج,yield=ييلد,compost=كومبوست

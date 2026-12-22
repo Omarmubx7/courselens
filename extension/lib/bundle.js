@@ -375,8 +375,9 @@
       used.add(id);
       const text = globalThis.HTTranscripts ? globalThis.HTTranscripts.cleanText(rec.text) : String(rec.text).trim();
       // Speech-to-text writes English terms in Arabic letters; captions people wrote are left alone.
-      const fixed = terms && /^whisper/.test(rec.source || "") ? globalThis.HTTerms.restore(text, terms) : text;
-      const source = [rec.source && oneLine(rec.source), fixed !== text && "English terms restored from the course"].filter(Boolean).join(", ");
+      const heard = globalThis.HTTerms && /^whisper/.test(rec.source || "") ? globalThis.HTTerms.unloop(text) : text;
+      const fixed = terms && /^whisper/.test(rec.source || "") ? globalThis.HTTerms.restore(heard, terms) : heard;
+      const source = [rec.source && oneLine(rec.source), fixed !== heard && "English terms restored from the course", heard !== text && "stuck repeats removed"].filter(Boolean).join(", ");
       out.push("#### Transcript" + (nameOf(v) ? ": " + nameOf(v) : "") + (source ? " (" + source + ")" : ""), "");
       out.push(fixed, "");
     });

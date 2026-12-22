@@ -9,7 +9,7 @@ const { JSDOM } = require("jsdom");
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const EXT_ID = "abcdefghijklmnopabcdefghijklmnop";
-const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small", ocr: true, version: 8 };
+const GOOD = { ok: true, ytdlp: true, whisper: true, model: "small", ocr: true, version: 9 };
 // A helper from before 0.9.33: works, but sends no version.
 const OLD = { ok: true, ytdlp: true, whisper: true, model: "small" };
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 25));
