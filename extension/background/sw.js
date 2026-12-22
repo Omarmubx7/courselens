@@ -3,7 +3,7 @@
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
 // Chrome runs this as a service worker; Firefox loads the libs first via
 // background.scripts (see tools/store/package.js), where importScripts is absent.
-if (typeof importScripts === "function") importScripts("../lib/debug.js", "../lib/site.js", "../lib/office.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js", "../lib/progress.js", "../lib/updates.js");
+if (typeof importScripts === "function") importScripts("../lib/debug.js", "../lib/site.js", "../lib/office.js", "../lib/terms.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js", "../lib/progress.js", "../lib/updates.js");
 
 const dbg = (event, data) => { if (globalThis.HTDebug) HTDebug.log(event, data); };
 if (globalThis.HTDebug) HTDebug.start("background", true);

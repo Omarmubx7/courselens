@@ -96,9 +96,3 @@ test("Firefox package: event-page background loads the same libs, fixed add-on i
     assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /htu-bridge@htu-bridge/, f);
   }
 });
-
-test("the helper gives turbo only to strong computers, with a lighter model behind it", () => {
-  const host = readText("tools/transcriber/host.py");
-  assert.match(host, /return TURBO if cpus >= 8 and ram >= BOTH_MODELS_GB else "small"/);
-  assert.match(host, /LIGHTER = \{TURBO: "small", "small": "base"\}/);
-});

@@ -259,7 +259,7 @@ flowchart TD
     A["Video link found in a page"] --> B{"Captions<br/>available?"}
     B -- yes --> C["Download captions (VTT)<br/>and convert to text"]
     B -- no --> D["Download audio<br/>(yt-dlp, Referer set)"]
-    D --> E["Transcribe locally<br/>(Whisper, model picked by computer)"]
+    D --> E["Transcribe locally<br/>(Whisper, default model: small)"]
     C --> F["Text"]
     E --> F
     F --> G[("Cache in<br/>tools/transcriber/cache/")]
@@ -467,7 +467,7 @@ Some lectures are embedded videos without captions. The extension asks a local h
    ```
    You can also use **Check my installation** on the setup page.
 
-The helper picks the model by computer: `large-v3-turbo` with 8 or more threads and 12 GB or more of memory, `small` on middling ones, `base` on weak ones; a computer that turns out slow moves one model down. Set `HTU_WHISPER_MODEL=base` (faster) or `medium` (better, especially for Arabic) in the environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out in Arabic.
+The default model is `small`. Set `HTU_WHISPER_MODEL=base` (faster) or `medium` (better, especially for Arabic) in the environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out in Arabic.
 
 ---
 

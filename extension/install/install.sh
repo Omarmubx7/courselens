@@ -150,5 +150,5 @@ echo "[5/5] Self-test"
 
 echo ""
 echo "Done. The CourseLens setup tab will say Ready, and transcripts start by themselves."
-echo "First transcription downloads the speech model, one time (~460 MB; ~1.6 GB on strong computers)."
+echo "First transcription downloads the Whisper 'small' model (~460 MB, one time)."
 echo "To remove everything later: ./uninstall.sh"

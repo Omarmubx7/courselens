@@ -52,8 +52,7 @@ Expect `ok: True` and the first 500 characters of the transcript.
 
 ## Model
 
-Picked by computer: `large-v3-turbo` (8+ threads and 12+ GB, about real time), else `small`, or `base`
-on weak ones. A slow computer moves one model down. Override per machine:
+Default `small` (good accuracy, roughly realtime on CPU). Override per machine:
 
 ```powershell
 setx HTU_WHISPER_MODEL base     # faster, weaker

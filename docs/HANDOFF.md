@@ -76,4 +76,5 @@ node tools/sim/storage.js     # course size cost
 ## 0.16.8 (2026-12-22)
 - Helper installers put the packages in a private venv/ next to the helper (Linux "externally-managed-environment" fix). HELPER_VERSION unchanged, so nobody is forced to re-run setup.
 - Friend installers: dist/friend/. Not tested on a real Linux or Mac. Not committed.
-- Stronger computers (8+ threads, 12+ GB) now use large-v3-turbo, else small/base. Needs a helper re-run to reach existing users (HELPER_VERSION not bumped). Measured here: about 2x the time of small, 1.9 GB peak memory.
+- Tried large-v3-turbo on strong computers and took it back out: too slow for normal student laptops.
+- New extension/lib/terms.js: restores English course terms in Whisper transcripts when the study file is built. No model change, no network. Tuned on one course only (networking).

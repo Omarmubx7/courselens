@@ -203,5 +203,5 @@ if ($LASTEXITCODE -ne 0) { Warn "Self-test failed - see output above. The extens
 
 Write-Host ""
 Write-Host "Done. The CourseLens setup tab will say Ready, and transcripts start by themselves." -ForegroundColor Green
-Write-Host "First transcription downloads the speech model, one time (~460 MB; ~1.6 GB on strong computers)."
+Write-Host "First transcription downloads the Whisper 'small' model (~460 MB, one time)."
 Write-Host "To remove everything later: powershell -ExecutionPolicy Bypass -File \"$here\uninstall.ps1\""

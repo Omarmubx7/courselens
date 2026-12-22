@@ -309,7 +309,7 @@
     return s;
   }
 
-  function pageSection(page, index, transcripts, ocr) {
+  function pageSection(page, index, transcripts, ocr, terms) {
     const out = ["## " + (index + 1) + ". " + oneLine(page.title || "Untitled"), ""];
     // One compact meta line instead of four bullet lines per page.
     const meta = [page.type, page.section && oneLine(page.section)].filter(Boolean);
@@ -373,8 +373,12 @@
       if (!rec || !rec.text) { if (v && v.url) noText.push(v); return; }
       if (used.has(id)) return;
       used.add(id);
-      out.push("#### Transcript" + (nameOf(v) ? ": " + nameOf(v) : "") + (rec.source ? " (" + oneLine(rec.source) + ")" : ""), "");
-      out.push(globalThis.HTTranscripts ? globalThis.HTTranscripts.cleanText(rec.text) : String(rec.text).trim(), "");
+      const text = globalThis.HTTranscripts ? globalThis.HTTranscripts.cleanText(rec.text) : String(rec.text).trim();
+      // Speech-to-text writes English terms in Arabic letters; captions people wrote are left alone.
+      const fixed = terms && /^whisper/.test(rec.source || "") ? globalThis.HTTerms.restore(text, terms) : text;
+      const source = [rec.source && oneLine(rec.source), fixed !== text && "English terms restored from the course"].filter(Boolean).join(", ");
+      out.push("#### Transcript" + (nameOf(v) ? ": " + nameOf(v) : "") + (source ? " (" + source + ")" : ""), "");
+      out.push(fixed, "");
     });
     noText.forEach((v) => out.push("- Video" + (nameOf(v) ? " " + nameOf(v) : "") + " (no transcript yet): its words are not in this file."));
     if (noText.length) out.push("");
@@ -558,7 +562,8 @@
       out.push((i + 1) + ". " + oneLine(p.title || "Untitled") + (tags.length ? " _(" + tags.join(", ") + ")_" : ""));
     });
     out.push("");
-    pages.forEach((p, i) => out.push("---", "", stripLinks(pageSection(p, i, transcripts, opts.ocr)), ""));
+    const terms = globalThis.HTTerms ? globalThis.HTTerms.glossary(pages.map((p) => (p.title || "") + "\n" + (p.markdown || "")).join("\n")) : null;
+    pages.forEach((p, i) => out.push("---", "", stripLinks(pageSection(p, i, transcripts, opts.ocr, terms)), ""));
     if (opts.pack && opts.pack.trim()) {
       out.push("---", "", "## Your turn", "",
         "That was the whole course. Now follow **Your first reply** from the top of this file: short, no page-by-page summary, then wait. " +
