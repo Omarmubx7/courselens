@@ -88,7 +88,7 @@ test("garbled Arabic PDFs are queued for OCR and suppressed once OCR replaces th
   // With OCR: raw garbled symbols are replaced by the clean OCR output.
   const fixedMd = bundleMarkdown(
     { courseId: "1", courseTitle: "Elective", pages: [badPdf] },
-    { ocr: { [jobs[0].id]: { text: "Page 1:\nأهلاً بكم في الجزء الثاني" } } }
+    { ocr: { [jobs[0].id]: { text: "Page 1:\nأهلاً بكم في الجزء الثاني\n\nPage 2:\nنص" } } }
   );
   assert.doesNotMatch(fixedMd, /Data quality warning:/);
   assert.doesNotMatch(fixedMd, /اﻟﺠ ﺰءاﻟﺜﺎ3/);

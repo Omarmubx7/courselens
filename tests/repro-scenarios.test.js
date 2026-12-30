@@ -148,7 +148,7 @@ test("Scenario B: full recovery with Whisper + EasyOCR leaves zero warnings and 
     111111: { id: "111111", source: "whisper:small", text: "أهلاً بكم، اليوم نشرح الراوتر. الراوتر مهم." },
     222222: { id: "222222", source: "whisper:small", text: "Real English Whisper transcript." },
   };
-  const ocr = { [jobs[0].id]: { text: "Page 1:\nأهلاً بكم في الجزء الثاني" } };
+  const ocr = { [jobs[0].id]: { text: "Page 1:\nأهلاً بكم في الجزء الثاني\n\nPage 2:\nنص" } };
   const md = bundleMarkdown(crawl, { transcripts, ocr });
 
   assert.doesNotMatch(md, /Data quality warning:/);
@@ -209,7 +209,7 @@ test("Scenario E: course with >80 garbled PDFs still warns about every unread PD
   }));
   const jobs = HTOcr.collect(many);
   assert.equal(jobs.length, HTOcr.MAX_JOBS);
-  const ocr = Object.fromEntries(jobs.map((j) => [j.id, { text: "Page 1:\nنص نظيف" }]));
+  const ocr = Object.fromEntries(jobs.map((j) => [j.id, { text: "Page 1:\nنص نظيف\n\nPage 2:\nنص" }]));
   const md = bundleMarkdown({ courseId: "7", courseTitle: "Huge", pages: many }, { ocr });
   // Even after the first 80 are OCR'd, the remaining 5 MUST trigger a warning!
   assert.match(md, /Data quality warning:\*\* 5 PDFs have garbled font encoding/);

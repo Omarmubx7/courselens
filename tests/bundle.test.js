@@ -602,3 +602,15 @@ test("review: a broken page OCR did not read stays, with its warning", () => {
   assert.match(md, /KEPT-THREE/);
   assert.match(md, /Data quality warning:/);
 });
+
+test("review: with no page list, OCR of only some pages keeps the text and the warning", () => {
+  const { bundleMarkdown } = require("../extension/lib/bundle");
+  const ocrLib = require("../extension/lib/ocr");
+  const page = { type: "resource", title: "Slides", source_url: "https://elearning.htu.edu.jo/pluginfile.php/1/mod_resource/content/1/c.pdf",
+    markdown: "PDF text (2/2 pages):\n\n" + GARBLED };
+  const ocr = {};
+  ocrLib.jobsFor(page).forEach((j) => { ocr[j.id] = { text: "Page 1:\nWords of the picture page." }; });
+  const md = bundleMarkdown({ courseId: "1", courseTitle: "C", pages: [page] }, { ocr });
+  assert.ok(md.includes(GARBLED.slice(0, 12)));
+  assert.match(md, /Data quality warning:/);
+});

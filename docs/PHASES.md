@@ -411,3 +411,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] A PDF page OCR did not read is kept, with a warning
 - [x] "Not required to sign" no longer shows the hand-in check
 - [x] The silent-video steps no longer promise a link in the file
+
+## 0.24.4: OCR coverage without a page list
+
+- [x] A PDF is replaced by OCR only when every page of it came back

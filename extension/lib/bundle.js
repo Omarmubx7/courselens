@@ -406,9 +406,11 @@
       if (!got.size) return need.length === 1 && String(ocrText).trim() ? [] : null;
       return need.filter((n) => !got.has(n));
     }
-    // No page list: complete only if OCR read at least as many pages as have text.
-    const withText = String(text).split("\n\n").length - 1;
-    return got.size && got.size >= withText ? [] : null;
+    // No page list: counts say nothing (a blank page has no text but is still a
+    // page), so only an answer for every page of the file proves coverage.
+    const total = Number((/^PDF text \(\d+\/(\d+) pages/.exec(String(text)) || [])[1]);
+    for (let n = 1; n <= total; n++) if (!got.has(n)) return null;
+    return total ? [] : null;
   }
   const ocrText = (done, url) => done.filter((d) => d.job.url === String(url || "").split(/[?#]/)[0])
     .map((d) => d.rec.text.trim()).join("\n\n");
