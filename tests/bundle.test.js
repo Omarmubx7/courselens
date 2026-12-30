@@ -614,3 +614,12 @@ test("review: with no page list, OCR of only some pages keeps the text and the w
   assert.ok(md.includes(GARBLED.slice(0, 12)));
   assert.match(md, /Data quality warning:/);
 });
+
+test("review: an optional form is not an obligation, and a criterion may end with Final Assignment", () => {
+  const B = require("../extension/lib/bundle");
+  const brief = (md) => [{ type: "resource", title: "Assignment brief", markdown: "# Assignment Brief\n\nLearning Outcomes and Assessment Criteria\n\n" + md }];
+  for (const t of ["Students may sign the Declaration Form.", "A signed Declaration Form is optional."]) assert.equal(B.declarationNote(brief(t)), "", t);
+  assert.match(B.declarationNote(brief("Your work will be rejected. It may be late without one. The Declaration Form requires your signature.")), /is required/);
+  const t = "Explain how to complete Final Assignment";
+  assert.equal(B.parseCriteria(brief("P1 " + t + "\n\nM1 Compare the two options in detail.")[0])[0].text, t);
+});

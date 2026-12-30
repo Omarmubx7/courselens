@@ -415,3 +415,8 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 ## 0.24.4: OCR coverage without a page list
 
 - [x] A PDF is replaced by OCR only when every page of it came back
+
+## 0.24.5: brief wording
+
+- [x] A criterion may end with "Final Assignment"
+- [x] The hand-in check needs wording that obliges; an optional form does not show it
