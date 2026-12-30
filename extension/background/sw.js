@@ -372,6 +372,8 @@ async function missingTranscripts(crawl) {
   return videos.filter((v) => !have[v.id]).length + jobs.filter((j) => !read[j.id]).length;
 }
 
+const isPassing = (message) => /^stalled|timed? ?out|connection (reset|aborted|refused)|failed to fetch|networkerror|temporary failure|HTTP (Error )?5\d\d/i.test(message || "");
+
 // The helper itself is unusable (not installed, crashed, wrong ID): stop the
 // pass. Anything else is about one video, so skip it and keep going.
 function isFatalHostError(message) {
@@ -722,8 +724,9 @@ async function transcribeCourse(first) {
           try {
             let res;
             try { res = await run(); } catch (e) {
-              // Stuck helper: start it again once; it carries on from the last piece.
-              if (!/^stalled/.test((e && e.message) || "")) throw e;
+              // Stuck helper or a network hiccup: once more by itself before the student hears of it.
+              if (!isPassing((e && e.message) || "")) throw e;
+              await new Promise((r) => setTimeout(r, 1500));
               res = await run();
             }
             await chrome.storage.local.set(item.ocr
@@ -763,7 +766,7 @@ async function transcribeCourse(first) {
             handled.add(item.id);
             if (!item.ocr) {
               const why = HTErrors.explain(msg);
-              await chrome.storage.local.set({ [txErrKeyFor(item.id)]: { name: item.title, title: why.title, fix: why.fix } });
+              await chrome.storage.local.set({ [txErrKeyFor(item.id)]: { name: item.title, title: why.title, fix: why.fix, steps: why.steps, action: why.action } });
             }
             await report();
           }

@@ -1001,3 +1001,19 @@ test("on YouTube the copy carries what is said, or says it is still being made",
   assert.match(clip(wait), /Body text\./);
   assert.match(wait.text("s"), /press Copy this page again/);
 });
+
+test("failed videos with the same problem share one card, with steps and a Try again button", async () => {
+  const bad = (name) => ({ name, title: "The video is private", fix: "Ask your lecturer.", steps: ["Ask your lecturer to open it.", "Press Try again."], action: "retry" });
+  const p = popup({ local: { "txerr:1": bad("Key Concepts") } });
+  await tick(p.w);
+  await tick(p.w);
+  const list = p.w.document.getElementById("videoErrors");
+  assert.equal(list.querySelectorAll("ol li").length, 2);
+  const button = list.querySelector("button");
+  assert.equal(button.textContent, "Try again");
+  const sent = [];
+  const send = p.w.chrome.runtime.sendMessage;
+  p.w.chrome.runtime.sendMessage = async (msg) => { sent.push(msg.action); return send(msg); };
+  await button.onclick();
+  assert.ok(sent.includes("transcribeStart"));
+});

@@ -104,6 +104,25 @@
     },
   ];
 
+  // Numbered steps for the popup, and what its one button does.
+  const HOW = {
+    "Your video reader is out of date": { action: "setup", steps: ["Press the button below.", "Open the file it downloads and wait until it says it is done.", "Come back here: the video starts by itself."] },
+    "The video reader is set up for a different copy of CourseLens": { action: "setup", steps: ["Press the button below.", "Open the file it downloads and wait until it says it is done."] },
+    "The video reader is not installed": { action: "setup", steps: ["Press the button below.", "Open the file it downloads and wait until it says it is done."] },
+    "The video is private": { action: "retry", steps: ["Open the lecture and check that you can watch it.", "If you cannot, ask your lecturer to open the access.", "Then press Try again."] },
+    "The video site asked for a sign-in": { action: "retry", steps: ["Wait a few minutes.", "Press Try again.", "Still failing? The video is for signed-in viewers only: watch it on the course page."] },
+    "The video was removed or unavailable": { action: "retry", steps: ["Open the lecture and press play.", "If it does not play there either, tell your lecturer the link is broken.", "If it does play, press Try again."] },
+    "The Google Drive video is not shared": { action: "retry", steps: ["Ask whoever posted it to share it with 'anyone with the link'.", "Then press Try again."] },
+    "The video file could not be fetched": { action: "retry", steps: ["Open your eLearning site and sign in.", "Check the file opens there.", "Press Try again."] },
+    "The video reader stopped responding": { action: "retry", steps: ["Keep the computer awake and plugged in.", "Press Try again: it carries on from where it stopped."] },
+    "Video audio could not be downloaded": { action: "setup", steps: ["Open the lecture and check the video still plays.", "Press the button below and run the file again: it updates the downloader.", "Come back here: the video starts by itself."] },
+    "Transcript helper is installed but broken": { action: "setup", steps: ["Press the button below.", "Run the setup file again: it repairs what is missing."] },
+    "No speech was detected in this video": { action: null, steps: ["Play the video: if it is silent, there is nothing to do.", "If people speak in it, watch it on the course page. Its link stays in your file."] },
+    "Your eLearning session expired while crawling": { action: "reload", steps: ["Sign in to your eLearning site again.", "Refresh the course page.", "Open CourseLens again."] },
+    "Cannot reach your eLearning site": { action: "retry", steps: ["Check your internet or VPN.", "Make sure the site opens in a normal tab.", "Press Try again."] },
+    "Unexpected error": { action: "reload", steps: ["Refresh the page (F5).", "Open CourseLens again and try once more.", "Still there? Press Feedback below and send it."] },
+  };
+
   function messageOf(err) {
     if (!err) return "";
     if (typeof err === "string") return err;
@@ -114,13 +133,13 @@
   function explain(err) {
     const raw = messageOf(err).trim() || "unknown error";
     for (const rule of RULES) {
-      if (rule.match.test(raw)) return { title: rule.title, fix: rule.fix, raw };
+      if (rule.match.test(raw)) return Object.assign({ title: rule.title, fix: rule.fix, raw }, HOW[rule.title]);
     }
-    return {
+    return Object.assign({
       title: "Unexpected error",
       fix: "Reload the course page, then reload the extension at chrome://extensions and try again. If it repeats, copy this message into a bug report: " + raw,
       raw,
-    };
+    }, HOW["Unexpected error"]);
   }
 
   // One-line rendering for the popup status bar.

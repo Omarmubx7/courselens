@@ -938,3 +938,21 @@ test("a YouTube page: a failure is told once with its fix, then can be tried aga
   assert.match(r.title, /private/i);
   assert.equal((await h.send({ action: "webVideo", url })).state, "working");
 });
+
+test("a video that failed on a network hiccup is tried again by itself", async () => {
+  let calls = 0;
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd !== "transcript") return reply({ id: msg.id, ok: true });
+      calls += 1;
+      if (calls === 1) return reply({ id: msg.id, ok: false, error: "could not download audio: connection timed out" });
+      reply({ id: msg.id, ok: true, text: "Second try.", source: "whisper:small" });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "83" });
+  await h.send({ action: "crawlPage", courseId: "83", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "83" });
+  await until(() => h.store["tx:1098115072"], 6000);
+  assert.equal(calls, 2);
+  assert.equal(h.store["txerr:1098115072"], undefined);
+});

@@ -36,6 +36,8 @@ if (!browser) throw new Error("No Chrome/Edge found; set CHROME=<path>");
 fs.cpSync(path.join(ROOT, "extension", "popup"), path.join(WORK, "popup"), { recursive: true });
 fs.cpSync(path.join(ROOT, "extension", "lib"), path.join(WORK, "lib"), { recursive: true });
 fs.cpSync(path.join(ROOT, "extension", "icons"), path.join(WORK, "icons"), { recursive: true });
+// The 3D eye (promo/assets/brand-3d), large, for the pictures.
+fs.copyFileSync(path.join(ROOT, "promo", "assets", "brand-3d", "logo-512.png"), path.join(WORK, "icons", "logo-512.png"));
 fs.copyFileSync(path.join(__dirname, "stub.js"), path.join(WORK, "popup", "stub.js"));
 const popupHtml = path.join(WORK, "popup", "popup.html");
 fs.writeFileSync(popupHtml, fs.readFileSync(popupHtml, "utf8").replace("</head>", '<script src="stub.js"></script></head>'));

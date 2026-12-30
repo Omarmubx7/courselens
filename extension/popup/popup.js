@@ -361,6 +361,16 @@ function renderHero() {
 }
 
 // Said wherever the course is offered, so nobody copies it thinking it is whole.
+// The one press that goes with each kind of problem.
+const FIX_BUTTON = { retry: "Try again", setup: "Set up the video reader", reload: "Refresh the page" };
+function fixVideo(action) {
+  if (action === "setup") return chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") });
+  if (action === "reload") return chrome.tabs.reload(current.tab.id);
+  return exclusive("txgo", async () => {
+    try { await startTranscripts(false); } catch (e) { fail(e); }
+  });
+}
+
 // Why each missing video has no words, and what to do about it.
 async function showVideoErrors(c, have) {
   const keys = HTTranscripts.collect(HTBundle.chosen(c).pages).filter((v) => !have[v.id]).map((v) => "txerr:" + v.id);
@@ -368,14 +378,28 @@ async function showVideoErrors(c, have) {
   const rows = keys.map((k) => found[k]).filter(Boolean);
   const list = $("videoErrors");
   list.textContent = "";
-  rows.slice(0, 3).forEach((r) => {
+  // One card per problem, however many videos share it.
+  const groups = new Map();
+  rows.forEach((r) => { if (!groups.has(r.title)) groups.set(r.title, []); groups.get(r.title).push(r); });
+  groups.forEach((same) => {
+    const r = same[0];
     const li = document.createElement("li");
     const b = document.createElement("b");
-    b.textContent = r.name + ": " + r.title + ". ";
-    li.append(b, r.fix);
+    const names = same.slice(0, 3).map((x) => x.name).join(", ") + (same.length > 3 ? " and " + (same.length - 3) + " more" : "");
+    b.textContent = names + ": " + r.title + ". ";
+    li.append(b);
+    if (r.steps) {
+      const ol = document.createElement("ol");
+      r.steps.forEach((step) => ol.append(Object.assign(document.createElement("li"), { textContent: step })));
+      li.append(ol);
+    } else li.append(r.fix);
+    if (FIX_BUTTON[r.action]) {
+      const button = Object.assign(document.createElement("button"), { type: "button", textContent: FIX_BUTTON[r.action] });
+      button.onclick = () => fixVideo(r.action);
+      li.append(button);
+    }
     list.append(li);
   });
-  if (rows.length > 3) list.append(Object.assign(document.createElement("li"), { textContent: "And " + (rows.length - 3) + " more, listed in the course file." }));
   list.style.display = rows.length ? "" : "none";
 }
 

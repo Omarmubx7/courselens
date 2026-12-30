@@ -383,3 +383,9 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 ## 0.23.1: one colour per platform
 
 - [x] The whole screen is tinted red (eLearning), blue (Portal) or purple (Teams), not only the main button
+
+## 0.24.0: students can fix video problems themselves
+
+- [x] Each video problem shows numbered steps and one button (Try again, Set up the video reader, Refresh the page)
+- [x] Videos with the same problem share one card; all of them are listed
+- [x] A network hiccup is retried once by itself

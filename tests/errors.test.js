@@ -83,3 +83,13 @@ test("full message: an old video reader says why to update", () => {
   assert.match(e.title, /out of date/i);
   assert.match(e.fix, /uploaded/i);
 });
+
+test("a video problem comes with numbered steps and one button's action", () => {
+  const e = explain("could not download audio");
+  assert.equal(e.action, "setup");
+  assert.ok(e.steps.length >= 2);
+  assert.equal(explain("Private video").action, "retry");
+  const unknown = explain("boom");
+  assert.equal(unknown.action, "reload");
+  assert.match(unknown.steps.join(" "), /Refresh the page/);
+});
