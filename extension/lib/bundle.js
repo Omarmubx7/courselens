@@ -95,7 +95,7 @@
     marks.forEach((mk, i) => {
       const end = i + 1 < marks.length ? marks[i + 1].at - (marks[i + 1].grade.length + String(marks[i + 1].num).length) : md.length;
       let text = md.slice(mk.at, end).replace(/^[:\s.)\]]+/, "");
-      text = text.split(/\n|\bLO\d\b|\bSCH-\d|\bFinal Assignment(?=[ \t]*(?:[-|:]|\n|$))|\|/)[0].replace(/\s+/g, " ").replace(/(?:\s*-\s*)+$/, "").trim().slice(0, 300);
+      text = text.split(/\n|\bLO\d\b|\bSCH-\d|(?<!\b(?:the|a|this|your|of|for|in) )\bFinal Assignment(?=[ \t]*(?:-[ \t]*(?:-|\n|$)|\||\n|$))|\|/)[0].replace(/\s+/g, " ").replace(/(?:\s*-\s*)+$/, "").trim().slice(0, 300);
       if (text.length < 5) return;
       const have = criteria[mk.grade].find((c) => c.num === mk.num);
       if (!have) criteria[mk.grade].push({ num: mk.num, text });
@@ -395,12 +395,20 @@
     return HTOcr.jobsFor(page).map((job) => ({ job, rec: ocr[job.id] })).filter((x) => x.rec && typeof x.rec.text === "string");
   }
 
-  // Broken pages (named in the PDF's header line) that OCR gave no words for.
+  // Broken pages (named in the PDF's header line) that OCR gave no words for;
+  // null when that cannot be known.
   function unreadPages(text, ocrText) {
     const listed = /garbled text on pages? ([\d, ]+)/i.exec(String(text).split("\n")[0]);
     const got = new Set(Array.from(String(ocrText).matchAll(/^Page (\d+):/gm), (m) => Number(m[1])));
-    if (!listed || !got.size) return [];
-    return listed[1].split(",").map(Number).filter((n) => n && !got.has(n));
+    if (listed) {
+      const need = listed[1].split(",").map(Number).filter(Boolean);
+      // The helper labels each page; an unlabelled answer to a one-page job is that page.
+      if (!got.size) return need.length === 1 && String(ocrText).trim() ? [] : null;
+      return need.filter((n) => !got.has(n));
+    }
+    // No page list: complete only if OCR read at least as many pages as have text.
+    const withText = String(text).split("\n\n").length - 1;
+    return got.size && got.size >= withText ? [] : null;
   }
   const ocrText = (done, url) => done.filter((d) => d.job.url === String(url || "").split(/[?#]/)[0])
     .map((d) => d.rec.text.trim()).join("\n\n");
@@ -439,9 +447,14 @@
         const parts = text.split("\n\n");
         const clean = parts.slice(1).filter((t) => !HTOcr.isGarbledText(t));
         const lost = unreadPages(text, ocrText(done, url));
-        const warn = lost.length ? "_Warning: page " + lost.join(", ") + " of this PDF is garbled and OCR could not read it. Ask the student what it says; do not guess._\n\n" : "";
-        if (!clean.length) return warn + "PDF text (replaced by OCR below — original font encoding was garbled).";
-        return warn + cleanPdfText([parts[0].replace(/; garbled text on pages? [\d, ]+, needs OCR/i, "; broken pages are read by OCR below")].concat(clean).join("\n\n"));
+        // Pages carry no numbers here, so nothing is left out unless OCR read every broken one.
+        if (!lost || lost.length) {
+          const what = lost ? "page " + lost.join(", ") + " of this PDF is garbled and OCR could not read it"
+            : "it is not known whether OCR read every garbled page of this PDF";
+          return "_Warning: " + what + ". Do not rely on broken symbols below; ask the student, do not guess._\n\n" + cleanPdfText(thinNote(text, url));
+        }
+        if (!clean.length) return "PDF text (replaced by OCR below — original font encoding was garbled).";
+        return cleanPdfText([parts[0].replace(/; garbled text on pages? [\d, ]+, needs OCR/i, "; broken pages are read by OCR below")].concat(clean).join("\n\n"));
       }
       return "_Warning: garbled font encoding detected in this PDF (needs local OCR). Do not rely on the broken symbols below; update and run the helper to read it accurately._\n\n" + cleanPdfText(thinNote(text, url));
     };
@@ -572,7 +585,7 @@
   // forgetting it can fail the whole hand-in, so surface it above Contents.
   function declarationNote(pages) {
     // Only a real waiver. "Do not submit without a signed Declaration Form" demands it.
-    const waived = /Declaration\s+Form\s+(?:is\s+|are\s+)?(?:not|no longer)\s+(?:required|needed|necessary)\b|\bno\s+(?:signed\s+)?Declaration\s+Form\s+(?:is\s+)?(?:required|needed|necessary)\b|\b(?:no need to|do not need to|don't need to)\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form/i;
+    const waived = /Declaration\s+Form\s+(?:is\s+|are\s+)?(?:not|no longer)\s+(?:required|needed|necessary)\b|\bno\s+(?:signed\s+)?Declaration\s+Form\s+(?:is\s+)?(?:required|needed|necessary)\b|\b(?:no need to|do not need to|don't need to)\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form|\b(?:not|no longer)\s+(?:required|needed|obliged)\s+to\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form|\b(?:do not have to|don't have to|does not need to|need not)\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form|Declaration\s+Form\s+(?:does not|doesn't|need not)\s+(?:need to\s+)?be\s+signed/i;
     const hit = (pages || []).some((p) => briefSources(p).filter(isBriefLike).some((s) => {
       const md = flat(s.md);
       return /Declaration\s+Form/i.test(md) && /\b(?:sign|signature|signed)\b/i.test(md) && !waived.test(md);
@@ -771,7 +784,7 @@
     const badPdfs = all.reduce((n, p) => {
       const hit = (text, url) => globalThis.HTOcr && HTOcr.isGarbledText && /^PDF text \(/.test(text || "") &&
         (/garbled text on pages? /i.test(String(text).split("\n")[0]) || HTOcr.isGarbledText(text)) &&
-        (!ocrText(ocrDone(p, ocr), url) || unreadPages(text, ocrText(ocrDone(p, ocr), url)).length > 0);
+        (!ocrText(ocrDone(p, ocr), url) || (unreadPages(text, ocrText(ocrDone(p, ocr), url)) || [0]).length > 0);
       return n + (hit(p.markdown, p.source_url) ? 1 : 0) + (p.files || []).filter((f) => hit(f.text, f.url)).length;
     }, 0);
     const quizzes = all.filter((p) => p.type === "quiz");

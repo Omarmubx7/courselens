@@ -117,7 +117,7 @@
     "The video reader stopped responding": { action: "retry", steps: ["Keep the computer awake and plugged in.", "Press Try again: it carries on from where it stopped."] },
     "Video audio could not be downloaded": { action: "setup", steps: ["Open the lecture and check the video still plays.", "Press the button below and run the file again: it updates the downloader.", "Come back here: the video starts by itself."] },
     "Transcript helper is installed but broken": { action: "setup", steps: ["Press the button below.", "Run the setup file again: it repairs what is missing."] },
-    "No speech was detected in this video": { action: null, steps: ["Play the video: if it is silent, there is nothing to do.", "If people speak in it, watch it on the course page. Its link stays in your file."] },
+    "No speech was detected in this video": { action: null, steps: ["Play the video: if it is silent, there is nothing to do.", "If people speak in it, watch it on the course page."] },
     "Your eLearning session expired while crawling": { action: "reload", steps: ["Sign in to your eLearning site again.", "Refresh the course page.", "Open CourseLens again."] },
     "Cannot reach your eLearning site": { action: "retry", steps: ["Check your internet or VPN.", "Make sure the site opens in a normal tab.", "Press Try again."] },
     "Unexpected error": { action: "reload", steps: ["Refresh the page (F5).", "Open CourseLens again and try once more.", "Still there? Press Feedback below and send it."] },

@@ -578,3 +578,27 @@ test("review: a BTEC mention, a waived form and an unread page are not taken at 
   assert.match(B.declarationNote(brief("Submissions with no signed Declaration Form will not be marked.")), /is required/);
   for (const t of ["This is not a BTEC unit.", "The course is non-BTEC.", "Course type: Non-BTEC"]) assert.equal(B.nonBtec(brief(t)), true, t);
 });
+
+test("review: heading words inside a criterion, a waived signature and unknown OCR coverage", () => {
+  const B = require("../extension/lib/bundle");
+  const brief = (md) => [{ type: "resource", title: "Assignment brief", markdown: "# Assignment Brief\n\nLearning Outcomes and Assessment Criteria\n\n" + md }];
+  for (const t of ["Describe the Final Assignment: its deliverables in detail.", "Explain the Final Assignment"]) {
+    assert.equal(B.parseCriteria(brief("P1 " + t + "\n\nM1 Compare the two options in detail.")[0])[0].text, t);
+  }
+  for (const t of ["Students are not required to sign the Declaration Form.", "You do not have to sign the Declaration Form.", "The Declaration Form does not need to be signed."]) {
+    assert.equal(B.declarationNote(brief(t)), "", t);
+  }
+});
+
+test("review: a broken page OCR did not read stays, with its warning", () => {
+  const { bundleMarkdown } = require("../extension/lib/bundle");
+  const ocrLib = require("../extension/lib/ocr");
+  const page = { type: "resource", title: "Slides", source_url: "https://elearning.htu.edu.jo/pluginfile.php/1/mod_resource/content/1/b.pdf",
+    markdown: "PDF text (3/3 pages; garbled text on pages 2, 3, needs OCR):\n\nA clean first page.\n\nKEPT-TWO\n\nKEPT-THREE" };
+  const ocr = {};
+  ocrLib.jobsFor(page).forEach((j) => { ocr[j.id] = { text: "Page 2:\nWords of page two." }; });
+  const md = bundleMarkdown({ courseId: "1", courseTitle: "C", pages: [page] }, { ocr });
+  assert.match(md, /page 3 of this PDF is garbled/);
+  assert.match(md, /KEPT-THREE/);
+  assert.match(md, /Data quality warning:/);
+});

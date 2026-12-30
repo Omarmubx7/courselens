@@ -404,3 +404,10 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] "Do not submit without a signed Declaration Form" shows the hand-in check again
 - [x] A failed web video can be retried after the browser stopped the extension worker
 - [x] Landing-page popup and setup pictures show the new eye
+
+## 0.24.3: four more review fixes
+
+- [x] "Final Assignment" inside a criterion no longer cuts it short
+- [x] A PDF page OCR did not read is kept, with a warning
+- [x] "Not required to sign" no longer shows the hand-in check
+- [x] The silent-video steps no longer promise a link in the file
