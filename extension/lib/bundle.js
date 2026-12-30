@@ -590,10 +590,11 @@
     const waived = /Declaration\s+Form\s+(?:is\s+|are\s+)?(?:not|no longer)\s+(?:required|needed|necessary)\b|\bno\s+(?:signed\s+)?Declaration\s+Form\s+(?:is\s+)?(?:required|needed|necessary)\b|\b(?:no need to|do not need to|don't need to)\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form|\b(?:not|no longer)\s+(?:required|needed|obliged)\s+to\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form|\b(?:do not have to|don't have to|does not need to|need not)\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form|Declaration\s+Form\s+(?:does not|doesn't|need not)\s+(?:need to\s+)?be\s+signed/i;
     const hit = (pages || []).some((p) => briefSources(p).filter(isBriefLike).some((s) => {
       const md = flat(s.md);
-      const optional = /\b(?:may|can|could)\s+(?:also\s+)?(?:choose\s+to\s+)?(?:sign|submit|attach|upload|include|complete)\b|\boptional(?:ly)?\b/i;
+      // Permission is not a duty. A bare "sign" counts only as an instruction.
+      const optional = /\b(?:may|can|could|(?:allowed|permitted|welcome|free)\s+to)\s+(?:also\s+)?(?:choose\s+to\s+)?(?:sign|submit|attach|upload|include|complete)\b|\boptional(?:ly)?\b/i;
+      const duty = /\b(?:must|shall|should|requires?|required|mandatory|needs?\s+to|ha(?:ve|s)\s+to|signed)\b|(?:^|\n)\s*(?:[-•\d)#>]+\s*)?(?:please\s+)?(?:sign|submit|attach|upload|include|complete)\b|\bplease\s+(?:sign|submit|attach|upload|include|complete)\b/i;
       // "must sign a declaration" under the form's title counts too.
-      const obliges = (t) => /\bdeclaration\b/i.test(t) && !optional.test(t) &&
-        /\b(?:must|shall|requires?|required|mandatory|needs?\s+to|ha(?:ve|s)\s+to|signed|sign|submit|attach|upload|include)\b/i.test(t);
+      const obliges = (t) => /\bdeclaration\b/i.test(t) && !optional.test(t) && duty.test(t.trim());
       return /Declaration\s+Form/i.test(md) && /\b(?:sign|signature|signed)\b/i.test(md) && !waived.test(md) && md.split(/[.!?]+|\n\s*\n/).some(obliges);
     }));
     return hit ? "> **Hand-in check (from the brief):** a signed Declaration Form is required. Sign it and upload it with the submission as the brief specifies." : "";

@@ -420,3 +420,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 
 - [x] A criterion may end with "Final Assignment"
 - [x] The hand-in check needs wording that obliges; an optional form does not show it
+
+## 0.24.6: permission is not a duty
+
+- [x] "Allowed to sign" no longer shows the hand-in check
