@@ -18,6 +18,11 @@
       fix: "Press 'Install the video reader…' here and open the file it downloads. Videos then start by themselves.",
     },
     {
+      match: /Allow Google Drive/,
+      title: "Google Drive needs your permission",
+      fix: "Press 'Allow Google Drive' in the popup, then read the course again. Still failing? Ask whoever posted the video to share it with 'anyone with the link'.",
+    },
+    {
       match: /private video|is private/i,
       title: "The video is private",
       fix: "Its owner has not shared it with you. Ask your lecturer to open the access, then press Get the missing videos.",
@@ -112,6 +117,7 @@
     "The video is private": { action: "retry", steps: ["Open the lecture and check that you can watch it.", "If you cannot, ask your lecturer to open the access.", "Then press Try again."] },
     "The video site asked for a sign-in": { action: "retry", steps: ["Wait a few minutes.", "Press Try again.", "Still failing? The video is for signed-in viewers only: watch it on the course page."] },
     "The video was removed or unavailable": { action: "retry", steps: ["Open the lecture and press play.", "If it does not play there either, tell your lecturer the link is broken.", "If it does play, press Try again."] },
+    "Google Drive needs your permission": { action: null, steps: ["Press 'Allow Google Drive' in the popup.", "Then read the course again."] },
     "The Google Drive video is not shared": { action: "retry", steps: ["Ask whoever posted it to share it with 'anyone with the link'.", "Then press Try again."] },
     "The video file could not be fetched": { action: "retry", steps: ["Open your eLearning site and sign in.", "Check the file opens there.", "Press Try again."] },
     "The video reader stopped responding": { action: "retry", steps: ["Keep the computer awake and plugged in.", "Press Try again: it carries on from where it stopped."] },

@@ -276,11 +276,12 @@ function openSession() {
         if (cb) cb(msg.stage, msg.percent);
         return;
       }
-      quiet();
       const waiter = waiters.get(msg.id);
       if (!waiter) return;
       waiters.delete(msg.id);
       stages.delete(msg.id);
+      // A late "info" reply must not take the deadline from a pending transcript.
+      if (!waiters.size) quiet();
       if (msg.ok) waiter.resolve(msg);
       else waiter.reject(new Error(msg.error || "transcription failed"));
     });
@@ -735,6 +736,7 @@ async function transcribeCourse(first) {
               // Stuck helper or a network hiccup: once more by itself before the student hears of it.
               if (!isPassing((e && e.message) || "")) throw e;
               await new Promise((r) => setTimeout(r, 1500));
+              if (transcribeCancelled || fatal) throw e; // Stop: handled below, no new port
               res = await run();
             }
             await chrome.storage.local.set(item.ocr

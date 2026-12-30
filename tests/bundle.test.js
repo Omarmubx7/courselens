@@ -594,7 +594,7 @@ test("review: a broken page OCR did not read stays, with its warning", () => {
   const { bundleMarkdown } = require("../extension/lib/bundle");
   const ocrLib = require("../extension/lib/ocr");
   const page = { type: "resource", title: "Slides", source_url: "https://elearning.htu.edu.jo/pluginfile.php/1/mod_resource/content/1/b.pdf",
-    markdown: "PDF text (3/3 pages; garbled text on pages 2, 3, needs OCR):\n\nA clean first page.\n\nKEPT-TWO\n\nKEPT-THREE" };
+    markdown: "PDF text (3/3 pages; garbled text on pages 2, 3, needs OCR):\n\nA clean first page.\n\nKEPT-TWO\n\n" + GARBLED + " KEPT-THREE" };
   const ocr = {};
   ocrLib.jobsFor(page).forEach((j) => { ocr[j.id] = { text: "Page 2:\nWords of page two." }; });
   const md = bundleMarkdown({ courseId: "1", courseTitle: "C", pages: [page] }, { ocr });
@@ -622,4 +622,15 @@ test("review: an optional form is not an obligation, and a criterion may end wit
   assert.match(B.declarationNote(brief("Your work will be rejected. It may be late without one. The Declaration Form requires your signature.")), /is required/);
   const t = "Explain how to complete Final Assignment";
   assert.equal(B.parseCriteria(brief("P1 " + t + "\n\nM1 Compare the two options in detail.")[0])[0].text, t);
+});
+
+test("review: mandatory wording survives delivery options and headings; bold date labels and Drive permission", () => {
+  const B = require("../extension/lib/bundle");
+  const E = require("../extension/lib/errors");
+  const brief = (md) => [{ type: "resource", title: "Assignment brief", markdown: "# Assignment Brief\n\nLearning Outcomes and Assessment Criteria\n\n" + md }];
+  for (const t of ["Students must sign the Declaration Form; they may submit it electronically.", "Students must sign the Declaration Form and may submit it online.", "# Declaration Form\n\nYou must sign and upload it with your work."])
+    assert.match(B.declarationNote(brief(t)), /is required/, t);
+  const md = B.bundleMarkdown({ courseId: "1", courseTitle: "C", pages: brief("**Submission Date:** 02-Jan-2027") });
+  assert.match(md, /Main submission date \(from the brief\):\*\* 02-Jan-2027/);
+  assert.equal(E.explain("The video is private. If it is private, press 'Allow Google Drive' in the popup, then read the course again.").title, "Google Drive needs your permission");
 });

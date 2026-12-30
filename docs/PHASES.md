@@ -424,3 +424,10 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 ## 0.24.6: permission is not a duty
 
 - [x] "Allowed to sign" no longer shows the hand-in check
+
+## 0.24.7: review fixes
+
+- [x] Stop during a retry pause starts no new helper session
+- [x] A late helper reply keeps the deadline of a pending transcript
+- [x] A private Drive video says to allow Google Drive
+- [x] Hand-in check and bold submission dates in briefs

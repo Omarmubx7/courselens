@@ -593,9 +593,16 @@
       // Permission is not a duty. A bare "sign" counts only as an instruction.
       const optional = /\b(?:may|can|could|(?:allowed|permitted|welcome|free)\s+to)\s+(?:also\s+)?(?:choose\s+to\s+)?(?:sign|submit|attach|upload|include|complete)\b|\boptional(?:ly)?\b/i;
       const duty = /\b(?:must|shall|should|requires?|required|mandatory|needs?\s+to|ha(?:ve|s)\s+to|signed)\b|(?:^|\n)\s*(?:[-•\d)#>]+\s*)?(?:please\s+)?(?:sign|submit|attach|upload|include|complete)\b|\bplease\s+(?:sign|submit|attach|upload|include|complete)\b/i;
+      // Judged clause by clause, so "may submit it online" cannot cancel "must sign".
       // "must sign a declaration" under the form's title counts too.
-      const obliges = (t) => /\bdeclaration\b/i.test(t) && !optional.test(t) && duty.test(t.trim());
-      return /Declaration\s+Form/i.test(md) && /\b(?:sign|signature|signed)\b/i.test(md) && !waived.test(md) && md.split(/[.!?]+|\n\s*\n/).some(obliges);
+      const title = /^\s*#*[^\n.!?]{0,60}\bDeclaration(?:\s+Form)?\s*:?\s*$/i;
+      const paras = md.split(/\n\s*\n/);
+      const obliged = paras.some((para, i) => {
+        const under = i > 0 && title.test(paras[i - 1]);
+        return para.split(/[.!?;]+|,\s*(?=(?:(?:and|but)\s+)?(?:(?:they|you|students?)\s+)?(?:may|can|could)\b)|\s(?=(?:and|but)\s+(?:may|can|could)\b)/i)
+          .some((t) => (/\bdeclaration\b/i.test(t) || (under && /\bsign/i.test(t))) && !optional.test(t) && duty.test(t.trim()));
+      });
+      return /Declaration\s+Form/i.test(md) && /\b(?:sign|signature|signed)\b/i.test(md) && !waived.test(md) && obliged;
     }));
     return hit ? "> **Hand-in check (from the brief):** a signed Declaration Form is required. Sign it and upload it with the submission as the brief specifies." : "";
   }
@@ -650,9 +657,10 @@
     });
     const dates = new Set();
     (pages || []).forEach((p) => briefSources(p).filter(isBriefLike).forEach((s) => {
-      for (const m of s.md.matchAll(new RegExp(BRIEF_DATE_RE.source, "gi"))) {
+      const text = s.md.replace(/\*\*|__/g, ""); // "**Submission Date:** ..."
+      for (const m of text.matchAll(new RegExp(BRIEF_DATE_RE.source, "gi"))) {
         // "Issue Date 31/10/2026" is not the hand-in deadline.
-        if (/issue\s*$/i.test(s.md.slice(Math.max(0, m.index - 12), m.index))) continue;
+        if (/issue\s*$/i.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
         dates.add(m[2].replace(/\s*[-–—]\s*/g, "-").trim());
       }
     }));
