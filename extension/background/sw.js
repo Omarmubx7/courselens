@@ -874,7 +874,6 @@ async function rebuild(crawl) {
 // A YouTube page the student asked to copy: its words, made once and cached like
 // any course video. One at a time, so two presses never start two readers.
 let webReading = "";
-const webTold = new Set();
 async function webVideo(url) {
   const [item] = HTTranscripts.collect([{ videos: [{ url }] }]);
   if (!item || !item.yt) return { state: "none" };
@@ -885,11 +884,11 @@ async function webVideo(url) {
   // No await between this check and taking the reader, or two videos could both take it.
   if (webReading) return { state: webReading === item.id ? "working" : "busy" };
   // Told once; the next press tries again. The record stays: a course export may need it.
-  if (failed && !webTold.has(key)) {
-    webTold.add(key);
+  // Kept on the record itself: the worker is stopped when idle and forgets variables.
+  if (failed && !failed.told) {
+    await chrome.storage.local.set({ [key]: Object.assign({}, failed, { told: true }) });
     return { state: "error", title: failed.title, fix: failed.fix };
   }
-  webTold.delete(key);
   webReading = item.id;
   (async () => {
     let session = null;
@@ -900,7 +899,7 @@ async function webVideo(url) {
       await chrome.storage.local.remove(key);
     } catch (e) {
       const why = HTErrors.explain((e && e.message) || "transcription failed");
-      await chrome.storage.local.set({ [key]: { name: item.title, title: why.title, fix: why.fix } });
+      await chrome.storage.local.set({ [key]: { name: item.title, title: why.title, fix: why.fix, steps: why.steps, action: why.action } });
     } finally {
       if (session) session.close();
       webReading = "";

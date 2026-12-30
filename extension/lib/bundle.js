@@ -150,7 +150,8 @@
     return (pages || []).some((p) => briefSources(p).some((s) => {
       const md = flat(s.md); // table pipes and bold marks sit between the label and its value
       return /BTEC\s+Unit\s*(?:ID|number|code)?[:\s]*\b(?:not\s+applicable|n\/?a|none|nil)\b/i.test(md) ||
-        /\bthis\s+(?:course|unit|module)\s+is\s+(?:not\s+(?:a\s+)?(?:Pearson\s+)?BTEC|(?:a\s+)?non[-\s]?BTEC)\b/i.test(md);
+        /\b(?:this|the)\s+(?:(?:course|unit|module)\s+)?is\s+(?:not\s+(?:a\s+)?(?:Pearson\s+)?BTEC|(?:a\s+)?non[-\s]?BTEC)\b/i.test(md) ||
+        /\b(?:course|unit|module)\s+type\s*:\s*non[-\s]?BTEC\b/i.test(md);
     }));
   }
 
@@ -570,7 +571,8 @@
   // A signed Declaration Form is a hard submission requirement in HTU briefs:
   // forgetting it can fail the whole hand-in, so surface it above Contents.
   function declarationNote(pages) {
-    const waived = /Declaration\s+Form[^.\n]{0,60}\b(?:not|no longer)\s+(?:be\s+)?(?:required|needed|necessary)\b|\bno\s+(?:signed\s+)?Declaration\s+Form\b|\b(?:do not|don't|no need to)\s+(?:sign|submit|upload|attach)\b[^.\n]{0,60}Declaration\s+Form/i;
+    // Only a real waiver. "Do not submit without a signed Declaration Form" demands it.
+    const waived = /Declaration\s+Form\s+(?:is\s+|are\s+)?(?:not|no longer)\s+(?:required|needed|necessary)\b|\bno\s+(?:signed\s+)?Declaration\s+Form\s+(?:is\s+)?(?:required|needed|necessary)\b|\b(?:no need to|do not need to|don't need to)\s+(?:sign|submit|upload|attach)\b(?:(?!without)[^.\n]){0,60}Declaration\s+Form/i;
     const hit = (pages || []).some((p) => briefSources(p).filter(isBriefLike).some((s) => {
       const md = flat(s.md);
       return /Declaration\s+Form/i.test(md) && /\b(?:sign|signature|signed)\b/i.test(md) && !waived.test(md);

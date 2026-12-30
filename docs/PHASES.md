@@ -398,3 +398,9 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] Brief reading: BTEC, Declaration Form and criteria wording are read more carefully
 - [x] A PDF page OCR could not read keeps its warning
 - [x] A failed web video keeps its record for the course export
+
+## 0.24.2: two fixes to 0.24.1
+
+- [x] "Do not submit without a signed Declaration Form" shows the hand-in check again
+- [x] A failed web video can be retried after the browser stopped the extension worker
+- [x] Landing-page popup and setup pictures show the new eye

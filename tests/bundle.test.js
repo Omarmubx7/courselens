@@ -574,4 +574,7 @@ test("review: a BTEC mention, a waived form and an unread page are not taken at 
   assert.equal(B.nonBtec(brief("This unit is not a Pearson BTEC unit.")), true);
   assert.equal(B.declarationNote(brief("A signed Declaration Form is not required for this assignment.")), "");
   assert.match(B.declarationNote(brief("Sign the Declaration Form and upload it.")), /Declaration Form is required/);
+  assert.match(B.declarationNote(brief("Do not submit without a signed Declaration Form.")), /is required/);
+  assert.match(B.declarationNote(brief("Submissions with no signed Declaration Form will not be marked.")), /is required/);
+  for (const t of ["This is not a BTEC unit.", "The course is non-BTEC.", "Course type: Non-BTEC"]) assert.equal(B.nonBtec(brief(t)), true, t);
 });

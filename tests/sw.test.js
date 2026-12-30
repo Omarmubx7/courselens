@@ -938,6 +938,9 @@ test("a YouTube page: a failure is told once with its fix, then can be tried aga
   const r = await h.send({ action: "webVideo", url });
   assert.equal(r.state, "error");
   assert.match(r.title, /private/i);
+  // "Already told" is stored: an MV3 worker restarted in between must still retry.
+  assert.equal(h.store["txerr:yt_dQw4w9WgXcQ"].told, true);
+  assert.ok(h.store["txerr:yt_dQw4w9WgXcQ"].steps);
   assert.equal((await h.send({ action: "webVideo", url })).state, "working");
 });
 
