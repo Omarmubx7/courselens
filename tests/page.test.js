@@ -32,3 +32,8 @@ test("a page with no article or main area is read from the body", () => {
   const w = page("<div><p>" + LONG + "</p></div><main>tiny</main>");
   assert.match(w.HTPage.read().markdown, /Routers forward packets/);
 });
+
+test("text the site hides with CSS is not copied", () => {
+  const w = page("<style>.off{display:none}.ghost{visibility:hidden}</style><article><p>" + LONG + "</p><div class='off'>collapsed</div><p class='ghost'>invisible</p></article>");
+  assert.doesNotMatch(w.HTPage.read().markdown, /collapsed|invisible/);
+});

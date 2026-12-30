@@ -565,3 +565,13 @@ test("a video file the reader cannot handle is still reported, not silently drop
     source_url: "https://e/pluginfile.php/1/clip.3gp", videos: [{ tag: "video", url: "https://e/pluginfile.php/1/clip.3gp" }] }] }, {});
   assert.match(md, /_Not readable here \(\.3gp\)/);
 });
+
+test("review: a BTEC mention, a waived form and an unread page are not taken at face value", () => {
+  const B = globalThis.HTBundle || require("../extension/lib/bundle.js");
+  const brief = (md) => [{ type: "resource", title: "Assignment brief", markdown: "# Assignment Brief\n\n" + md }];
+  assert.equal(B.nonBtec(brief("P1 Compare BTEC and non-BTEC qualifications.")), false);
+  assert.equal(B.nonBtec(brief("| **BTEC Unit ID** | Not applicable |")), true);
+  assert.equal(B.nonBtec(brief("This unit is not a Pearson BTEC unit.")), true);
+  assert.equal(B.declarationNote(brief("A signed Declaration Form is not required for this assignment.")), "");
+  assert.match(B.declarationNote(brief("Sign the Declaration Form and upload it.")), /Declaration Form is required/);
+});

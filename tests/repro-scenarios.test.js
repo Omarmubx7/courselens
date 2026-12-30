@@ -4,7 +4,7 @@
 // partial/offline/no-OCR helper states, >80 OCR job caps, and mixed PDFs).
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const HTOcr = require("../extension/lib/ocr");
@@ -215,7 +215,8 @@ test("Scenario E: course with >80 garbled PDFs still warns about every unread PD
   assert.match(md, /Data quality warning:\*\* 5 PDFs have garbled font encoding/);
 });
 
-test("Scenario F: host.py Vimeo/YouTube/Drive/upload/cache/ocr_pdf branches all behave safely", () => {
+const PY = ["python3", "python"].find((p) => spawnSync(p, ["-c", "pass"]).status === 0);
+test("Scenario F: host.py Vimeo/YouTube/Drive/upload/cache/ocr_pdf branches all behave safely", { skip: !PY && "Python is not installed" }, () => {
   const script = `
 import os, sys, tempfile, types
 sys.path.insert(0, os.path.abspath("tools/transcriber"))
@@ -298,8 +299,7 @@ with tempfile.TemporaryDirectory() as d:
     assert "Page 3:\\nOCR_FIXED" in out
 print("ALL_HOST_SCENARIOS_OK", file=sys.stderr, flush=True)
 `;
-  const python = process.platform === "win32" ? "python" : "python3";
-  const out = execFileSync(python, ["-c", script], {
+  const out = execFileSync(PY, ["-c", script], {
     cwd: path.resolve(__dirname, ".."),
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],

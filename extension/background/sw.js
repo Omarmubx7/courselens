@@ -226,6 +226,7 @@ async function buildBundle(crawl) {
 // One long-lived port per lane so each model loads once.
 // A helper that reports progress and then says nothing this long is stuck.
 const STALL_MS = 15 * 60 * 1000;
+const FIRST_MS = 60 * 60 * 1000; // no percent at all: a long download, or stuck
 function openSession() {
   let port = null;
   let seq = 0;
@@ -233,9 +234,14 @@ function openSession() {
   const stages = new Map();
 
   let watchdog = null;
-  // Armed only once the helper has sent a percent (older helpers are silent).
-  function kick(arm) {
-    if (!arm && !watchdog) return;
+  let percentSeen = false;
+  // Before the first percent the limit is generous (older helpers are silent);
+  // once percents come, silence for STALL_MS means stuck.
+  function kick(percent) {
+    if (percent) percentSeen = true;
+    if (percentSeen) watch(STALL_MS);
+  }
+  function watch(ms) {
     clearTimeout(watchdog);
     watchdog = setTimeout(() => {
       watchdog = null;
@@ -243,11 +249,12 @@ function openSession() {
       port = null;
       try { if (stuck) stuck.disconnect(); } catch (e) { /* already gone */ }
       failAll("stalled: the helper stopped answering");
-    }, STALL_MS);
+    }, ms);
   }
   function quiet() {
     clearTimeout(watchdog);
     watchdog = null;
+    percentSeen = false;
   }
 
   function failAll(message) {
@@ -301,6 +308,7 @@ function openSession() {
         waiters.set(id, { resolve, reject });
         try {
           p.postMessage(Object.assign({ id }, payload));
+          if (!watchdog) watch(FIRST_MS);
         } catch (e) {
           waiters.delete(id);
           stages.delete(id);
@@ -866,18 +874,22 @@ async function rebuild(crawl) {
 // A YouTube page the student asked to copy: its words, made once and cached like
 // any course video. One at a time, so two presses never start two readers.
 let webReading = "";
+const webTold = new Set();
 async function webVideo(url) {
   const [item] = HTTranscripts.collect([{ videos: [{ url }] }]);
   if (!item || !item.yt) return { state: "none" };
   const have = (await readTranscripts([item]))[item.id];
   if (have) return { state: "done", text: HTTranscripts.cleanText(have.text) };
-  if (webReading) return { state: webReading === item.id ? "working" : "busy" };
   const key = txErrKeyFor(item.id);
   const failed = (await chrome.storage.local.get(key))[key];
-  if (failed) {
-    await chrome.storage.local.remove(key); // told once; the next press tries again
+  // No await between this check and taking the reader, or two videos could both take it.
+  if (webReading) return { state: webReading === item.id ? "working" : "busy" };
+  // Told once; the next press tries again. The record stays: a course export may need it.
+  if (failed && !webTold.has(key)) {
+    webTold.add(key);
     return { state: "error", title: failed.title, fix: failed.fix };
   }
+  webTold.delete(key);
   webReading = item.id;
   (async () => {
     let session = null;
@@ -885,6 +897,7 @@ async function webVideo(url) {
       session = openSession();
       const res = await transcribeOne(session, item, () => {});
       await chrome.storage.local.set({ [txKeyFor(item.id)]: { id: item.id, title: item.title, text: res.text, source: res.source || "", at: new Date().toISOString() } });
+      await chrome.storage.local.remove(key);
     } catch (e) {
       const why = HTErrors.explain((e && e.message) || "transcription failed");
       await chrome.storage.local.set({ [key]: { name: item.title, title: why.title, fix: why.fix } });

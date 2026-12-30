@@ -389,3 +389,12 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] Each video problem shows numbered steps and one button (Try again, Set up the video reader, Refresh the page)
 - [x] Videos with the same problem share one card; all of them are listed
 - [x] A network hiccup is retried once by itself
+
+## 0.24.1: review fixes and the 3D eye everywhere
+
+- [x] Store pictures, link preview, icons and the site logo use the 3D eye
+- [x] A helper that never sends progress is stopped after an hour
+- [x] Copy this page leaves out what the site hides with CSS
+- [x] Brief reading: BTEC, Declaration Form and criteria wording are read more carefully
+- [x] A PDF page OCR could not read keeps its warning
+- [x] A failed web video keeps its record for the course export

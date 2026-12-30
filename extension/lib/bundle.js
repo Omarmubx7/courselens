@@ -95,7 +95,7 @@
     marks.forEach((mk, i) => {
       const end = i + 1 < marks.length ? marks[i + 1].at - (marks[i + 1].grade.length + String(marks[i + 1].num).length) : md.length;
       let text = md.slice(mk.at, end).replace(/^[:\s.)\]]+/, "");
-      text = text.split(/\n|\bLO\d\b|\bSCH-\d|\bFinal Assignment\b|\|/)[0].replace(/\s+/g, " ").replace(/(?:\s*-\s*)+$/, "").trim().slice(0, 300);
+      text = text.split(/\n|\bLO\d\b|\bSCH-\d|\bFinal Assignment(?=[ \t]*(?:[-|:]|\n|$))|\|/)[0].replace(/\s+/g, " ").replace(/(?:\s*-\s*)+$/, "").trim().slice(0, 300);
       if (text.length < 5) return;
       const have = criteria[mk.grade].find((c) => c.num === mk.num);
       if (!have) criteria[mk.grade].push({ num: mk.num, text });
@@ -141,14 +141,17 @@
     return "";
   }
 
+  const flat = (md) => String(md || "").replace(/[|*_]+/g, " ").replace(/[ \t]+/g, " ");
+
   // The brief says whether the course is actually a Pearson BTEC unit
   // ("BTEC Unit ID: Not applicable"). When it is not, the Pearson pack would
   // teach the AI grading rules that do not exist for this course.
   function nonBtec(pages) {
-    return (pages || []).some((p) => briefSources(p).some((s) =>
-      /BTEC\s+Unit\s*(?:ID|number|code)?[:\s]*\b(?:not\s+applicable|n\/?a|none|nil)\b/i.test(s.md) ||
-      /\bnot\s+(?:a\s+)?(?:Pearson\s+)?BTEC\b/i.test(s.md) ||
-      /\bnon[-\s]?BTEC\b/i.test(s.md)));
+    return (pages || []).some((p) => briefSources(p).some((s) => {
+      const md = flat(s.md); // table pipes and bold marks sit between the label and its value
+      return /BTEC\s+Unit\s*(?:ID|number|code)?[:\s]*\b(?:not\s+applicable|n\/?a|none|nil)\b/i.test(md) ||
+        /\bthis\s+(?:course|unit|module)\s+is\s+(?:not\s+(?:a\s+)?(?:Pearson\s+)?BTEC|(?:a\s+)?non[-\s]?BTEC)\b/i.test(md);
+    }));
   }
 
   // When the brief says the course is not BTEC: drop the Pearson criteria pack
@@ -179,7 +182,7 @@
     (pages || []).forEach((p, i) => {
       const crit = parseCriteria(p);
       if (!crit.length) return;
-      const key = crit.map((c) => c.label + ":" + c.text).join("\n").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const key = crit.map((c) => c.label + ":" + c.text).join("\n").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
       if (seen.has(key)) { seen.get(key).refs.push("§" + (i + 1)); return; }
       const entry = { refs: ["§" + (i + 1)], title: oneLine(p.title || "Assignment brief"), crit };
       seen.set(key, entry);
@@ -391,6 +394,16 @@
     return HTOcr.jobsFor(page).map((job) => ({ job, rec: ocr[job.id] })).filter((x) => x.rec && typeof x.rec.text === "string");
   }
 
+  // Broken pages (named in the PDF's header line) that OCR gave no words for.
+  function unreadPages(text, ocrText) {
+    const listed = /garbled text on pages? ([\d, ]+)/i.exec(String(text).split("\n")[0]);
+    const got = new Set(Array.from(String(ocrText).matchAll(/^Page (\d+):/gm), (m) => Number(m[1])));
+    if (!listed || !got.size) return [];
+    return listed[1].split(",").map(Number).filter((n) => n && !got.has(n));
+  }
+  const ocrText = (done, url) => done.filter((d) => d.job.url === String(url || "").split(/[?#]/)[0])
+    .map((d) => d.rec.text.trim()).join("\n\n");
+
   const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const IMAGE_NOTE = " _(image: not readable here; ask the student what it says)_";
 
@@ -424,8 +437,10 @@
         // Leave out only the broken pages; their words are in the OCR block below.
         const parts = text.split("\n\n");
         const clean = parts.slice(1).filter((t) => !HTOcr.isGarbledText(t));
-        if (!clean.length) return "PDF text (replaced by OCR below — original font encoding was garbled).";
-        return cleanPdfText([parts[0].replace(/; garbled text on pages? [\d, ]+, needs OCR/i, "; broken pages are read by OCR below")].concat(clean).join("\n\n"));
+        const lost = unreadPages(text, ocrText(done, url));
+        const warn = lost.length ? "_Warning: page " + lost.join(", ") + " of this PDF is garbled and OCR could not read it. Ask the student what it says; do not guess._\n\n" : "";
+        if (!clean.length) return warn + "PDF text (replaced by OCR below — original font encoding was garbled).";
+        return warn + cleanPdfText([parts[0].replace(/; garbled text on pages? [\d, ]+, needs OCR/i, "; broken pages are read by OCR below")].concat(clean).join("\n\n"));
       }
       return "_Warning: garbled font encoding detected in this PDF (needs local OCR). Do not rely on the broken symbols below; update and run the helper to read it accurately._\n\n" + cleanPdfText(thinNote(text, url));
     };
@@ -555,8 +570,11 @@
   // A signed Declaration Form is a hard submission requirement in HTU briefs:
   // forgetting it can fail the whole hand-in, so surface it above Contents.
   function declarationNote(pages) {
-    const hit = (pages || []).some((p) => briefSources(p).filter(isBriefLike).some((s) =>
-      /Declaration\s+Form/i.test(s.md) && /\b(?:sign|signature|signed)\b/i.test(s.md)));
+    const waived = /Declaration\s+Form[^.\n]{0,60}\b(?:not|no longer)\s+(?:be\s+)?(?:required|needed|necessary)\b|\bno\s+(?:signed\s+)?Declaration\s+Form\b|\b(?:do not|don't|no need to)\s+(?:sign|submit|upload|attach)\b[^.\n]{0,60}Declaration\s+Form/i;
+    const hit = (pages || []).some((p) => briefSources(p).filter(isBriefLike).some((s) => {
+      const md = flat(s.md);
+      return /Declaration\s+Form/i.test(md) && /\b(?:sign|signature|signed)\b/i.test(md) && !waived.test(md);
+    }));
     return hit ? "> **Hand-in check (from the brief):** a signed Declaration Form is required. Sign it and upload it with the submission as the brief specifies." : "";
   }
 
@@ -751,7 +769,7 @@
     const badPdfs = all.reduce((n, p) => {
       const hit = (text, url) => globalThis.HTOcr && HTOcr.isGarbledText && /^PDF text \(/.test(text || "") &&
         (/garbled text on pages? /i.test(String(text).split("\n")[0]) || HTOcr.isGarbledText(text)) &&
-        !ocrDone(p, ocr).some((d) => d.job.url === String(url || "").split(/[?#]/)[0] && d.rec.text.trim());
+        (!ocrText(ocrDone(p, ocr), url) || unreadPages(text, ocrText(ocrDone(p, ocr), url)).length > 0);
       return n + (hit(p.markdown, p.source_url) ? 1 : 0) + (p.files || []).filter((f) => hit(f.text, f.url)).length;
     }, 0);
     const quizzes = all.filter((p) => p.type === "quiz");

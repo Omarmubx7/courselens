@@ -60,7 +60,7 @@
     {
       match: /empty transcript/i,
       title: "No speech was detected in this video",
-      fix: "If the video is silent there is nothing to do. If people speak in it, watch it on the course page. The link stays in the course bundle.",
+      fix: "If the video is silent there is nothing to do. If people speak in it, watch it on the course page.",
     },
     {
       match: /session (has )?expired|sesskey/i,

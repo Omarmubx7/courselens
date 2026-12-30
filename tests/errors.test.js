@@ -14,7 +14,7 @@ const cases = [
   ["TypeError: Failed to fetch", /Cannot reach/i, /connection/i],
   ["QUOTA_BYTES quota exceeded", /local storage is full/i, /storage/i],
   ["could not download audio", /could not be downloaded/i, /setup again/],
-  ["empty transcript", /No speech/i, /bundle/],
+  ["empty transcript", /No speech/i, /course page/],
   ["A crawl is already running", /already running/i, /Cancel/],
 ];
 

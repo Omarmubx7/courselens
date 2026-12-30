@@ -67,7 +67,9 @@ function harness(opts) {
   };
   if (o.extra) Object.assign(chrome, o.extra);
   const sandbox = {
-    chrome, Promise, Date, console, String, Object, Array, JSON, Math, URL, setTimeout, clearTimeout, btoa,
+    chrome, Promise, Date, console, String, Object, Array, JSON, Math, URL, clearTimeout, btoa,
+    // The worker's long helper deadline must not keep the test process alive.
+    setTimeout: (fn, ms) => { const t = setTimeout(fn, ms); if (ms >= 60000) t.unref(); return t; },
     HT_AUTO_UPDATE_DISABLED: true,
     ...o.sandbox,
     fetch: o.fetch || (async () => ({ ok: false, status: 503, json: async () => ({}) })),
