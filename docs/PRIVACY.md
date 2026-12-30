@@ -13,8 +13,11 @@ CourseLens ("the extension") helps students export content they can already see 
 - **Another university**: CourseLens reads another Moodle site only after you press to allow that one site in your browser. It then works there as on HTU, without the HTU study rules.
 - **Google Docs and Drive** linked in a course: only if you allow it, read with your own Google sign-in, and kept on your computer.
 
+- **Any other website**: Copy this page: on any website, only when you press the button, CourseLens reads the page you are on (or just the text you selected) and puts it on your clipboard. On YouTube the video reader on your computer can also write what is said. Nothing is sent to us.
+
 ## What the extension never does
 - No analytics, no telemetry, no crash reporting, no ads, no tracking.
+- Supporting CourseLens is optional: payments happen on PayPal (or in your own bank app for CliQ), never in the extension.
 - No accounts, no sign-in, no server of its own.
 - The optional feedback form (courselens.mubx.dev/feedback) sends only what you type, plus the extension version, to the developer's email through Cloudflare when you press Send.
 - No cookies or credentials are read, stored or transmitted at any time. The extension never touches your session; the browser attaches it automatically because you are already signed in.

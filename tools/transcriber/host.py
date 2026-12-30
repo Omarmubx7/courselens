@@ -30,7 +30,7 @@ MAX_PAYLOAD = 900_000  # Chrome accepts 1 MB per host -> browser message
 # Helpers before 0.9.33 send no version at all; the extension then asks the
 # student to run the setup again. Keep in step with REQUIRED in setup/helper.js
 # and HELPER_REQUIRED in background/sw.js.
-HELPER_VERSION = 9
+HELPER_VERSION = 11
 
 # The student is using this computer while we work: take a share of the cores,
 # never all of them (two thirds stay free for Whisper, more for pictures).
@@ -222,13 +222,32 @@ def set_referer(value):
     _referer = v if re.fullmatch(r"https://[A-Za-z0-9.-]+/", v) else REFERER
 
 
+_ytdlp_log = ""  # what the last yt-dlp run printed, to say why it failed
+
+
 def ytdlp(*args):
-    return subprocess.run(
+    global _ytdlp_log
+    done = subprocess.run(
         [sys.executable, "-m", "yt_dlp", "--referer", _referer, "--no-playlist", *args],
         stdout=subprocess.DEVNULL,
-        stderr=sys.stderr,
+        stderr=subprocess.PIPE,
         check=False,
     )
+    _ytdlp_log = (done.stderr or b"").decode("utf-8", "replace")
+    sys.stderr.write(_ytdlp_log)
+    return done
+
+
+def download_error(log_text):
+    """The extension turns this line into a message the student can act on."""
+    errors = [line.strip() for line in log_text.splitlines() if line.startswith("ERROR:")]
+    return "could not download audio" + (": " + errors[-1][:300] if errors else "")
+
+
+def caption_order(names):
+    """The video's own language first: YouTube marks it "-orig", while a shorter
+    or earlier name can be a machine translation."""
+    return sorted(names, key=lambda n: ("-orig." not in n, len(n), n))
 
 
 def fetch_captions(url, workdir, langs="all"):
@@ -245,8 +264,7 @@ def fetch_captions(url, workdir, langs="all"):
         base,
         url,
     )
-    # The shortest name is the video's own language (cap.en.vtt before cap.en-ar.vtt).
-    for name in sorted((n for n in os.listdir(workdir) if n.startswith("cap") and n.endswith(".vtt")), key=lambda n: (len(n), n)):
+    for name in caption_order([n for n in os.listdir(workdir) if n.startswith("cap") and n.endswith(".vtt")]):
         text = vtt_to_text(os.path.join(workdir, name))
         if text:
             return text
@@ -618,6 +636,28 @@ def ocr_image(path):
         return _ocr_array(np.array(rgb))
 
 
+PRES_RE = re.compile(r"[\uFB50-\uFDFF\uFE70-\uFEFF]")
+PUA_REPL_RE = re.compile(r"[\uE000-\uF8FF\uFFFD]")
+GLUED_RE = re.compile(r"[\uFB50-\uFDFF\uFE70-\uFEFF][A-Za-z0-9%&*+^~`|\\@]|[A-Za-z0-9%&*+^~`|\\@][\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def is_garbled_text(text):
+    """True when a PDF's broken ToUnicode map turns Arabic/text into junk glyphs."""
+    t = re.sub(r"\s+", " ", text or "").strip()
+    if len(t) < 40:
+        return False
+    nospace = re.sub(r"\s+", "", t)
+    if len(PUA_REPL_RE.findall(nospace)) / max(1, len(nospace)) > 0.05:
+        return True
+    pres = len(PRES_RE.findall(t))
+    ar_total = pres + len(ARABIC_RE.findall(t))
+    if pres >= 10 and ar_total > 0:
+        pres_ratio = pres / ar_total
+        if pres_ratio > 0.35 and (len(GLUED_RE.findall(t)) >= 3 or pres_ratio > 0.5):
+            return True
+    return False
+
+
 def ocr_pdf(path, pages, item_id, msg_id):
     import fitz
     import numpy as np
@@ -633,9 +673,10 @@ def ocr_pdf(path, pages, item_id, msg_id):
                 continue
             stage(msg_id, "ocr", int(100 * i / len(wanted)))
             page = doc[n - 1]
-            # A page with real text (a PDF the browser failed to read) needs no OCR.
+            # A page with real text (a PDF the browser failed to read) needs no OCR;
+            # broken Arabic font maps still need EasyOCR on the rendered image.
             text = page.get_text().strip()
-            if len(text) < 80:
+            if len(text) < 80 or is_garbled_text(text):
                 pix = page.get_pixmap(dpi=150)
                 img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
                 if pix.n == 4:
@@ -688,7 +729,9 @@ def transcribe(msg):
     set_referer(video.get("referer"))
 
     cached = read_cache(video_id)
-    if cached and cached.get("text"):
+    # Vimeo auto-captions turn Arabic lectures into phonetic English gibberish;
+    # never reuse cached vimeo-captions.
+    if cached and cached.get("text") and cached.get("source") != "vimeo-captions":
         _drop_upload(_safe_id(video_id))
         return {"id": msg.get("id"), "ok": True, "id_hint": video_id, "cached": True,
                 "text": cached["text"], "source": cached.get("source", "cache"),
@@ -698,21 +741,26 @@ def transcribe(msg):
         return transcribe_upload(msg, video_id)
 
     url = player_url(video)
-    send({"type": "stage", "id": msg.get("id"), "stage": "captions"})
+    is_vimeo = not (video.get("yt") or video.get("drive") or video.get("page"))
     with tempfile.TemporaryDirectory() as workdir:
-        try:
-            # YouTube offers dozens of machine translations: ask for Arabic and English only.
-            text = fetch_captions(url, workdir, "ar.*,en.*" if video.get("yt") else "all")
-            source = "youtube-captions" if video.get("yt") else "vimeo-captions"
-        except Exception as exc:  # yt-dlp missing/broken: fall through to audio
-            log("captions failed:", exc)
-            text, source = "", ""
+        text, source = "", ""
+        # Skip Vimeo captions entirely: most lectures are Arabic and Vimeo's
+        # captions output phonetic English nonsense. Always transcribe with Whisper.
+        if not is_vimeo:
+            send({"type": "stage", "id": msg.get("id"), "stage": "captions"})
+            try:
+                # YouTube offers dozens of machine translations: ask for Arabic and English only.
+                text = fetch_captions(url, workdir, "ar.*,en.*" if video.get("yt") else "all")
+                source = "youtube-captions" if video.get("yt") else "captions"
+            except Exception as exc:  # yt-dlp missing/broken: fall through to audio
+                log("captions failed:", exc)
+                text, source = "", ""
 
         if not text:
             send({"type": "stage", "id": msg.get("id"), "stage": "download"})
             audio = fetch_audio(url, workdir)
             if not audio:
-                why = "could not download audio"
+                why = download_error(_ytdlp_log)
                 if video.get("drive"):
                     why += " (Google Drive: the video must be shared as 'anyone with the link')"
                 elif video.get("page"):

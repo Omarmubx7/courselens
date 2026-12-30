@@ -22,7 +22,7 @@ test("the study file restores terms in machine transcripts only", () => {
   const crawl = { courseId: "1", pages: [{ type: "lecture", title: "Routing", markdown: SLIDES, videos: [{ url }] }] };
   const file = (source) => bundleMarkdown(crawl, { transcripts: { 1098115072: { text: "الراوتر", source } } });
   assert.match(file("whisper:small"), /English terms restored from the course\)\s+الrouter/);
-  assert.match(file("vimeo-captions"), /\(vimeo-captions\)\s+الراوتر/);
+  assert.match(file("youtube-captions"), /\(youtube-captions\)\s+الراوتر/);
 });
 
 test("look-alike Arabic words are refused: vowel places, inner hamza, the w sound", () => {

@@ -310,3 +310,15 @@ test("a transcript pass started from the popup gets a card on the course page", 
   assert.match(card(), /Videos were not read/);
   assert.doesNotMatch(card(), /Course ready/);
 });
+
+test("an uploaded .mp4 resource is a video to transcribe, not an unreadable file", async () => {
+  const h = harness();
+  const MP4 = BASE + "/pluginfile.php/9/mod_resource/content/1/Activities%201-5.mp4";
+  await run(h, {
+    fetchDoc: async (url) => (url.includes("resource/view.php")
+      ? { contentType: "video/mp4", url: MP4, html: "", status: 200 }
+      : sampleFetcher(h.w)(url)),
+  });
+  const res = h.pages.find((p) => p.type === "resource");
+  assert.deepEqual(JSON.parse(JSON.stringify(res.videos)), [{ tag: "video", url: MP4 }]);
+});

@@ -52,6 +52,9 @@
     return r;
   }
   const fileKind = (url, type) => (globalThis.HTFiles ? HTFiles.kind(url, type) : (/\.pdf(\?|#|$)/i.test(url) || /application\/pdf/i.test(type || "") ? "pdf" : ""));
+  // A video or audio file uploaded to Moodle: the helper transcribes it, so it
+  // is listed as a video and its bytes are not read here.
+  const isMedia = (url, type) => /\.(mp4|m4v|mov|webm|mkv|avi|mp3|m4a|wav|ogg|oga|aac|flac)(\?|#|$)/i.test(url) || /^(video|audio)\//i.test(type || "");
   const MAX_ATTACHMENTS = 10; // per page
   // Lecture slides full of pictures are often 20 to 60 MB; text is all we keep.
   const MAX_FILE_MB = 200;
@@ -59,6 +62,9 @@
   // Pages with hardly any words are usually diagrams: say which, so the AI asks.
   const pictureNote = (pages) => (pages && pages.length
     ? "; almost no text on page" + (pages.length > 1 ? "s " : " ") + pages.join(", ") + ", probably pictures you cannot see" : "");
+  // Pages whose Arabic font map is broken extract as garbled symbols: flag for OCR.
+  const garbledNote = (pages) => (pages && pages.length
+    ? "; garbled text on page" + (pages.length > 1 ? "s " : " ") + pages.join(", ") + ", needs OCR" : "");
 
   // File bytes -> bundle text ("PDF text (…)" or "File text (…)").
   async function readBody(opts, res, kind) {
@@ -70,7 +76,7 @@
       if (kind === "pdf") {
         const extract = opts.extractPdf || (IS_FIREFOX ? (b) => backgroundRead(b, "pdf") : (globalThis.HTPdf && orBackground((b) => HTPdf.extractPdf(b), "pdf")));
         const ex = extract ? await extract(res.bytes) : null;
-        return ex && ex.markdown ? "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + pictureNote(ex.thinPages) + "):\n\n" + ex.markdown : failed;
+        return ex && ex.markdown ? "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + pictureNote(ex.thinPages) + garbledNote(ex.garbledPages) + "):\n\n" + ex.markdown : failed;
       }
       const extract = opts.extractFile || (IS_FIREFOX ? backgroundRead : (globalThis.HTFiles && orBackground((b, k) => HTFiles.extractFile(b, k), kind)));
       const ex = extract ? await extract(res.bytes, kind) : null;
@@ -156,6 +162,9 @@
       const m = /[?&]d=(\d+)/.exec(u);
       if (m && !seen.has(m[1]) && urls.length < MAX_DISCUSSIONS) { seen.add(m[1]); urls.push({ url: u, name: (a.textContent || "").replace(/\s+/g, " ").trim() }); }
     });
+    // Keep only the forum intro/prompt; drop the raw discussion index table
+    // (classmates' names, avatars, subscribe links) before appending real posts.
+    page.markdown = String(page.markdown || "").replace(/^\|\s*Status\s*\|\s*Discussion\s*\|[^\n]*(?:Started by|Last post|Subscribe)[^\n]*\n(?:\|[^\n]*\n?)*/gmi, "").replace(/\n{3,}/g, "\n\n").trim();
     for (const d of urls) {
       if (opts.shouldStop && opts.shouldStop()) break;
       await sleep(wait);
@@ -264,7 +273,7 @@
             activity_url: url,
             captured_at: new Date().toISOString(),
             markdown: kind && (res.bytes || res.tooBig) ? await readBody(opts, res, kind) : "",
-            videos: [],
+            videos: isMedia(res.url || url, res.contentType) ? [{ tag: "video", url: res.url || url }] : [],
             attachments: [{ name: cm.name || "file", url: res.url || url }],
             deadlines: [],
           };

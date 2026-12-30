@@ -3,6 +3,11 @@
 (function () {
   const RULES = [
     {
+      match: /needs the updated helper/i,
+      title: "Your video reader is out of date",
+      fix: "Run the video reader setup again: videos uploaded to eLearning need the new version.",
+    },
+    {
       match: /native messaging host is forbidden/i,
       title: "The video reader is set up for a different copy of CourseLens",
       fix: "Press 'Install the video reader…' here and open the file it downloads. Videos then start by themselves.",
@@ -13,19 +18,49 @@
       fix: "Press 'Install the video reader…' here and open the file it downloads. Videos then start by themselves.",
     },
     {
-      match: /whisper|yt[_-]?dlp|torch|model/i,
-      title: "Transcript helper is installed but broken",
-      fix: "Open 'Transcript helper setup…' in the popup → Check my installation. If Python/yt-dlp/whisper are missing, re-run install.ps1 (Windows) or install.sh (macOS/Linux); the installer repairs them.",
+      match: /private video|is private/i,
+      title: "The video is private",
+      fix: "Its owner has not shared it with you. Ask your lecturer to open the access, then press Get the missing videos.",
+    },
+    {
+      match: /confirm you.?re not a bot|sign in to|login required|needs a sign-in|members.only|age.restricted/i,
+      title: "The video site asked for a sign-in",
+      fix: "Press Get the missing videos again later. If it keeps failing, the video is only for signed-in viewers: watch it on the course page.",
+    },
+    {
+      match: /video (is )?unavailable|has been removed|video does not exist|HTTP Error 404/i,
+      title: "The video was removed or unavailable",
+      fix: "Open it on the course page. If it does not play there either, tell your lecturer the link is broken.",
+    },
+    {
+      match: /shared as 'anyone with the link'/i,
+      title: "The Google Drive video is not shared",
+      fix: "Ask whoever posted it to share it with 'anyone with the link', then press Get the missing videos.",
+    },
+    {
+      match: /download failed \(HTTP|not an eLearning|asked to sign in again|larger than \d+ MB/i,
+      title: "The video file could not be fetched",
+      fix: "Sign in to your eLearning site, check the file opens on the course page, then press Get the missing videos.",
+    },
+    {
+      match: /^stalled|helper stopped answering/i,
+      title: "The video reader stopped responding",
+      fix: "Keep the computer awake and press Get the missing videos. It carries on from where it stopped.",
     },
     {
       match: /could not download audio/i,
       title: "Video audio could not be downloaded",
-      fix: "Open the lecture in the course page and check the video still plays. Run the transcript helper setup again (it updates yt-dlp), then transcribe again. The video link stays in the bundle either way.",
+      fix: "Open the lecture on the course page and check the video still plays. Then run the video reader setup again (it updates the downloader) and press Get the missing videos.",
+    },
+    {
+      match: /whisper|yt[_-]?dlp|torch|model/i,
+      title: "Transcript helper is installed but broken",
+      fix: "Open the video reader setup from the popup, press Check my installation, and run the setup file again. It repairs what is missing.",
     },
     {
       match: /empty transcript/i,
       title: "No speech was detected in this video",
-      fix: "Nothing to transcribe for it; the link stays in the bundle. If it should have speech, check HTU_WHISPER_MODEL or try the video manually with tools/transcriber/selftest.py.",
+      fix: "If the video is silent there is nothing to do. If people speak in it, watch it on the course page. The link stays in the course bundle.",
     },
     {
       match: /session (has )?expired|sesskey/i,

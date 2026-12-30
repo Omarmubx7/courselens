@@ -67,3 +67,31 @@ test("course file without OCR results is unchanged", () => {
   assert.match(md, /image: not readable here/);
   assert.doesNotMatch(md, /Text read from pictures/);
 });
+
+test("garbled Arabic PDFs are queued for OCR and suppressed once OCR replaces them", () => {
+  const brokenText = "أﻫ ًﻼ &'ﻢ ) * +اﻟﺠ ﺰءاﻟﺜﺎ3* +ﻣﻦ ﻣ ﺴﺎق ﺑﻨﺎءاﻟﻤﻬﺎرات اﻟﺮﻗﻤ@ﺔ واﻟﻌﻤ ﻞاﻟﺤ ﺮ ﻫ ﻞ ﺣﺎوﻟ ﺖ ﻣﻦ ﻗHﻞأن ﺗHﺤ ﺚ ﻋ ﻦ ﻣﺪ ى أﻫﻤ@ﺔاﻟﻮ P+اﻟﺬا3R + ) * +ﺑﻨﺎء";
+  const badPdf = {
+    type: "resource", title: "M2 Intro", source_url: HTU + "/11/mod_resource/content/1/M2_Intro.pdf",
+    markdown: "PDF text (2/2 pages):\n\n" + brokenText,
+    videos: [], attachments: [], deadlines: [],
+  };
+  const jobs = HTOcr.collect([badPdf]);
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].kind, "pdf");
+  assert.equal(jobs[0].pages, null);
+
+  // Without OCR: warns loudly instead of passing broken symbols silently.
+  const warnMd = bundleMarkdown({ courseId: "1", courseTitle: "Elective", pages: [badPdf] }, {});
+  assert.match(warnMd, /Data quality warning:.*garbled font encoding/);
+  assert.match(warnMd, /Warning: garbled font encoding detected/);
+
+  // With OCR: raw garbled symbols are replaced by the clean OCR output.
+  const fixedMd = bundleMarkdown(
+    { courseId: "1", courseTitle: "Elective", pages: [badPdf] },
+    { ocr: { [jobs[0].id]: { text: "Page 1:\nأهلاً بكم في الجزء الثاني" } } }
+  );
+  assert.doesNotMatch(fixedMd, /Data quality warning:/);
+  assert.doesNotMatch(fixedMd, /اﻟﺠ ﺰءاﻟﺜﺎ3/);
+  assert.match(fixedMd, /replaced by OCR below/);
+  assert.match(fixedMd, /أهلاً بكم في الجزء الثاني/);
+});

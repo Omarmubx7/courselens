@@ -296,3 +296,90 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] Rounder, stronger glass in the popup and setup page
 - [x] Safety note with readable installer source; guard tests for permissions, remote code and new addresses
 - [ ] Owner: 2-step verification on Google, Mozilla and GitHub; Chrome "Verified CRX Uploads"
+
+## 0.18.0: reliable Arabic extraction, Whisper-only Vimeo, opt-in test report
+
+- [x] Disable Vimeo auto-captions (always Whisper); ignore legacy cached `vimeo-captions` in helper and background
+- [x] Helper version 10: `ocr_pdf()` detects garbled Arabic font encoding instead of short-circuiting on character count
+- [x] Detect garbled Arabic PDFs in `pdf.js` and route them to EasyOCR in `ocr.js`; replace raw garbled text once OCR runs and warn loudly otherwise
+- [x] Criteria target merges duplicate brief tables, rejects non-Pearson verbs, trims `Final Assignment - -` bleed, and parses `DD-Mon-YYYY` dates
+- [x] Strip Moodle forum discussion index tables and chrome (`Display mode`, `Permalink Reply`, `Top of Form`, `&nbsp;`)
+- [x] Temporary opt-in count-only test report button in popup, pre-filling `courselens.mubx.dev/feedback#report=` for user review (no automatic send, no private data) — removed in 0.19.0 after the transcriber stability check
+- [x] Sanitized end-to-end scenario tests (`tests/repro-scenarios.test.js`; `tests/test-report.test.js` removed with the feature in 0.19.0)
+- [x] Popup counts cached `vimeo-captions` as missing (same rule as the service worker), so the "missing video" retry re-runs Whisper on the bad transcripts already saved on the student's computer instead of copying the garbage again
+- [x] Quiz attempt status is read from the quiz page (attempts table, Status row, "submitted for grading" sentences); a captured quiz with no readable status shows "not captured — verify in eLearning", never a bare `-` that an AI reads as "not submitted"
+- [x] Brief submission date: labels Submission Date / Due date / Deadline / Closing date / Date and formats `02-Jan-2027`, `2nd January 2027`, `January 5, 2027`, `dd/mm/yyyy`
+- [x] A brief saying "BTEC Unit ID: Not applicable" (or "not a BTEC unit") drops the Pearson criteria pack, softens the BTEC wording in the HTU pack, and adds a Grading note: grade against the brief only
+- [x] Criteria merge ignores case and punctuation, so the same brief captured as both a page and a PDF merges into one table
+- [x] Sharing note when a course includes forum pages (classmates' posts and names) — separate from the data-quality warning
+- [x] htu-core v0.7.1: the AI is told to ignore any `vimeo-captions` block entirely
+- [x] htu-core v0.7.2: one `Data check` step before every reply, so the AI acts on the bundle's quality, grading, hand-in and sharing notes uniformly for every course
+- [x] Uniform QA self-check (`qualityCheck` in `lib/bundle.js`): the same rules drive the bundle's data-quality banner and the count-only test report; bad cached Vimeo captions are discarded from the bundle itself and never printed
+- [x] Real Moodle quiz attempts tables (`| Attempt | State | Grade | ... |` and `| State | Grade / 4.00 | Review |`) are parsed including glued `FinishedSubmitted` badges and the grade column
+- [x] Signed Declaration Form check and brief submission dates work on non-BTEC briefs (no P1/M1 criteria table needed)
+- [x] `garbledNote` added to `lib/filetext.js` PDF header (same as `content/crawl.js`), so garbled pages are routed to EasyOCR in both readers
+- [x] Planner popup test no longer rots (hard-coded past deadline replaced with a far-future date)
+
+## 0.19.0: production cleanup — temporary test report removed
+
+- [x] Transcriber stability check per `docs/TRANSCRIPT_STABILITY_TEST.md`: helper v10 in all three places, 128 cached transcripts all `whisper:small`, 0 `vimeo-captions` in cache or bundles, 0 garbled/phonetic texts, bundles carry real transcript headers and clean quiz status
+- [x] Owner confirmed: temporary test report removed — `#testCard` and its handlers gone from the popup, `extension/lib/test-report.js` and `tests/test-report.test.js` deleted, `#prefillNote` and the `#report=` hash prefill removed from the feedback page
+- [x] `qualityCheck` / `submissionState` in `lib/bundle.js` stay: the permanent QA self-check behind every bundle's data-quality banner
+- [x] Version bumped for both stores (Chrome zip and Firefox zip are built from the same manifest)
+
+## 0.19.1: skipped videos and clear failure reasons
+
+- [x] A video or audio file posted as a resource is listed as a video and transcribed (it was tagged "not readable")
+- [x] A failed video shows its name, reason and fix in the popup, and the reason in the course file; kept under `txerr:<videoId>`
+- [x] Helper passes on the yt-dlp error line (private, removed, sign-in)
+- [x] Saving as a file says to wait for the download and what `.crdownload` means
+- [x] The save after reading no longer overwrites what a running video pass wrote
+
+## 0.19.2: one bad video no longer stops the rest (helper v11)
+
+- [x] A 404 or 403 on one video is that video's failure, not a missing helper
+- [x] Real yt-dlp lines (private, sign-in) match their own message, not "helper broken"; advice is in plain words
+- [x] The course file says why videos are missing: still being done (N of M), stopped, or the reader could not run
+- [x] YouTube captions in the video's own language are preferred over a translated track
+- [x] Broken characters are dropped from transcripts; more brief command verbs get a Verb cell
+- [x] Helper version 11: students run the helper setup again to get download reasons
+
+## 0.20.0: a quiet Support link
+
+- [x] "Support" in the popup footer unfolds one line: tip on PayPal, or CliQ as a backup. No popup, no reminder
+- [x] Privacy policy (docs and site) says payments happen on PayPal or the bank app, never in the extension
+
+## 0.20.1: review fixes and a reason on the update notice
+
+- [x] A PDF with one broken page keeps its clean pages when OCR reads the broken one
+- [x] A quiz result is kept when the attempts table ends with a row that has no state
+- [x] Only a labelled deadline is reported, not any "Date:" on the brief
+- [x] A media file the reader cannot handle is listed as not readable instead of disappearing
+- [x] The finished course file no longer says videos are still being turned into text
+- [x] Saving a page or finishing the reading no longer overwrites what the video pass wrote
+- [x] Deleting a course deletes its stored video failure reasons
+- [x] The update screen (English and Arabic) and the popup say why the video reader needs updating
+
+## 0.21.0: Copy this page, anywhere
+
+- [x] "Copy this page" on any website, with no new permission (`activeTab`); selected text only, if something is selected
+- [x] On a YouTube video the reader writes what is said; press again to get it
+
+## 0.22.0: a calmer popup
+
+- [x] Flat, readable look; one filled button per screen; Portal and Teams side by side
+- [x] Course and page tools are hidden on other websites
+- [x] The progress bar shows while a course is read
+
+## 0.22.1: wording and two screens
+
+- [x] The footer link says "Tip", so it is not read as technical support
+- [x] "Use CourseLens here" stays the main button on a new university; after copying only one filled button
+
+## 0.23.0: Apple-style look
+
+- [x] Popup, setup page, picture-pages page and portal panels share one Apple-style look; no behaviour changed
+
+## 0.23.1: one colour per platform
+
+- [x] The whole screen is tinted red (eLearning), blue (Portal) or purple (Teams), not only the main button

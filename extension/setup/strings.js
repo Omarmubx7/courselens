@@ -41,7 +41,7 @@
       kName: "Name", kMajor: "Major", kAi: "AI", kLang: "Answers in", kVid: "Lecture videos",
       vOk: "✓ Installed", vNo: "Not installed", vWait: "Installing…", vCheck: "Checking…", how: "How to use",
       updQ: "Update your video reader", updBtn: "Update now", vOld: "Update needed",
-      updP: "CourseLens now uses less memory on small laptops. Your video reader needs a quick update for that.",
+      updP: "Here is why: a video that fails now says why and what to do. Vimeo's own captions were often wrong, so videos are now turned into text from their sound. Broken Arabic text in some PDFs can now be read.",
       updNote: "Same one-click installer as before. Your captured courses stay. It only downloads what is missing.",
     },
     ar: {
@@ -83,7 +83,7 @@
       kName: "الاسم", kMajor: "التخصص", kAi: "الذكاء الاصطناعي", kLang: "لغة الإجابات", kVid: "فيديوهات المحاضرات",
       vOk: "✓ مثبّت", vNo: "مش مثبّت", vWait: "عم يتثبّت…", vCheck: "عم نفحص…", how: "طريقة الاستخدام",
       updQ: "حدّث قارئ الفيديو", updBtn: "حدّث الآن", vOld: "بحاجة تحديث",
-      updP: "CourseLens صار يستهلك ذاكرة أقل على اللابتوبات الضعيفة. قارئ الفيديو بدو تحديث سريع.",
+      updP: "وهاد ليش: الفيديو اللي ما بيشتغل صار يحكيلك السبب وشو تعمل. ترجمة Vimeo التلقائية كانت كتير غلط، فصرنا نكتب الفيديو من الصوت نفسه. والنص العربي المخربط ببعض ملفات PDF صار ينقرا.",
       updNote: "نفس ملف التثبيت بضغطة وحدة. المساقات اللي حفظتها بتضل. بينزّل بس الإشي الناقص.",
     },
   };

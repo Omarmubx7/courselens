@@ -43,6 +43,9 @@
 
   const pictureNote = (pages) => (pages && pages.length
     ? "; almost no text on page" + (pages.length > 1 ? "s " : " ") + pages.join(", ") + ", probably pictures you cannot see" : "");
+  // Same note as content/crawl.js: broken Arabic font maps need EasyOCR.
+  const garbledNote = (pages) => (pages && pages.length
+    ? "; garbled text on page" + (pages.length > 1 ? "s " : " ") + pages.join(", ") + ", needs OCR" : "");
 
   // Comma/table files can be huge: keep the header and the first rows, say how many were cut.
   function headLines(bytes, n) {
@@ -70,7 +73,7 @@
         const ex = extract ? await extract(bytes) : null;
         if (ex && ex.markdown) {
           md = ex.markdown;
-          info = "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + pictureNote(ex.thinPages) + ")";
+          info = "PDF text (" + ex.pages + "/" + ex.pageCount + " pages" + (ex.truncated ? ", truncated" : "") + pictureNote(ex.thinPages) + garbledNote(ex.garbledPages) + ")";
         }
       } else {
         const extract = o.extractFile || (IS_FIREFOX ? backgroundRead : (globalThis.HTFiles && orBackground((b, k) => HTFiles.extractFile(b, k), kind)));

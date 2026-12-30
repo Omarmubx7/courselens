@@ -3,7 +3,7 @@
 // transcripts come from a local native host (yt-dlp + Whisper) - no cloud, no keys.
 // Chrome runs this as a service worker; Firefox loads the libs first via
 // background.scripts (see tools/store/package.js), where importScripts is absent.
-if (typeof importScripts === "function") importScripts("../lib/debug.js", "../lib/site.js", "../lib/office.js", "../lib/terms.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js", "../lib/progress.js", "../lib/updates.js");
+if (typeof importScripts === "function") importScripts("../lib/debug.js", "../lib/site.js", "../lib/office.js", "../lib/terms.js", "../lib/bundle.js", "../lib/transcripts.js", "../lib/ocr.js", "../lib/auto-update.js", "../lib/progress.js", "../lib/updates.js", "../lib/errors.js");
 
 const dbg = (event, data) => { if (globalThis.HTDebug) HTDebug.log(event, data); };
 if (globalThis.HTDebug) HTDebug.start("background", true);
@@ -17,6 +17,8 @@ const MCP_PORT = 18765;
 const keyFor = (courseId) => "crawl:" + courseId;
 const bundleKeyFor = (courseId) => "bundle:" + courseId;
 const txKeyFor = (videoId) => "tx:" + videoId;
+// Why a video has no words yet. Its own key, so no course save can overwrite it.
+const txErrKeyFor = (videoId) => "txerr:" + videoId;
 const mcpKey = "mcp:approved";
 
 function blankCrawl(courseId, courseTitle) {
@@ -178,7 +180,9 @@ async function readTranscripts(videos) {
   const out = {};
   (videos || []).forEach((v) => {
     const rec = found[txKeyFor(v.id)];
-    if (rec && rec.text) out[v.id] = rec;
+    // Vimeo auto-captions are disabled (they turn Arabic into phonetic English);
+    // treat cached vimeo-captions as missing so Whisper re-transcribes them.
+    if (rec && rec.text && rec.source !== "vimeo-captions") out[v.id] = rec;
   });
   return out;
 }
@@ -198,7 +202,10 @@ async function buildBundle(crawl) {
   const videos = HTTranscripts.collect(crawl.pages);
   const transcripts = await readTranscripts(videos);
   const ocr = await readOcr(HTOcr.collect(crawl.pages));
-  const markdown = HTBundle.bundleMarkdown(crawl, { pack: await packText(HTBundle.courseCode(crawl.courseTitle || ""), HTBundle.homeUrl(crawl)), transcripts, ocr });
+  const errs = videos.length ? await chrome.storage.local.get(videos.map((v) => txErrKeyFor(v.id))) : {};
+  const videoErrors = {};
+  videos.forEach((v) => { if (errs[txErrKeyFor(v.id)]) videoErrors[v.id] = errs[txErrKeyFor(v.id)]; });
+  const markdown = HTBundle.bundleMarkdown(Object.assign({}, crawl, { videoErrors }), { pack: await packText(HTBundle.courseCode(crawl.courseTitle || ""), HTBundle.homeUrl(crawl)), transcripts, ocr });
   const record = {
     courseId: String(crawl.courseId),
     builtAt: new Date().toISOString(),
@@ -368,6 +375,8 @@ async function missingTranscripts(crawl) {
 // The helper itself is unusable (not installed, crashed, wrong ID): stop the
 // pass. Anything else is about one video, so skip it and keep going.
 function isFatalHostError(message) {
+  // A message about one video can quote "404: Not Found" or "403: Forbidden".
+  if (/^could not download audio|download failed \(HTTP/i.test(message || "")) return false;
   return /native|host (has )?exited|disconnected|not found|forbidden|access.*denied|cancelled/i.test(message || "");
 }
 
@@ -544,7 +553,7 @@ function helperRam(session) {
 // popup says so.
 async function noteReader(version) {
   // Only a notice: a failed write must not stop the videos.
-  try { await chrome.storage.local.set({ readerNewer: Number(version) > HELPER_REQUIRED }); } catch (e) { console.error("reader notice:", e); }
+  try { await chrome.storage.local.set({ readerVersion: Number(version) || 0, readerNewer: Number(version) > HELPER_REQUIRED }); } catch (e) { console.error("reader notice:", e); }
 }
 
 // Videos and pictures of the course as it is now, with what is already read.
@@ -722,6 +731,7 @@ async function transcribeCourse(first) {
               : { [txKeyFor(item.id)]: { id: item.id, title: item.title, text: res.text, source: res.source || "", at: new Date().toISOString() } });
             await chrome.storage.local.remove(tryKeyFor(item.id));
             handled.add(item.id);
+            if (!item.ocr) await chrome.storage.local.remove(txErrKeyFor(item.id));
             dbg("job done", { id: item.id, ms: Date.now() - began, source: res.source, textChars: (res.text || "").length });
             now[line] = null;
             state = await courseJobs(crawl);
@@ -751,6 +761,10 @@ async function transcribeCourse(first) {
             if (item.ocr) ocrFailed += 1; else failed += 1;
             lastError = msg;
             handled.add(item.id);
+            if (!item.ocr) {
+              const why = HTErrors.explain(msg);
+              await chrome.storage.local.set({ [txErrKeyFor(item.id)]: { name: item.title, title: why.title, fix: why.fix } });
+            }
             await report();
           }
         }
@@ -776,7 +790,13 @@ async function transcribeCourse(first) {
     if (transcribeCancelled) notes.splice(0, notes.length, "Stopped by you; re-crawl to finish the rest.");
 
     const reading = crawl.status === "running";
-    if (!reading) await buildBundle(crawl);
+    // Built as the course will read once the pass is over, not as "still working".
+    if (!reading) {
+      const final = Object.assign({}, crawl, { status: "done", transcribeError: fatal || "", transcribeNote: notes.join(" ") });
+      await buildBundle(final);
+      crawl.bundle = final.bundle;
+      crawl.transcriptCount = final.transcriptCount;
+    }
     const count = Object.keys(state.have).length;
     return await patch(id, (c) => {
       if (!reading) { c.bundle = crawl.bundle; c.transcriptCount = crawl.transcriptCount; }
@@ -840,6 +860,39 @@ async function rebuild(crawl) {
   return save(crawl);
 }
 
+// A YouTube page the student asked to copy: its words, made once and cached like
+// any course video. One at a time, so two presses never start two readers.
+let webReading = "";
+async function webVideo(url) {
+  const [item] = HTTranscripts.collect([{ videos: [{ url }] }]);
+  if (!item || !item.yt) return { state: "none" };
+  const have = (await readTranscripts([item]))[item.id];
+  if (have) return { state: "done", text: HTTranscripts.cleanText(have.text) };
+  if (webReading) return { state: webReading === item.id ? "working" : "busy" };
+  const key = txErrKeyFor(item.id);
+  const failed = (await chrome.storage.local.get(key))[key];
+  if (failed) {
+    await chrome.storage.local.remove(key); // told once; the next press tries again
+    return { state: "error", title: failed.title, fix: failed.fix };
+  }
+  webReading = item.id;
+  (async () => {
+    let session = null;
+    try {
+      session = openSession();
+      const res = await transcribeOne(session, item, () => {});
+      await chrome.storage.local.set({ [txKeyFor(item.id)]: { id: item.id, title: item.title, text: res.text, source: res.source || "", at: new Date().toISOString() } });
+    } catch (e) {
+      const why = HTErrors.explain((e && e.message) || "transcription failed");
+      await chrome.storage.local.set({ [key]: { name: item.title, title: why.title, fix: why.fix } });
+    } finally {
+      if (session) session.close();
+      webReading = "";
+    }
+  })();
+  return { state: "working" };
+}
+
 async function handle(msg) {
   const courseId = msg.courseId ? String(msg.courseId) : "";
   if (msg.action === "crawlGet") return readCrawl(courseId);
@@ -851,7 +904,9 @@ async function handle(msg) {
   }
   if (msg.action === "crawlClear") {
     if (courseId) {
-      await chrome.storage.local.remove([keyFor(courseId), bundleKeyFor(courseId), HTProgress.keyFor(courseId)]);
+      const gone = await readCrawl(courseId);
+      const reasons = HTTranscripts.collect((gone && gone.pages) || []).map((v) => txErrKeyFor(v.id));
+      await chrome.storage.local.remove([keyFor(courseId), bundleKeyFor(courseId), HTProgress.keyFor(courseId), ...reasons]);
       await clearBadge();
     }
     return { ok: true };
@@ -946,14 +1001,22 @@ async function handle(msg) {
       return crawl;
     }
     case "crawlPage": {
-      if (!crawl) crawl = blankCrawl(courseId);
       const page = msg.page || {};
       const url = page.source_url || "";
-      if (!url || !crawl.pages.some((p) => p && p.source_url === url)) crawl.pages.push(page);
-      if (page.type === "course_home" && page.title && !crawl.courseTitle) crawl.courseTitle = page.title;
-      crawl.status = "running";
-      crawl.error = "";
-      crawl = await save(crawl);
+      const add = (c) => {
+        if (!url || !c.pages.some((p) => p && p.source_url === url)) c.pages = c.pages.concat([page]);
+        if (page.type === "course_home" && page.title && !c.courseTitle) c.courseTitle = page.title;
+        c.status = "running";
+        c.error = "";
+        c.updatedAt = new Date().toISOString();
+      };
+      // patch() reads and writes in one step, so the video pass is never overwritten.
+      crawl = await patch(courseId, add);
+      if (!crawl) {
+        const fresh = blankCrawl(courseId);
+        add(fresh);
+        crawl = await save(fresh);
+      }
       if ((page.videos || []).length) crawl = (await noteLines(courseId)) || crawl;
       // Videos hosted elsewhere are transcribed while the reading goes on.
       if (!crawl.transcribeError && HTTranscripts.collect([page]).some((v) => !v.file)) {
@@ -975,17 +1038,20 @@ async function handle(msg) {
       const auto = msg.action === "crawlDone" && (crawl.pages || []).length ? await autoConfig() : null;
       const more = !!auto && auto.transcribe !== false;
       if (more && (await missingTranscripts(crawl))) crawl.status = "transcribing";
-      crawl = await save(crawl);
+      // Change only these fields: the video pass may have written since we read.
+      const { status, extVersion, error } = crawl;
+      const finish = (c) => Object.assign(c, { status, extVersion, error, current: "" });
+      crawl = (await patch(courseId, finish)) || (await save(crawl));
 
       // Build the unified bundle as soon as the course is captured (also for
       // cancelled crawls, so partial notes are still usable).
       if (crawl.status !== "error" && (crawl.pages || []).length) {
         try {
           await buildBundle(crawl);
-          await save(crawl);
+          await patch(courseId, (c) => { c.bundle = crawl.bundle; c.transcriptCount = crawl.transcriptCount; delete c.bundleError; });
         } catch (e) {
-          crawl.bundleError = (e && e.message) || String(e);
-          await save(crawl);
+          const bundleError = (e && e.message) || String(e);
+          await patch(courseId, (c) => { c.bundleError = bundleError; });
         }
       }
       // A finished course gets the local transcript pass. It's queued so each
@@ -1375,13 +1441,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch((e) => sendResponse({ error: e && e.message ? e.message : String(e) }));
     return true;
   }
+  if (msg.action === "webVideo") {
+    webVideo(String(msg.url || "")).then(sendResponse, (e) => sendResponse({ state: "error", title: "The video could not be read", fix: (e && e.message) || String(e) }));
+    return true;
+  }
   // Firefox only: the crawl hands files here because pdf.js can't run in its
   // content scripts. Runs beside the crawl queue so it never blocks it.
   if (msg.action === "fileExtract") {
     const isPdf = msg.kind === "pdf";
     if (isPdf && !globalThis.HTPdf) { sendResponse({ error: "PDF reader not available here" }); return; }
     (isPdf ? HTPdf.extractPdf(msg.bytes) : HTFiles.extractFile(msg.bytes, msg.kind))
-      .then((r) => sendResponse({ markdown: r.markdown, pages: r.pages, pageCount: r.pageCount, truncated: r.truncated, thinPages: r.thinPages }))
+      .then((r) => sendResponse({ markdown: r.markdown, pages: r.pages, pageCount: r.pageCount, truncated: r.truncated, thinPages: r.thinPages, garbledPages: r.garbledPages }))
       .catch((e) => sendResponse({ error: e && e.message ? e.message : String(e) }));
     return true;
   }
@@ -1404,7 +1474,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // The helper version this extension needs (host.py HELPER_VERSION).
-const HELPER_REQUIRED = 9;
+const HELPER_REQUIRED = 11;
 
 // Asks the installed helper which version it is. Resolves "none" (not
 // installed or not starting), "old" or "current"; never rejects.

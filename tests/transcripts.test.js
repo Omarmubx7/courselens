@@ -55,3 +55,8 @@ test("cleanText collapses caption line breaks", () => {
   assert.equal(cleanText("  hello\n\nworld\tagain  "), "hello world again");
 });
 
+
+test("cleanText drops the replacement characters Whisper sometimes emits", () => {
+  const { cleanText } = require("../extension/lib/transcripts");
+  assert.equal(cleanText("الحر\uFFFD عن الخط \uFFFD ok"), "الحر عن الخط ok");
+});

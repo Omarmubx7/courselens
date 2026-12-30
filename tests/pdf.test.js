@@ -73,3 +73,14 @@ test("reading a PDF leaves the caller's bytes alone, so a second reader can stil
   delete globalThis.pdfjsLib;
   delete globalThis.HTPdf;
 });
+
+test("pages with broken Arabic Presentation Forms font maps are flagged as garbled", () => {
+  const { garbled, isGarbledPage } = require("../extension/lib/pdf");
+  const broken = "أﻫ ًﻼ &'ﻢ ) * +اﻟﺠ ﺰءاﻟﺜﺎ3* +ﻣﻦ ﻣ ﺴﺎق ﺑﻨﺎءاﻟﻤﻬﺎرات اﻟﺮﻗﻤ@ﺔ واﻟﻌﻤ ﻞاﻟﺤ ﺮ ﻫ ﻞ ﺣﺎوﻟ ﺖ ﻣﻦ ﻗHﻞأن ﺗHﺤ ﺚ ﻋ ﻦ ﻣﺪ ى أﻫﻤ@ﺔاﻟﻮ P+اﻟﺬا3R + ) * +ﺑﻨﺎء";
+  const cleanArabic = "مرحباً بكم في مساق بناء المهارات الرقمية والعمل الحر، سنتعلم اليوم أساسيات التصميم الجرافيكي ونظرية الألوان.";
+  const cleanEnglish = "Chapter 1: Introduction to Computer Networks and OSI Reference Model protocols.";
+  assert.equal(isGarbledPage(broken), true);
+  assert.equal(isGarbledPage(cleanArabic), false);
+  assert.equal(isGarbledPage(cleanEnglish), false);
+  assert.deepEqual(garbled([cleanArabic, broken, cleanEnglish]), [2]);
+});

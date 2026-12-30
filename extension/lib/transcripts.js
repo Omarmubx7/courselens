@@ -86,6 +86,7 @@
   function cleanText(text) {
     return String(text || "")
       .replace(/&(?:rlm|lrm);|[\u200e\u200f\u202a-\u202e]/g, "")
+      .replace(/\uFFFD/g, "")
       .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
       .replace(/\s+/g, " ").trim();
   }

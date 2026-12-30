@@ -29,7 +29,7 @@ test("the shipped code names no unknown internet address", () => {
   const known = new Set(("elearning.htu.edu.jo elearning.zu.edu.jo sis.htu.edu.jo hatuniversity.sharepoint.com hatuniversity-my.sharepoint.com " +
     "teams.microsoft.com teams.cloud.microsoft drive.google.com drive.usercontent.google.com docs.google.com www.youtube.com player.vimeo.com " +
     "download.pytorch.org www.python.org aka.ms github.com api.github.com courselens.mubx.dev www.w3.org chromewebstore.google.com addons.mozilla.org " +
-    "chatgpt.com claude.ai gemini.google.com copilot.microsoft.com chat.deepseek.com elearning.").split(" "));
+    "chatgpt.com claude.ai gemini.google.com copilot.microsoft.com chat.deepseek.com www.paypal.com elearning.").split(" "));
   for (const [name, text] of files) {
     for (const [, host] of text.matchAll(/https?:\/\/([a-zA-Z0-9.-]+\.[a-zA-Z0-9-]*)/g)) {
       assert.ok(known.has(host.toLowerCase()), name + " names " + host);
