@@ -248,15 +248,15 @@ function heroState() {
       return { title: "Capture stopped", sub: ex.title + " — " + ex.fix, go: "Try again", act: "teamsrun" };
     }
     const line = s ? plural(s.posts || 0, "post") + " · " + plural(s.files || 0, "file") + (s.filesNote ? ". " + s.filesNote : "") : "";
-    if (!s) return { title: "Teams channel", sub: "Opening a team's channel starts the capture by itself (posts, files and assignment files). Read-only: nothing is posted or clicked.", go: "Copy Teams channel for AI", act: "teams", save: true };
+    if (!s) return { title: "Teams channel", sub: "Open a team's channel, then press Start on the card (posts, files and assignment files). Read-only: nothing is posted or clicked.", go: "Copy Teams channel for AI", act: "teams", save: true };
     return { title: s.status === "cancelled" ? "Team partly captured" : "Team ready", sub: line, go: "Copy Teams channel for AI", act: "teams", save: true };
   }
   if (newUni(url)) {
     return { title: "Your university: " + HTSite.displayName(newUni(url)), sub: "Press the button, then Allow. CourseLens will read your courses here.", go: "Use CourseLens here", act: "adduni" };
   }
   if (!isElearning(url)) {
-    if (customSites.length) return { title: "Open your eLearning", sub: "Sign in and open any course. CourseLens captures it for you automatically.", go: "Open eLearning", act: "open" };
-    return { title: "Open your HTU eLearning", sub: "Sign in and open any course. CourseLens captures it for you automatically.", go: "Open eLearning", act: "open" };
+    if (customSites.length) return { title: "Open your eLearning", sub: "Sign in, open any course and press Start.", go: "Open eLearning", act: "open" };
+    return { title: "Open your HTU eLearning", sub: "Sign in, open any course and press Start.", go: "Open eLearning", act: "open" };
   }
   if (!current.courseId) {
     return { title: "This page", sub: onCustomSite(url) ? "Copies it with study notes, ready to paste into your AI." : "Copies it with HTU/Pearson context, ready to paste into your AI.", go: "Copy page for AI", act: "page", save: true };
@@ -264,7 +264,7 @@ function heroState() {
   const c = current.crawl;
   const pages = c && c.pages ? c.pages.length : 0;
   const broken = c && c.transcribeError ? HTErrors.explain(c.transcribeError).title + "." : "";
-  if (crawlNeedsReload) return { title: "Page needs a refresh", sub: "Reload the course page and CourseLens will start.", go: "Reload page", act: "crawl" };
+  if (crawlNeedsReload) return { title: "Page needs a refresh", sub: "Press the button to reload the course page and start.", go: "Reload page", act: "crawl" };
   if (crawlPending) return { title: "Starting…", sub: crawlPendingLabel, go: "Starting…", disabled: true, pct: 0 };
   if (c && isStale(c)) {
     return { title: "Capture was interrupted", sub: "The course tab was closed or reloaded. Continue from where it stopped.", go: "Continue capture", act: "crawl" };
@@ -308,7 +308,7 @@ function heroState() {
   }
   const partial = c.status !== "done";
   if (!partial && VERSION && c.extVersion !== VERSION) {
-    return { title: "Course ready", sub: line + ". It gets the newest fixes by itself when you open the course page again.", go: "Copy course for AI", act: "course", save: true };
+    return { title: "Course ready", sub: line + ". Open the course page and press Start to get the newest fixes.", go: "Copy course for AI", act: "course", save: true };
   }
   const gap = missingNote();
   if (gap) return { title: partial ? "Course partly captured" : "Pages ready, some words missing", sub: line + ". " + gap + (broken ? " " + broken : " Use the button below to try them again."), go: "Copy course for AI", act: "course", save: true };
@@ -477,7 +477,8 @@ $("txgo").onclick = () => exclusive("txgo", async () => {
 const RETRY_AFTER_MS = 3 * 60 * 1000;
 async function maybeAutoTranscribe() {
   const c = current.crawl;
-  if (!c || (c.status !== "done" && c.status !== "cancelled")) return;
+  // "cancelled" is a student's Stop: nothing starts again until they ask.
+  if (!c || c.status !== "done") return;
   if (c.transcribeNote && /Stopped by you/.test(c.transcribeNote)) return;
   if (!(await countMissing())) return;
   const last = Date.parse(c.transcribeAt || "") || 0;
@@ -701,8 +702,8 @@ async function renderTeamsCard() {
   if (!on) $("teamscard").style.display = "";
   $("teamsallow").textContent = "Allow Teams access";
   $("teamsinfo").textContent = on
-    ? "Teams is on automatically. Open a class team's channel: CourseLens reads its posts, files and assignment files by itself."
-    : "Your browser has not allowed CourseLens on Microsoft Teams yet. Allow it once and class teams are read automatically. Read-only.";
+    ? "Teams is on. Open a class team's channel and press Start: CourseLens reads its posts, files and assignment files."
+    : "Your browser has not allowed CourseLens on Microsoft Teams yet. Allow it once, then press Start in any class team. Read-only.";
 }
 
 // Must be called straight from the click for the browser to show its prompt.
@@ -714,7 +715,7 @@ $("teamsallow").onclick = () => chrome.permissions.request({ origins: TEAMS_ORIG
     if (TEAMS_RE.test(current.tab.url || "")) {
       await chrome.scripting.executeScript({ target: { tabId: current.tab.id, allFrames: true }, files: TEAMS_FILES }).catch(() => {});
     }
-    status("Teams is on. Open a channel in Teams and it is read by itself.");
+    status("Teams is on. Open a channel in Teams and press Start.");
     await renderTeamsCard();
     await refreshCourse();
     return refreshTeams();

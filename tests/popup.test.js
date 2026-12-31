@@ -595,7 +595,7 @@ test("a course captured by an older version says so and points to Re-crawl", asy
   const old = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.3" } });
   await tick(old.w);
   assert.equal(old.text("heroTitle"), "Course ready");
-  assert.match(old.text("heroSub"), /by itself when you open the course page/);
+  assert.match(old.text("heroSub"), /press Start to get the newest fixes/);
   const same = popup({ version: "0.9.6", crawl: { ...CRAWL, extVersion: "0.9.6" }, local: { "tx:1": { text: "Said." } } });
   await tick(same.w);
   assert.equal(same.text("heroTitle"), "Course ready");
@@ -619,11 +619,11 @@ const TEAMS_REPLY = { md: "# Teams: BPS · General\n", team: "BPS", channel: "Ge
 
 const TEAMS_SITES = ["https://teams.microsoft.com/*", "https://teams.cloud.microsoft/*", "https://hatuniversity.sharepoint.com/*"];
 
-test("Teams card: with the sites granted (the normal case) Teams is on by itself and there is no button", async () => {
+test("Teams card: with the sites granted (the normal case) Teams is on and there is no button", async () => {
   const p = popup({ url: "about:blank", manifest: TEAMS_MANIFEST, permissions: { granted: true } });
   await tick(p.w);
   assert.equal(p.w.document.getElementById("teamsallow").style.display, "none");
-  assert.match(p.text("teamsinfo"), /Teams is on automatically/);
+  assert.match(p.text("teamsinfo"), /press Start/);
   assert.ok(!p.channel.some((c) => c[0] === "permissions.request" || c[0] === "permissions.remove"));
 });
 
@@ -772,10 +772,10 @@ test("Teams capture stopped or failed: says so, keeps what was read, offers Try 
   assert.equal(failed.text("go"), "Try again");
 });
 
-test("Teams: no capture yet explains it starts by itself, and the old copy button still works", async () => {
+test("Teams: no capture yet explains the Start button, and the old copy button still works", async () => {
   const p = teamsPopup(null);
   await tick(p.w);
-  assert.match(p.text("heroSub"), /starts the capture by itself/);
+  assert.match(p.text("heroSub"), /press Start on the card/);
   assert.equal(p.text("go"), "Copy Teams channel for AI");
   assert.equal(p.text("teamsrun"), "Capture this team");
   p.w.document.getElementById("go").click();

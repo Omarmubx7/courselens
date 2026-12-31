@@ -84,7 +84,7 @@ All versions and release notes: **[Releases](https://github.com/Omarmubx7/course
 
 1. **Install** from the store link above (or the manual zip, see below).
 2. **Sign in** to your eLearning site in a normal tab and open a course.
-3. Click the CourseLens icon. It **reads the whole course by itself**, slowly, one request at a time.
+3. Click the CourseLens icon. Press **Capture course** (or **Start** on the card at the bottom right of the course page): it reads the whole course, slowly, one request at a time.
 4. Press **Copy course for AI** and paste into your AI chat. Very long courses are copied in parts: press the button again for the next part.
 
 ### Manual install (no store)
@@ -118,7 +118,7 @@ Reading **lecture videos** (transcripts) and **picture-only slides** (OCR) uses 
 **Any other Moodle university:**
 1. Open your eLearning, then the CourseLens popup. A Jordanian address like `elearning.<university>.edu.jo` is recognised: press **Use CourseLens here**. For any other address, press **Use another university** and type it in the setup page.
 2. Your browser asks you to allow **that one site**. Say yes. (Nothing is allowed silently, and you can remove a site any time.)
-3. Sign in to eLearning, open a course (reload the tab if it was already open) and the course is read automatically.
+3. Sign in to eLearning, open a course (reload the tab if it was already open) and press **Start** (or **Continue**) on the card at the bottom right.
 
 Untick the weeks you do not need before copying or saving. Video transcripts need the free video reader (Windows, macOS or Linux; about 1 GB or more to download). Store copies update by themselves, and CourseLens tells you when the video reader needs updating.
 

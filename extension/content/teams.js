@@ -488,7 +488,7 @@
   let timer = 0;
   const schedule = () => { clearTimeout(timer); timer = setTimeout(() => saveNow().catch(() => {}), (cfg && cfg.teams.save_delay_ms) || 1500); };
 
-  // --- Whole team capture, started by itself (like a course) ----------------
+  // --- Whole team capture, started by the student (like a course) -------------
   // One state per team (teamcrawl:<key>) drives everything the student sees: the
   // card on the page, the icon badge and the popup. History 0-40 %, listing the
   // shared files 40-45 %, reading them 45-100 %.
@@ -518,14 +518,17 @@
     const publish = async (patch) => {
       st = Object.assign(st, patch, { updatedAt: new Date().toISOString() });
       await chrome.storage.local.set({ [key]: st }).catch(() => {});
-      if (st.status === "running" && globalThis.HTPageBar) HTPageBar.show(st.percent, "CourseLens is reading", st.detail);
+      if (st.status === "running" && globalThis.HTPageBar) {
+        HTPageBar.show(st.percent, "CourseLens is reading", st.detail);
+        HTPageBar.button("Stop", () => stopTeam(ch));
+      }
       tell({ action: "teamsBadge", percent: st.percent, status: st.status, team: ch.team });
     };
     const finish = async (status, patch) => {
       await publish(Object.assign({ status, phase: "end" }, patch || {}));
       if (globalThis.HTPageBar) {
         if (status === "done") HTPageBar.end(100, "Team ready", "Click the CourseLens icon to copy it.");
-        else if (status === "cancelled") HTPageBar.end(st.percent, "Capture stopped", "Open CourseLens to continue.");
+        else if (status === "cancelled") offerTeam("Capture stopped", "What was read is saved.", "Continue");
         else HTPageBar.end(st.percent, "Capture stopped", "Open CourseLens to see why.");
       }
       running = false;
@@ -553,7 +556,7 @@
       if (cancelAsked || result.stopped === "cancelled") return await finish("cancelled", { posts: posts.length, stopped: "cancelled" });
       // 1b) Recordings shared in the posts: read the transcript Teams already made for each.
       const vr = await readRecordings(ch, posts, publish);
-      if (vr && vr.cancelled) return await finish("cancelled", { posts: posts.length, stopped: "cancelled" });
+      if (cancelAsked || (vr && vr.cancelled)) return await finish("cancelled", { posts: posts.length, stopped: "cancelled" });
       await publish({ posts: posts.length, percent: progressOf({ phase: "list", found: 0 }), phase: "list", detail: detailOf({ phase: "list", found: 0 }) });
 
       // 2) The team's files, read in the Shared tab's SharePoint frame.
@@ -566,6 +569,21 @@
     } catch (e) {
       return await finish("error", { error: (e && e.message) || String(e) });
     }
+  }
+
+  function stopTeam(ch) {
+    cancelAsked = true;
+    chrome.storage.local.set({ [CANCEL + keyOf(ch.team, ch.channel)]: Date.now() }).catch(() => {});
+  }
+  // The press reads the channel that is open now, not the one the card was made on.
+  function offerTeam(title, detail, label) {
+    if (!globalThis.HTPageBar) return;
+    HTPageBar.offer(title, detail, label, () => {
+      const ch = channelFromTitle(document.title, cfg.teams);
+      if (!ch || running) return;
+      startedFor = keyOf(ch.team, ch.channel);
+      runCapture(ch, true).catch(() => {});
+    });
   }
 
   // Every recording attached to a post (oldest first, at most max_videos). One at a time:
@@ -656,12 +674,14 @@
     const site = m[1];
     const k = keyOf(lib.team, lib.channel);
     const stateKey = DOCSTATE + k;
-    const auto = t.auto || {};
     const status = (await chrome.storage.local.get(stateKey))[stateKey] || null;
-    // The top frame asks for a read (a fresh, unseen request) or the usual rule says it is due.
+    // Files are read only when the top frame asks for it (a fresh, unseen request).
     const goAt = (await chrome.storage.local.get(GO + k))[GO + k] || 0;
     const asked = !!goAt && Date.now() - goAt < 120000 && !(status && status.goAt === goAt);
-    if (!asked && !HTAutoRule.shouldAutoStart(status, !!auto.crawl_on_team_open, auto.skip_if_fresh_hours, Date.now(), extVersion())) return;
+    if (!asked) return;
+    // A Stop pressed after the request counts, even before this frame started.
+    const stopAsked = async () => { const c = (await chrome.storage.local.get(CANCEL + k))[CANCEL + k]; return !!c && c >= goAt; };
+    if (await stopAsked()) return;
     docsRunning = true;
     const startedAt = new Date().toISOString();
     let extra = {};
@@ -684,7 +704,7 @@
         site, channel: lib.channel, sp,
         getJson: json, getBytes: bytes,
         sleep,
-        shouldStop: async () => { const c = (await chrome.storage.local.get(CANCEL + k))[CANCEL + k]; return !!c && c > Date.parse(startedAt) - 1000; },
+        shouldStop: stopAsked,
         onProgress: (p) => {
           if (p.phase === "read" && !extra.readStartedAt) extra = Object.assign({}, extra, { readStartedAt: Date.now() });
           chrome.storage.local.set({ [stateKey]: state("running", { phase: p.phase, found: p.found || 0, done: p.done || 0, total: p.total || 0, files: p.total || p.found || 0, current: p.current || "", size: p.size || 0 }) }).catch(() => {});
@@ -704,19 +724,21 @@
     }
   }
 
-  // Open a team's channel: capture it by itself unless it was captured recently.
+  // Open a team's channel: offer to read it, unless it was read recently.
   async function autoStart() {
-    if (!cfg || window.top !== window) return;
+    if (!cfg || window.top !== window || running) return;
     const ch = channelFromTitle(document.title, cfg.teams);
-    if (!ch) return;
+    if (!ch) { startedFor = ""; if (globalThis.HTPageBar) HTPageBar.dismiss(); return; }
     const pageKey = keyOf(ch.team, ch.channel);
     if (startedFor === pageKey) return;
     startedFor = pageKey; // decide once per visit, not on every page change
+    if (globalThis.HTPageBar) HTPageBar.dismiss();
     const auto = cfg.teams.auto || {};
     const key = stateKeyOf(ch);
     const status = (await chrome.storage.local.get(key))[key] || null;
-    if (!HTAutoRule.shouldAutoStart(status, !!auto.crawl_on_team_open, auto.skip_if_fresh_hours, Date.now(), extVersion())) return;
-    runCapture(ch, false).catch(() => {});
+    const stopped = !!status && status.status === "cancelled";
+    if (!stopped && !HTAutoRule.shouldAutoStart(status, !!auto.crawl_on_team_open, auto.skip_if_fresh_hours, Date.now(), extVersion())) return;
+    offerTeam("CourseLens", "Ready to read this team's posts and files.", stopped ? "Continue" : "Start");
   }
 
   config().then((c) => {
