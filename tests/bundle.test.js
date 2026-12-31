@@ -634,3 +634,11 @@ test("review: mandatory wording survives delivery options and headings; bold dat
   assert.match(md, /Main submission date \(from the brief\):\*\* 02-Jan-2027/);
   assert.equal(E.explain("The video is private. If it is private, press 'Allow Google Drive' in the popup, then read the course again.").title, "Google Drive needs your permission");
 });
+
+test("review: a form named before a semicolon still carries to the instruction after it", () => {
+  const B = require("../extension/lib/bundle");
+  const brief = (md) => [{ type: "resource", title: "Assignment brief", markdown: "# Assignment Brief\n\n" + md }];
+  assert.match(B.declarationNote(brief("The Declaration Form is attached; you must sign and upload it with your work.")), /is required/);
+  assert.equal(B.declarationNote(brief("The Declaration Form is attached; you may sign it if you wish.")), "");
+  assert.equal(B.declarationNote(brief("The Declaration Form is on eLearning. Signed timesheets must be uploaded.")), "");
+});

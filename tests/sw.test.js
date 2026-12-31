@@ -87,7 +87,7 @@ function harness(opts) {
   vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { chrome, send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
+  return { context, chrome, send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -960,4 +960,22 @@ test("a video that failed on a network hiccup is tried again by itself", async (
   await until(() => h.store["tx:1098115072"], 6000);
   assert.equal(calls, 2);
   assert.equal(h.store["txerr:1098115072"], undefined);
+});
+
+test("review: a reply that leaves a transcript pending gives it a fresh first-progress deadline", async () => {
+  const armed = [];
+  let answer;
+  const h = harness({
+    onNative: (msg, reply) => { if (msg.cmd === "info") answer = () => reply({ id: msg.id, ok: true }); },
+    sandbox: { setTimeout: (fn, ms) => { armed.push(ms); const t = setTimeout(fn, ms); t.unref(); return t; } },
+  });
+  const session = h.context.openSession();
+  const info = session.request({ cmd: "info" });
+  const talk = session.request({ cmd: "transcript" }).catch(() => {});
+  const before = armed.filter((ms) => ms === 60 * 60 * 1000).length;
+  answer();
+  await info;
+  assert.equal(armed.filter((ms) => ms === 60 * 60 * 1000).length, before + 1);
+  session.close();
+  await talk;
 });

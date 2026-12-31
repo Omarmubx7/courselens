@@ -8,7 +8,8 @@ const SLIDES = "A router connects networks. Router and network address. Network 
 test("English terms written in Arabic letters come back from the course words", () => {
   const g = T.glossary(SLIDES);
   assert.equal(T.restore("الراوتر بوصل النتويرك", g), "الrouter بوصل الnetwork");
-  assert.equal(T.restore("أدرس البروتوكول", g), "address الprotocol");
+  // "أدرس" is "I study": a real Arabic word, even though its consonants spell "address".
+  assert.equal(T.restore("أدرس البروتوكول", g), "أدرس الprotocol");
 });
 
 test("real Arabic words are left alone", () => {

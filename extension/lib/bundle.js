@@ -599,8 +599,18 @@
       const paras = md.split(/\n\s*\n/);
       const obliged = paras.some((para, i) => {
         const under = i > 0 && title.test(paras[i - 1]);
-        return para.split(/[.!?;]+|,\s*(?=(?:(?:and|but)\s+)?(?:(?:they|you|students?)\s+)?(?:may|can|could)\b)|\s(?=(?:and|but)\s+(?:may|can|could)\b)/i)
-          .some((t) => (/\bdeclaration\b/i.test(t) || (under && /\bsign/i.test(t))) && !optional.test(t) && duty.test(t.trim()));
+        // "The Declaration Form is attached; you must sign it": the form named earlier in
+        // the sentence is what "it" or "your work" is signed for. Each clause still
+        // answers for its own "may" or "must".
+        return para.split(/[.!?]+/).some((sentence) => {
+          let named = false;
+          return sentence.split(/;+|,\s*(?=(?:(?:and|but)\s+)?(?:(?:they|you|students?)\s+)?(?:may|can|could)\b)|\s(?=(?:and|but)\s+(?:may|can|could)\b)/i).some((t) => {
+            const here = /\bdeclaration\b/i.test(t);
+            const about = here || ((under || (named && /\b(?:you|students?)\b/i.test(t))) && /\bsign\b/i.test(t));
+            named = named || here;
+            return about && !optional.test(t) && duty.test(t.trim());
+          });
+        });
       });
       return /Declaration\s+Form/i.test(md) && /\b(?:sign|signature|signed)\b/i.test(md) && !waived.test(md) && obliged;
     }));
