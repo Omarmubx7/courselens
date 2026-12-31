@@ -355,7 +355,8 @@ async function processTranscriptionQueue() {
 function queueTranscription(crawl) {
   if (!crawl || !(crawl.pages || []).length) return false;
   const id = String(crawl.courseId);
-  if (transcribingCourse === id) { passAgain = true; wakeLanes(); return false; }
+  // A stopped pass still winding down takes nothing new: queue behind it instead.
+  if (transcribingCourse === id && !transcribeCancelled) { passAgain = true; wakeLanes(); return false; }
   if (transcriptionQueue.some((c) => String(c.courseId) === id)) return false;
   transcriptionQueue.push(crawl);
   processTranscriptionQueue();
@@ -632,6 +633,7 @@ async function transcribeCourse(first) {
   let fatal = "";
 
   try {
+    await patch(id, (c) => { delete c.transcribeNote; }); // an old "Stopped by you" ends here
     let crawl = (await readCrawl(id)) || first;
     let state = await courseJobs(crawl);
     // Two lanes on a computer with room for them: a long video never holds back
@@ -961,8 +963,9 @@ async function handle(msg) {
     for (const key of Object.keys(all)) {
       if (!key.startsWith("crawl:")) continue;
       const crawl = all[key];
-      if (!crawl || crawl.status === "running" || stoppedByStudent(crawl)) continue;
+      if (!crawl || crawl.status === "running") continue;
       if (crawl.ocrOff) { delete crawl.ocrOff; await patch(crawl.courseId, (c) => { delete c.ocrOff; }); } // the helper was just (re)installed
+      if (stoppedByStudent(crawl)) continue;
       if ((await missingTranscripts(crawl)) && queueTranscription(crawl)) queued.push(crawl.courseTitle || crawl.courseId);
     }
     return { ok: true, queued };

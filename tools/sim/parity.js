@@ -151,6 +151,9 @@ async function waitForDone(read) {
   return got;
 }
 
+// Nothing is read until the button on the page card is pressed.
+const PRESS = `new Promise((done) => { const t = setInterval(() => { const b = document.querySelector("#courselens-progress .go"); if (b) { clearInterval(t); b.click(); done("ok"); } }, 200); })`;
+
 async function inFirefox() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "htu-fx-"));
   const UUID = "11111111-2222-3333-4444-555555555555";
@@ -185,6 +188,7 @@ async function inFirefox() {
     const course = (await ws.send("browsingContext.create", { type: "tab" })).context;
     await ws.send("browsingContext.activate", { context: course });
     await ws.send("browsingContext.navigate", { context: course, url: BASE + "/course/view.php?id=7", wait: "complete" });
+    await evalIn(course, PRESS);
     const got = await waitForDone(() => evalIn(tab, READ));
     ws.close();
     return got;
@@ -221,7 +225,9 @@ async function inChromium() {
       return r.result.value;
     };
     await evalIn(`chrome.storage.local.set({ "debug:on": true }).then(() => "ok")`);
-    await page(BASE + "/course/view.php?id=7");
+    const course = await page(BASE + "/course/view.php?id=7");
+    await sleep(1000);
+    await ws.send("Runtime.evaluate", { expression: PRESS, awaitPromise: true }, course);
     const got = await waitForDone(() => evalIn(READ));
     ws.close();
     return got;

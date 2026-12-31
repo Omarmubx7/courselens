@@ -299,3 +299,11 @@ test("without the recording site in the settings, no recording is opened", async
   await finished(t);
   assert.equal(t.videoCalls.length, 0);
 });
+
+test("Stop during the last recording does not open the Shared tab afterwards", async () => {
+  let t;
+  t = open({ store: withRecording(), videoReply: async () => { await t.send({ action: "teamsCancel" }); return { ok: true, lines: ["[0:01] a"], note: "" }; } });
+  const s = await finished(t);
+  assert.equal(s.status, "cancelled");
+  assert.deepEqual(t.clicks, []);
+});

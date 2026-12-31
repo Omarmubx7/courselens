@@ -556,7 +556,7 @@
       if (cancelAsked || result.stopped === "cancelled") return await finish("cancelled", { posts: posts.length, stopped: "cancelled" });
       // 1b) Recordings shared in the posts: read the transcript Teams already made for each.
       const vr = await readRecordings(ch, posts, publish);
-      if (vr && vr.cancelled) return await finish("cancelled", { posts: posts.length, stopped: "cancelled" });
+      if (cancelAsked || (vr && vr.cancelled)) return await finish("cancelled", { posts: posts.length, stopped: "cancelled" });
       await publish({ posts: posts.length, percent: progressOf({ phase: "list", found: 0 }), phase: "list", detail: detailOf({ phase: "list", found: 0 }) });
 
       // 2) The team's files, read in the Shared tab's SharePoint frame.
@@ -679,6 +679,9 @@
     const goAt = (await chrome.storage.local.get(GO + k))[GO + k] || 0;
     const asked = !!goAt && Date.now() - goAt < 120000 && !(status && status.goAt === goAt);
     if (!asked) return;
+    // A Stop pressed after the request counts, even before this frame started.
+    const stopAsked = async () => { const c = (await chrome.storage.local.get(CANCEL + k))[CANCEL + k]; return !!c && c >= goAt; };
+    if (await stopAsked()) return;
     docsRunning = true;
     const startedAt = new Date().toISOString();
     let extra = {};
@@ -701,7 +704,7 @@
         site, channel: lib.channel, sp,
         getJson: json, getBytes: bytes,
         sleep,
-        shouldStop: async () => { const c = (await chrome.storage.local.get(CANCEL + k))[CANCEL + k]; return !!c && c > Date.parse(startedAt) - 1000; },
+        shouldStop: stopAsked,
         onProgress: (p) => {
           if (p.phase === "read" && !extra.readStartedAt) extra = Object.assign({}, extra, { readStartedAt: Date.now() });
           chrome.storage.local.set({ [stateKey]: state("running", { phase: p.phase, found: p.found || 0, done: p.done || 0, total: p.total || 0, files: p.total || p.found || 0, current: p.current || "", size: p.size || 0 }) }).catch(() => {});

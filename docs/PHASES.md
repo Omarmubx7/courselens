@@ -444,7 +444,7 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] The hand-in check carries the form's name across a semicolon
 - [x] The Arabic verb "أدرس" is no longer turned into "address"
 
-## 0.26.1: the student starts the reading
+## 0.26.2: the student starts the reading
 - [x] Opening a course or a Teams channel only shows a card with Start / Continue; nothing is read before the press
 - [x] The card has Stop while pages or videos are being read; a stopped capture never restarts by itself
 - [x] The video reader update page opens once per needed reader version, not after every extension update

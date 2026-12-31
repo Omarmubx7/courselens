@@ -118,7 +118,7 @@ Reading **lecture videos** (transcripts) and **picture-only slides** (OCR) uses 
 **Any other Moodle university:**
 1. Open your eLearning, then the CourseLens popup. A Jordanian address like `elearning.<university>.edu.jo` is recognised: press **Use CourseLens here**. For any other address, press **Use another university** and type it in the setup page.
 2. Your browser asks you to allow **that one site**. Say yes. (Nothing is allowed silently, and you can remove a site any time.)
-3. Sign in to eLearning, open a course (reload the tab if it was already open) and press **Start** on the card at the bottom right.
+3. Sign in to eLearning, open a course (reload the tab if it was already open) and press **Start** (or **Continue**) on the card at the bottom right.
 
 Untick the weeks you do not need before copying or saving. Video transcripts need the free video reader (Windows, macOS or Linux; about 1 GB or more to download). Store copies update by themselves, and CourseLens tells you when the video reader needs updating.
 

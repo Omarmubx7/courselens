@@ -299,7 +299,8 @@
       dbg("activity saved", { module: cm.module, textChars: (page.markdown || "").length, files: (page.files || []).length });
       done++; progress(page.title);
     }
-    return { cancelled: false, done, total };
+    // Stop pressed during the last one still counts as stopped.
+    return { cancelled: !!(shouldStop && shouldStop()), done, total };
   }
 
   // Browser adapters -------------------------------------------------------
@@ -441,6 +442,8 @@
     const courseId = msg.courseId || (await resolveCourseId(cfg));
     if (!courseId) throw new Error("Not a course page");
 
+    // Stop pressed while the start was on its way: leave the saved capture alone.
+    if (msg.keepStop && cancelled) { offerContinue(courseId); return { cancelled: true }; }
     crawling = true; cancelled = false;
     dbg("crawl start", { contentObject: typeof content, pageFetch: typeof content !== "undefined" && !!content && typeof content.fetch === "function" });
     const startedAt = Date.now();
@@ -603,7 +606,7 @@
       if (status && status.status === "running" && !isStale(status, Date.now())) { HTPageBar.dismiss(); return null; }
       const resume = partlyRead(status);
       const skip = resume ? status.pages.map((p) => p.source_url).filter(Boolean) : [];
-      return await startCrawl({ courseId, resume, skip, courseTitle: (status && status.courseTitle) || "" });
+      return await startCrawl({ courseId, resume, skip, keepStop: true, courseTitle: (status && status.courseTitle) || "" });
     } finally {
       starting = false;
     }

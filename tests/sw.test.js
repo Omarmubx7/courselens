@@ -1005,3 +1005,19 @@ test("review: a reply that leaves a transcript pending gives it a fresh first-pr
   session.close();
   await talk;
 });
+
+test("Continue right after Stop queues the videos again, though the old pass has not ended", async () => {
+  const h = harness({ onNative: () => {} }); // the reader never answers
+  h.store["crawl:40"] = { courseId: "40", courseTitle: "A", status: "done", pages: [videoPage("https://player.vimeo.com/video/111")] };
+  assert.equal((await h.send({ action: "transcribeStart", courseId: "40", manual: true })).queued, true);
+  await h.send({ action: "transcribeCancel", courseId: "40" });
+  assert.equal((await h.send({ action: "transcribeStart", courseId: "40", manual: true })).queued, true);
+});
+
+test("the helper setup clears the no-picture-reader mark on a stopped course too", async () => {
+  const h = harness({ onNative: (msg, reply) => reply({ id: msg.id, ok: true, text: "words" }) });
+  h.store["crawl:41"] = { courseId: "41", courseTitle: "B", status: "cancelled", ocrOff: true, pages: [videoPage("https://player.vimeo.com/video/222")] };
+  const r = await h.send({ action: "transcribeAll" });
+  assert.equal(h.store["crawl:41"].ocrOff, undefined);
+  assert.equal(r.queued.length, 0);
+});

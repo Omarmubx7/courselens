@@ -322,3 +322,15 @@ test("an uploaded .mp4 resource is a video to transcribe, not an unreadable file
   const res = h.pages.find((p) => p.type === "resource");
   assert.deepEqual(JSON.parse(JSON.stringify(res.videos)), [{ tag: "video", url: MP4 }]);
 });
+
+test("Stop during the last activity is reported as stopped, not finished", async () => {
+  const h = harness();
+  let stop = false;
+  const result = await run(h, {
+    postJson: async () => ({ cm: [CMS.cm[0]] }),
+    onPage: async (page) => { h.pages.push(page); if (h.pages.length === 2) stop = true; },
+    shouldStop: () => stop,
+  });
+  assert.equal(h.pages.length, 2);
+  assert.equal(result.cancelled, true);
+});
