@@ -280,8 +280,10 @@ function openSession() {
       if (!waiter) return;
       waiters.delete(msg.id);
       stages.delete(msg.id);
-      // A late "info" reply must not take the deadline from a pending transcript.
+      // A late "info" reply must not take the deadline from a pending transcript;
+      // until a percent comes, what is still pending gets its own full allowance.
       if (!waiters.size) quiet();
+      else if (!percentSeen) watch(FIRST_MS);
       if (msg.ok) waiter.resolve(msg);
       else waiter.reject(new Error(msg.error || "transcription failed"));
     });

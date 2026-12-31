@@ -437,3 +437,9 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] Popup: "Help keep CourseLens free", a GitHub star button, then Buy me a coffee (PayPal and CliQ open under it)
 - [x] Setup: the same ask, smaller, on the last screen
 - [x] Popup and setup use the website's fonts, shipped in the extension
+
+## 0.25.0: review fixes (and the minor number the 0.24.8 button called for)
+
+- [x] A pending transcript gets a full first-progress deadline after an earlier reply
+- [x] The hand-in check carries the form's name across a semicolon
+- [x] The Arabic verb "أدرس" is no longer turned into "address"
