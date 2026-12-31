@@ -846,6 +846,9 @@ async function resumeInterrupted() {
   });
 }
 
+// A student's Stop holds until they ask again.
+const stoppedByStudent = (c) => c.status === "cancelled" || /Stopped by you/.test(c.transcribeNote || "");
+
 async function cancelTranscription(crawl) {
   // Stopping one course must not stop the pass that is running for another.
   if (crawl) transcriptionQueue = transcriptionQueue.filter((c) => String(c.courseId) !== String(crawl.courseId));
@@ -958,7 +961,7 @@ async function handle(msg) {
     for (const key of Object.keys(all)) {
       if (!key.startsWith("crawl:")) continue;
       const crawl = all[key];
-      if (!crawl || crawl.status === "running") continue;
+      if (!crawl || crawl.status === "running" || stoppedByStudent(crawl)) continue;
       if (crawl.ocrOff) { delete crawl.ocrOff; await patch(crawl.courseId, (c) => { delete c.ocrOff; }); } // the helper was just (re)installed
       if ((await missingTranscripts(crawl)) && queueTranscription(crawl)) queued.push(crawl.courseTitle || crawl.courseId);
     }
@@ -1016,7 +1019,7 @@ async function handle(msg) {
       crawl = await save(crawl);
       crawl = (await noteLines(courseId)) || crawl;
       wakeLanes();
-      if (crawl.status === "done" && !crawl.transcribeError && (await autoConfig()).transcribe !== false && (await missingTranscripts(crawl))) queueTranscription(crawl);
+      if (crawl.status === "done" && !stoppedByStudent(crawl) && !crawl.transcribeError && (await autoConfig()).transcribe !== false && (await missingTranscripts(crawl))) queueTranscription(crawl);
       return crawl;
     }
     case "crawlPage": {
@@ -1524,7 +1527,9 @@ function helperState() {
 async function checkHelperAfterUpdate() {
   const st = await helperState();
   await chrome.storage.local.set({ helperOutdated: st === "old" });
-  if (st === "old") {
+  // Once per needed version: every later update would open the same page again.
+  if (st === "old" && (await chrome.storage.local.get("helperPrompted")).helperPrompted !== HELPER_REQUIRED) {
+    await chrome.storage.local.set({ helperPrompted: HELPER_REQUIRED });
     try { chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); } catch (e) { /* no tabs API in tests */ }
   }
   return st;

@@ -345,6 +345,32 @@ for (const [name, pong, expectOpen, expectFlag] of [
   });
 }
 
+test("the helper update page opens once, not again with every extension update", async () => {
+  const opened = [];
+  const h = harness({
+    extra: { tabs: { create: (t) => opened.push(t.url) } },
+    onNative: (msg, reply) => reply({ id: msg.id, ok: true, version: 1 }),
+  });
+  h.fireInstalled({ reason: "update", previousVersion: "0.9.31" });
+  await until(() => opened.length === 1);
+  delete h.store.helperOutdated;
+  h.fireInstalled({ reason: "update", previousVersion: "0.9.32" });
+  await until(() => "helperOutdated" in h.store);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(opened.filter((u) => /setup/.test(u)), ["setup/index.html#install"]);
+});
+
+test("videos the student stopped are not started again after the helper setup", async () => {
+  const course = (id, more) => Object.assign({ courseId: id, courseTitle: id, status: "done",
+    pages: [videoPage("https://player.vimeo.com/video/90" + id)] }, more);
+  const h = harness({ onNative: (msg, reply) => reply({ id: msg.id, ok: true, text: "words" }) });
+  h.store["crawl:1"] = course("1", { transcribeNote: "Stopped by you; re-crawl to finish the rest." });
+  h.store["crawl:2"] = course("2", { status: "cancelled" });
+  h.store["crawl:3"] = course("3");
+  const r = await h.send({ action: "transcribeAll" });
+  assert.deepEqual(Array.from(r.queued), ["3"]);
+});
+
 test("a capture that meets an older helper turns on the popup reminder", async () => {
   const h = harness({
     fetch: pngFetch([]),

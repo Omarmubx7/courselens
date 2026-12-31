@@ -59,6 +59,16 @@ function open(opts) {
     },
   };
   SCRIPTS.forEach((f) => w.eval(read(f)));
+  // The student presses Start as soon as the card offers it (press: false to watch without).
+  if (o.press !== false) {
+    const stopAt = Date.now() + 1000;
+    const press = () => {
+      const b = w.document.querySelector("#courselens-progress .go");
+      if (b && b.textContent === "Start") return b.click();
+      if (Date.now() < stopAt) setTimeout(press, 10);
+    };
+    press();
+  }
   // The fake SharePoint frame: when the Shared tab is clicked it reports like the real one.
   const tab = w.document.querySelector('[data-tid="tab-item-shared"]');
   const posts = w.document.querySelector('[data-tid="tab-item-com.microsoft.channeltabs.posts"]');
@@ -89,7 +99,7 @@ async function until(fn, ms) {
 const state = (t) => t.store["teamcrawl:" + KEY];
 const finished = (t) => until(() => state(t) && state(t).status !== "running" && state(t));
 
-test("opening a team starts a capture by itself and ends at 100 % with files counted", async () => {
+test("opening a team reads nothing until Start; then it ends at 100 % with files counted", async () => {
   const t = open();
   const seen = [];
   const watch = setInterval(() => { const s = state(t); if (s && (!seen.length || seen[seen.length - 1] !== s.percent + s.status)) seen.push(s.percent + s.status); }, 5);
@@ -118,6 +128,24 @@ test("opening a team starts a capture by itself and ends at 100 % with files cou
   assert.match(card.textContent, /100%/);
 });
 
+test("without a press the card only offers Start: no tab is clicked and nothing is saved", async () => {
+  const t = open({ press: false });
+  await until(() => t.w.document.querySelector("#courselens-progress .go"));
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(t.w.document.querySelector("#courselens-progress .go").textContent, "Start");
+  assert.deepEqual(t.clicks, []);
+  assert.equal(state(t), undefined);
+});
+
+test("the Stop button on the card stops the capture and offers Continue", async () => {
+  const t = open({ frame: "hang" });
+  await until(() => state(t) && state(t).phase === "read");
+  t.w.document.querySelector("#courselens-progress .go").click();
+  const s = await finished(t);
+  assert.equal(s.status, "cancelled");
+  await until(() => t.w.document.querySelector("#courselens-progress .go").textContent === "Continue");
+});
+
 test("the card shows the file count and time left while files are read", async () => {
   const t = open({ frame: "hang" });
   const text = await until(() => {
@@ -142,7 +170,7 @@ test("stopping mid-way keeps what was read and says stopped", async () => {
   assert.equal(t.badges[t.badges.length - 1].status, "cancelled");
 });
 
-test("a capture left 'running' by a closed tab starts again; a fresh finished one does not", async () => {
+test("a capture left 'running' by a closed tab is offered again; a fresh finished one does not", async () => {
   const old = { team: "BPS", channel: "General", status: "running", startedAt: "2026-01-01T00:00:00Z", updatedAt: new Date(Date.now() - 10 * 60000).toISOString(), extVersion: "9.9.9" };
   const t = open({ store: { ["teamcrawl:" + KEY]: old } });
   const s = await finished(t);

@@ -361,6 +361,12 @@
   // The progress card is shared with Teams (lib/pagebar.js).
   const showBar = (percent, title, detail, rows) => HTPageBar.show(percent, title, detail, rows);
   const endBar = (percent, title, detail, rows) => HTPageBar.end(percent, title, detail, rows);
+  // Stop takes effect after the current page or file, so the button says so.
+  const stopButton = () => HTPageBar.button(cancelled ? "Stopping\u2026" : "Stop", stopReading);
+  const stopReading = () => { cancelled = true; stopButton(); };
+  // After Stop the card stays, with a way back in.
+  const offerContinue = (courseId) => HTPageBar.offer("Capture stopped", "What was read is saved. Press Continue for the rest.", "Continue",
+    () => { pressStart(courseId).catch((e) => dbg("start failed", e)); });
 
   // The background transcribes videos while this tab reads: the card shows its
   // bars too, and stays until that work is finished.
@@ -377,6 +383,7 @@
     if (c && c.status === "transcribing") {
       const slow = globalThis.HTProgress ? HTProgress.slowNote(c) : "";
       showBar(100, "Pages read. Now the videos", slow || "Keep the browser open. CourseLens says here when it is all done.", videoRows(c));
+      HTPageBar.button("Stop", () => { stopVideos(watched && watched.courseId).catch((e) => dbg("stop failed", e)); });
       if (!ticker) ticker = setInterval(() => { if (watched && watched.after) afterReading(); }, 5000);
       return;
     }
@@ -390,10 +397,24 @@
     }
     stopWatching();
   }
+  // Late progress writes must not bring the old card back while Stop is on its way.
+  let stopping = false;
+  async function stopVideos(courseId) {
+    if (!courseId) return;
+    stopping = true;
+    stopWatching();
+    try { await send({ action: "transcribeCancel", courseId }); }
+    finally { stopping = false; }
+    HTPageBar.offer("Videos stopped", "What was read is saved. Press Continue for the rest.", "Continue", async () => {
+      HTPageBar.dismiss();
+      const r = await send({ action: "transcribeStart", courseId, manual: true });
+      if (r && r.queued) watchPass(courseId, await chrome.runtime.sendMessage({ action: "crawlGet", courseId }));
+    });
+  }
   // A pass started from the popup, or still running when the page opened, gets
   // the card too: the student should never have to guess whether it is working.
   function watchPass(courseId, crawl) {
-    if (watched || !crawl || crawl.status !== "transcribing") return;
+    if (stopping || watched || !crawl || crawl.status !== "transcribing") return;
     watched = { courseId: String(courseId), crawl, after: true };
     afterReading();
   }
@@ -426,6 +447,8 @@
     let percent = 0;
     let detail = "";
     watched = { courseId: String(courseId), crawl: null, after: false };
+    showBar(0, "CourseLens is reading", "Listing the course");
+    stopButton();
     try {
       // Await the reset so no page write can land before it.
       await send({ action: "crawlReset", courseId, resume: !!msg.resume, courseTitle: msg.courseTitle || "" });
@@ -441,11 +464,12 @@
           const eta = globalThis.HTProgress ? ", " + HTProgress.label(HTProgress.secondsLeft(startedAt, done, total)) : "";
           detail = "Page " + done + " of " + total + eta;
           showBar(percent, "CourseLens is reading", detail, videoRows(watched && watched.crawl));
+          stopButton();
           return notify({ action: "crawlProgress", courseId, done, total, current });
         },
       });
       const saved = await send({ action: result.cancelled ? "crawlCancel" : "crawlDone", courseId });
-      if (result.cancelled) { watched = null; endBar(percent, "Capture stopped", "Open CourseLens to continue."); }
+      if (result.cancelled) { watched = null; offerContinue(courseId); }
       else if (watched) {
         watched.after = true;
         watched.crawl = (saved && saved.status && saved) || watched.crawl;
@@ -545,17 +569,44 @@
     if (!courseId) return null;
     const status = await chrome.runtime.sendMessage({ action: "crawlGet", courseId }).catch(() => null);
     const version = chrome.runtime.getManifest ? chrome.runtime.getManifest().version : "";
-    const start = shouldAutoStart(status, auto, Date.now(), version);
-    dbg("auto read", { start, course: courseId, status: status && status.status, lastUpdate: status && status.updatedAt });
-    if (!start) { watchPass(courseId, status); return null; }
-    if (await otherCourseReading(courseId)) {
-      dbg("waiting for another course to finish", { course: courseId });
-      await sleep(auto.busy_retry_ms || 5000);
-      return autoStart();
+    const offer = shouldAutoStart(status, auto, Date.now(), version);
+    dbg("offer to read", { offer, course: courseId, status: status && status.status, lastUpdate: status && status.updatedAt });
+    if (status && status.status === "cancelled") { offerContinue(courseId); return null; }
+    if (!offer) { watchPass(courseId, status); return null; }
+    const again = !!status && status.status === "done";
+    const partial = partlyRead(status);
+    HTPageBar.offer("CourseLens",
+      again ? "Read this course again to get what is new." : partial ? "Part of this course is saved." : "Ready to read this course.",
+      partial ? "Continue" : "Start",
+      () => { pressStart(courseId).catch((e) => dbg("start failed", e)); });
+    return null;
+  }
+
+  const partlyRead = (status) => !!status && ((status.pages || []).length > 0) &&
+    (status.status === "cancelled" || status.status === "error" || isStale(status, Date.now()));
+
+  // The student pressed Start or Continue.
+  let starting = false;
+  async function pressStart(courseId) {
+    if (starting || crawling) return null;
+    starting = true;
+    cancelled = false;
+    try {
+      const cfg = await CourseLens.loadConfig();
+      while (await otherCourseReading(courseId)) {
+        showBar(0, "Waiting", "Another course is being read. This one starts after it.");
+        stopButton();
+        await sleep((cfg.auto || {}).busy_retry_ms || 5000);
+        if (cancelled) { offerContinue(courseId); return null; }
+      }
+      const status = await chrome.runtime.sendMessage({ action: "crawlGet", courseId }).catch(() => null);
+      if (status && status.status === "running" && !isStale(status, Date.now())) { HTPageBar.dismiss(); return null; }
+      const resume = partlyRead(status);
+      const skip = resume ? status.pages.map((p) => p.source_url).filter(Boolean) : [];
+      return await startCrawl({ courseId, resume, skip, courseTitle: (status && status.courseTitle) || "" });
+    } finally {
+      starting = false;
     }
-    const resume = isStale(status, Date.now());
-    const skip = resume ? (status.pages || []).map((p) => p.source_url).filter(Boolean) : [];
-    return startCrawl({ courseId, resume, skip, courseTitle: (status && status.courseTitle) || "" });
   }
 
   CourseLens.crawlCourse = crawlCourse;
@@ -563,6 +614,7 @@
   CourseLens.syncProfile = syncProfile;
   CourseLens.shouldAutoStart = shouldAutoStart;
   CourseLens.autoStart = autoStart;
+  CourseLens.pressStart = pressStart;
 
   if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) {
     setTimeout(() => { autoStart().catch((e) => dbg("auto read failed", e)); }, 500);
