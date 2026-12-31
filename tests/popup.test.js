@@ -949,14 +949,22 @@ test("a video that failed is named with its reason and what to do", async () => 
   assert.equal(p.text("videoErrors"), "Key Concepts: The video is private. Ask your lecturer.");
 });
 
-test("The tip link stays folded away, then opens PayPal in a new tab, with CliQ as the backup", async () => {
+test("The star button opens the repository on GitHub", async () => {
+  const p = popup();
+  await tick(p.w);
+  p.w.document.getElementById("star").onclick();
+  const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
+  assert.deepEqual(opened, ["https://github.com/Omarmubx7/courselens"]);
+});
+
+test("The payment choices stay folded under the coffee button, then PayPal opens in a new tab", async () => {
   const p = popup();
   await tick(p.w);
   const note = p.w.document.getElementById("supportNote");
   assert.equal(note.hidden, true);
   p.w.document.getElementById("support").onclick({ preventDefault() {} });
   assert.equal(note.hidden, false);
-  assert.match(note.textContent, /CliQ: Mubx \(Arab Bank, Jordan\)/);
+  assert.match(note.textContent, /CliQ[\s\S]*Arab Bank, Jordan[\s\S]*Mubx/);
   p.w.document.getElementById("paypal").onclick({ preventDefault() {} });
   const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
   assert.deepEqual(opened, ["https://www.paypal.com/ncp/payment/PYM5UH4KYAL6N"]);

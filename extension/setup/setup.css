@@ -1,7 +1,7 @@
 :root{color-scheme:light;--paper:#f9eef0;--card:#fff;--ink:#1d1d1f;--muted:#76525a;--line:rgba(171,29,48,.16);--fill:#f4dde1;--fill2:#eecbd1;--red:#ab1d30;--deep:#8c1527;--accent:#8c1527;--ok:#0f6b32}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{min-height:100vh;overflow-x:clip;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:clip;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:17px/1.5 "Archivo","Readex Pro",system-ui,Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
 header{display:flex;align-items:center;gap:12px;padding:20px clamp(20px,5vw,56px)}
 header img{border-radius:11px}
 #uiLang{margin-inline-start:auto}
@@ -104,3 +104,11 @@ h1,header strong,button.alt,button.alt:hover,.choices button{color:var(--accent)
 .trust ul{list-style:none;padding:0;font-size:18px}
 .trust li{margin:10px 0}
 .trust summary,.trust a{font-size:14px;font-weight:500;color:var(--muted)}
+/* The ask on the last screen: a star first, the rest small. */
+h1{font-weight:800;font-stretch:82%}
+.back{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);text-align:center}
+.back h2{font-size:22px;font-weight:800;font-stretch:82%;color:var(--accent);margin-bottom:12px}
+.back .star{display:block;padding:16px;border-radius:14px;background:#1d1d1f;color:#fff;font-size:19px;font-weight:800;text-decoration:none}
+.back .star:hover{filter:brightness(1.2)}
+.back p{margin-top:12px;font-size:15px}
+.back p a{margin:0 8px;color:var(--muted);font-weight:600}

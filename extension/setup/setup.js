@@ -250,12 +250,21 @@
     return { nodes: [form], focus: input };
   }
 
+  // A star first; the coffee and feedback links stay small.
+  function backBox() {
+    const link = (key, href, cls) => h("a", { href, class: cls, target: "_blank", rel: "noopener" }, t(key));
+    return h("section", { class: "back" }, h("h2", {}, t("backQ")),
+      link("backStar", "https://github.com/Omarmubx7/courselens", "star"),
+      h("p", {}, link("backCoffee", "https://www.paypal.com/ncp/payment/PYM5UH4KYAL6N"), link("backFb", "https://courselens.mubx.dev/feedback")));
+  }
+
   function doneScreen() {
     const el = btn("openEl", openElearning, "", "openElearning");
     return {
       nodes: [h("h1", {}, t("doneQ")),
         h("ol", { class: "todo" }, ...[HTHelper.isFirefox ? "pinF" : "pinC", "done2", "done3"].map((k) => h("li", {}, t(k)))),
-        h("div", { class: "nav" }, el, btn("settings", () => go("home"), "link", "settings"))],
+        h("div", { class: "nav" }, el, btn("settings", () => go("home"), "link", "settings")),
+        backBox()],
       focus: el,
     };
   }

@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 :root{color-scheme:light;--ink:#171c28;--muted:#5b6274;--paper:#f6f5f7;--card:#fff;--line:#e4e2e8;--i-book:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zm0 0v13"/></svg>');--i-student:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5zM6 11.500V16c3 2.500 9 2.500 12 0v-4.500M22 9v6"/></svg>');--i-teams:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="12" height="12" rx="2"/><path d="M5.500 11h5M8 11v5M16 10h5v5a3 3 0 0 1-5 2"/><circle cx="17.500" cy="5.500" r="2"/></svg>');--i-copy:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>');--i-down:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>');--i-video:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>');--i-cal:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg>');--i-again:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>');--i-page:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg>')}
 *{box-sizing:border-box}
@@ -111,15 +112,12 @@ body:not(.other) #uni{display:none}
 .footer{display:flex;justify-content:center;gap:4px;margin-top:2px}
 .footer a{padding:6px 9px;font-size:12px;color:var(--muted);text-decoration:none}
 .footer a:hover{color:var(--a);text-decoration:underline}
-.support{margin:2px 0 4px;font-size:12px;color:var(--muted);text-align:center}
-.support[hidden]{display:none}
-.support a{color:var(--a)}
 b{font-weight:700}
 body.nohtu #openPortal,body.nohtu #openTeams,body.nohtu #teamscard{display:none!important}
 @media(prefers-reduced-motion:reduce){#progfill,#heroFill{transition:none}}
 /* Apple style: grey page, white cards without borders, quiet grey buttons, hairlines. */
 :root{--ink:#1d1d1f;--muted:#6e6e73;--paper:#f5f5f7;--line:rgba(0,0,0,.08);--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2)}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.006em}
+body{font-family:"Archivo","Readex Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.006em}
 button{font-family:inherit;font-size:13px;border:0;border-radius:12px;background:var(--fill);transition:background-color .15s,transform .15s}
 button:hover:not(:disabled){background:var(--fill2)}
 button:active:not(:disabled){transform:scale(.985)}
@@ -155,6 +153,28 @@ button.row::after{color:var(--muted)}
 #videoErrors ol{margin:6px 0 0;padding-inline-start:18px}
 #videoErrors ol li{margin:3px 0}
 #videoErrors button{margin-top:8px;min-height:32px;background:#fff;color:#6b4300}
+/* The website's headings: heavy and narrow. */
+h1,#heroTitle{font-weight:800;font-stretch:82%}
+#heroTitle{font-size:22px}
+/* Star first, then coffee. The payment choices open under the coffee button. */
+#backing{margin-top:10px;text-align:center}
+#backing h2{margin:0 0 6px;font-size:18px;font-weight:800;font-stretch:80%;color:var(--a)}
+#backing button{display:flex;align-items:center;justify-content:center;gap:8px}
+#backing #star,#backing #star:hover:not(:disabled){min-height:52px;font-size:18px;font-weight:800;font-stretch:90%;color:#fff;background:#1d1d1f}
+#star span{color:#ffc53d;font-size:20px}
+#backing #support,#backing #support:hover:not(:disabled){min-height:44px;margin-top:8px;font-size:15px;font-weight:700;color:#1d1d1f;background:#ffc53d}
+#backing #star:hover:not(:disabled),#backing #support:hover:not(:disabled){filter:brightness(1.08)}
+#support svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#support::after{content:"\25BE"}
+#support[aria-expanded="true"]::after{content:"\25B4"}
+#supportNote{margin-top:8px;padding:10px;text-align:start;background:var(--card);border-radius:14px}
+#supportNote[hidden]{display:none}
+#backing #paypal,#backing #paypal:hover:not(:disabled){font-size:14px;font-weight:700;color:#fff;background:#0070ba}
+.cliq{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px}
+.cliq strong{display:block;font-size:13px}
+.cliq small{display:block;font-size:11px;color:var(--muted)}
+.cliq em{font-style:normal;font-size:28px;font-weight:800;font-stretch:85%;color:var(--a)}
+.footer #fb{font-weight:700}
 </style>
 </head>
 <body class="other">
@@ -196,6 +216,16 @@ button.row::after{color:var(--muted)}
     <div id="next" style="display:none"><button id="openai" class="big"></button></div>
     <button id="msgclose" aria-label="Close message">×</button>
   </div>
+
+  <section id="backing" aria-labelledby="backing-title">
+    <h2 id="backing-title">Help keep CourseLens free</h2>
+    <button id="star"><span aria-hidden="true">★</span> Star on GitHub</button>
+    <button id="support" aria-expanded="false" aria-controls="supportNote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></svg>Buy me a coffee</button>
+    <div id="supportNote" hidden>
+      <button id="paypal">Pay with PayPal</button>
+      <div class="cliq"><span><strong>CliQ, from your phone</strong><small>Bank app → CliQ → send to</small><small>Arab Bank, Jordan</small></span><em dir="ltr">Mubx</em></div>
+    </div>
+  </section>
 
   <details id="more">
   <summary>More options</summary>
@@ -261,8 +291,7 @@ button.row::after{color:var(--muted)}
   </details>
 </main>
 <p class="private">Your courses stay on this computer.</p>
-<footer class="footer"><a href="#" id="help">Help</a><a href="#" id="fb">Feedback</a><a href="#" id="opt">Settings</a><a href="#" id="support">Tip</a></footer>
-<p class="support" id="supportNote" hidden><a href="#" id="paypal">Tip with PayPal</a> · or CliQ: <b>Mubx</b> (Arab Bank, Jordan)</p>
+<footer class="footer"><a href="#" id="help">Help</a><a href="#" id="fb">Feedback</a><a href="#" id="opt">Settings</a></footer>
 <script src="../lib/debug.js"></script>
 <script src="../lib/site.js"></script>
 <script src="../lib/video-list.js"></script>

@@ -431,3 +431,9 @@ Goal: 3–5 students use it for real for two weeks; fix what breaks; then submit
 - [x] A late helper reply keeps the deadline of a pending transcript
 - [x] A private Drive video says to allow Google Drive
 - [x] Hand-in check and bold submission dates in briefs
+
+## 0.24.8: star and coffee
+
+- [x] Popup: "Help keep CourseLens free", a GitHub star button, then Buy me a coffee (PayPal and CliQ open under it)
+- [x] Setup: the same ask, smaller, on the last screen
+- [x] Popup and setup use the website's fonts, shipped in the extension

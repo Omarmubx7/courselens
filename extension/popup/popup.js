@@ -1200,7 +1200,15 @@ $("newhere").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: ch
 Promise.resolve(chrome.storage.local.get("onboarded")).then((d) => { if (!(d && d.onboarded)) $("newhere").style.display = "block"; }).catch(() => {});
 Promise.resolve(chrome.storage.sync.get("profile")).then((d) => { current.ais = window.HTAiSites ? HTAiSites.chosen(d && d.profile) : []; }).catch(() => {});
 // Optional tips. Money is handled on PayPal or in the bank app, never here.
-$("support").onclick = (e) => { e.preventDefault(); $("supportNote").hidden = !$("supportNote").hidden; };
+$("star").onclick = () => chrome.tabs.create({ url: "https://github.com/Omarmubx7/courselens" });
+$("support").onclick = (e) => {
+  e.preventDefault();
+  const open = $("supportNote").hidden;
+  $("supportNote").hidden = !open;
+  $("support").setAttribute("aria-expanded", String(open));
+  // The popup is at most 600px tall: bring the opened choices into view.
+  if (open && $("supportNote").scrollIntoView) $("supportNote").scrollIntoView({ block: "nearest" });
+};
 $("paypal").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: "https://www.paypal.com/ncp/payment/PYM5UH4KYAL6N" }); };
 $("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: "https://courselens.mubx.dev/feedback" + (VERSION ? "?v=" + VERSION : "") }); };
 

@@ -4,6 +4,9 @@ pdf.js (pdfjs-dist) — https://github.com/mozilla/pdf.js — Apache License 2.0
   Vendored at extension/vendor/pdfjs/ (pdf.min.js, pdf.worker.min.mjs, standard_fonts/),
   built by tools/vendor-pdfjs.js.
 
+Archivo and Readex Pro fonts — SIL Open Font License 1.1.
+  Shipped at extension/fonts/ with their licence files.
+
 openai-whisper (transcriber, optional local install) — MIT — https://github.com/openai/whisper
 yt-dlp (transcriber, optional local install) — Unlicense — https://github.com/yt-dlp/yt-dlp
 ffmpeg (required by the transcriber) — LGPL/GPL family — https://ffmpeg.org
