@@ -26,6 +26,7 @@ function harness(opts) {
       onMessage: { addListener: (fn) => listeners.push(fn) },
       onInstalled: { addListener: (fn) => installed.push(fn) },
       onStartup: { addListener: (fn) => startup.push(fn) },
+      onUpdateAvailable: { addListener: (fn) => (chrome.updateAvailable = fn) },
       lastError: null,
       connectNative: (name) => {
         nativeName.push(name);
@@ -66,7 +67,9 @@ function harness(opts) {
   };
   if (o.extra) Object.assign(chrome, o.extra);
   const sandbox = {
-    chrome, Promise, Date, console, String, Object, Array, JSON, Math, URL, setTimeout, clearTimeout, btoa,
+    chrome, Promise, Date, console, String, Object, Array, JSON, Math, URL, clearTimeout, btoa,
+    // The worker's long helper deadline must not keep the test process alive.
+    setTimeout: (fn, ms) => { const t = setTimeout(fn, ms); if (ms >= 60000) t.unref(); return t; },
     HT_AUTO_UPDATE_DISABLED: true,
     ...o.sandbox,
     fetch: o.fetch || (async () => ({ ok: false, status: 503, json: async () => ({}) })),
@@ -84,7 +87,7 @@ function harness(opts) {
   vm.runInContext(src, context);
   assert.equal(listeners.length, 1);
   const send = (msg) => new Promise((resolve) => listeners[0](msg, {}, resolve));
-  return { send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
+  return { chrome, send, store, nativeName, badgeCalls, startup, fireInstalled: (details) => installed.forEach((fn) => fn(details)) };
 }
 
 const page = (url, title, type) => ({ source_url: url, title, type: type || "lecture", markdown: "x", videos: [], attachments: [], deadlines: [] });
@@ -303,7 +306,7 @@ test("a helper without the picture reader: pictures skipped once, videos still t
     onNative: (msg, reply) => {
       asked.push(msg.cmd);
       if (msg.cmd === "ocr") return reply({ id: msg.id, ok: false, error: "unknown command ocr" });
-      if (msg.cmd === "transcript") return reply({ id: msg.id, ok: true, text: "Lecture words.", source: "vimeo-captions" });
+      if (msg.cmd === "transcript") return reply({ id: msg.id, ok: true, text: "Lecture words.", source: "whisper:small" });
       reply({ id: msg.id, ok: true });
     },
   });
@@ -324,7 +327,9 @@ test("a helper without the picture reader: pictures skipped once, videos still t
 
 for (const [name, pong, expectOpen, expectFlag] of [
   ["an older helper (no version) gets the update page", { ok: true, ytdlp: true, whisper: true }, true, true],
-  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 8 }, false, false],
+  ["a current helper gets nothing", { ok: true, ytdlp: true, whisper: true, version: 11 }, false, false],
+  ["a version 8 helper (info without a version) gets the update page", { ok: true, ramGb: 16 }, true, true],
+  ["a very old helper (unknown command) gets the update page", { ok: false, error: "unknown command info" }, true, true],
   ["no helper installed gets nothing", null, false, false],
 ]) {
   test("after an extension update, " + name, async () => {
@@ -353,7 +358,7 @@ test("a capture that meets an older helper turns on the popup reminder", async (
 
 test("cached transcripts skip the native host entirely", async () => {
   const h = harness();
-  h.store["tx:1098115072"] = { id: "1098115072", text: "Cached lecture text.", source: "vimeo-captions" };
+  h.store["tx:1098115072"] = { id: "1098115072", text: "Cached lecture text.", source: "whisper:small" };
   await h.send({ action: "crawlReset", courseId: "8" });
   await h.send({ action: "crawlPage", courseId: "8", page: videoPage() });
   await h.send({ action: "crawlDone", courseId: "8" });
@@ -361,6 +366,26 @@ test("cached transcripts skip the native host entirely", async () => {
   await until(() => h.store["bundle:8"]);
   assert.equal(h.nativeName.length, 0);
   assert.match(h.store["bundle:8"].markdown, /Cached lecture text\./);
+});
+
+test("legacy cached vimeo-captions are ignored so Whisper re-transcribes them", async () => {
+  const asked = [];
+  const h = harness({
+    onNative: (msg, reply) => {
+      asked.push(msg.cmd);
+      if (msg.cmd === "transcript") return reply({ id: msg.id, ok: true, text: "Fresh Arabic transcript.", source: "whisper:small" });
+      reply({ id: msg.id, ok: true });
+    },
+  });
+  h.store["tx:1098115072"] = { id: "1098115072", text: "I know salafiqom phonetic junk.", source: "vimeo-captions" };
+  await h.send({ action: "crawlReset", courseId: "79" });
+  await h.send({ action: "crawlPage", courseId: "79", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "79" });
+
+  await until(() => h.store["bundle:79"] && /Fresh Arabic transcript\./.test(h.store["bundle:79"].markdown));
+  assert.ok(asked.includes("transcript"));
+  assert.match(h.store["bundle:79"].markdown, /Fresh Arabic transcript\./);
+  assert.doesNotMatch(h.store["bundle:79"].markdown, /salafiqom/);
 });
 
 test("a missing helper is reported but the course bundle is still built", async () => {
@@ -388,7 +413,7 @@ test("after installing the helper, transcribeStart fills transcripts without a r
   const h = harness({
     onNative: (msg, reply) => {
       if (!installed) return reply({ id: msg.id, ok: false, error: "Specified native messaging host not found." });
-      reply({ id: msg.id, ok: true, text: "Now it works.", source: "vimeo-captions" });
+      reply({ id: msg.id, ok: true, text: "Now it works.", source: "whisper:small" });
     },
   });
   await h.send({ action: "crawlReset", courseId: "20" });
@@ -747,7 +772,7 @@ test("cancelling the reading also stops the pass that was running beside it", as
 
 test("the videos bar is recorded even when every video was transcribed before", async () => {
   const h = harness({ onNative: () => {} });
-  h.store["tx:1098115072"] = { id: "1098115072", text: "Cached.", source: "vimeo-captions" };
+  h.store["tx:1098115072"] = { id: "1098115072", text: "Cached.", source: "whisper:small" };
   await h.send({ action: "crawlReset", courseId: "52" });
   await h.send({ action: "crawlPage", courseId: "52", page: videoPage() });
   assert.equal((await h.send({ action: "crawlGet", courseId: "52" })).tr.video.done, 1);
@@ -792,4 +817,147 @@ test("opening the browser reminds about an old reader on the icon, without start
     assert.equal(h.nativeName.length, 0);
     assert.equal(opened.length, 0);
   }
+});
+
+test("a downloaded update is offered; one only found in the store is not", async () => {
+  const h = harness();
+  assert.equal(h.store.updateReady, undefined);
+  h.chrome.updateAvailable({ version: "9.0.0" });
+  await until(() => h.store.updateReady === "9.0.0");
+});
+
+test("a reader newer than the extension is noted for the popup", async () => {
+  const h = harness({
+    extra: { tabs: { create: () => {} } },
+    onNative: (msg, reply) => reply({ id: msg.id, ok: true, version: 12 }),
+  });
+  h.fireInstalled({ reason: "update", previousVersion: "0.16.9" });
+  await until(() => "readerNewer" in h.store);
+  assert.equal(h.store.readerNewer, true);
+});
+
+test("a video that fails keeps its reason and fix, and a later success clears it", async () => {
+  let fail = true;
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd !== "transcript") return reply({ id: msg.id, ok: true });
+      if (fail) return reply({ id: msg.id, ok: false, error: "could not download audio: ERROR: Private video" });
+      reply({ id: msg.id, ok: true, text: "Now it works.", source: "whisper:small" });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "81" });
+  await h.send({ action: "crawlPage", courseId: "81", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "81" });
+  await until(() => h.store["txerr:1098115072"] && h.store["crawl:81"].status === "done");
+  const failed = h.store["txerr:1098115072"];
+  assert.equal(failed.name, "Key Concepts");
+  assert.match(failed.title, /private/i);
+  assert.match(failed.fix, /lecturer/i);
+  await until(() => h.store["bundle:81"] && /Reason: The video is private\./.test(h.store["bundle:81"].markdown));
+
+  fail = false;
+  await h.send({ action: "transcribeStart", courseId: "81" });
+  await until(() => h.store["tx:1098115072"] && !h.store["txerr:1098115072"]);
+});
+
+test("a 404 on one video does not stop the pass for the others", async () => {
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd !== "transcript") return reply({ id: msg.id, ok: true });
+      if (msg.video.id === "111") return reply({ id: msg.id, ok: false, error: "could not download audio: ERROR: [vimeo] 111: Unable to download webpage: HTTP Error 404: Not Found" });
+      reply({ id: msg.id, ok: true, text: "Second video words.", source: "whisper:small" });
+    },
+  });
+  const p = videoPage("https://player.vimeo.com/video/111");
+  p.videos.push({ tag: "iframe", url: "https://player.vimeo.com/video/222" });
+  await h.send({ action: "crawlReset", courseId: "82" });
+  await h.send({ action: "crawlPage", courseId: "82", page: p });
+  await h.send({ action: "crawlDone", courseId: "82" });
+  await until(() => h.store["tx:222"] && h.store["txerr:111"]);
+  assert.equal(h.store["crawl:82"].transcribeError, undefined);
+});
+
+test("the finished course file does not say videos are still being turned into text", async () => {
+  const h = harness({
+    onNative: (msg, reply) => reply(msg.cmd !== "transcript" ? { id: msg.id, ok: true } : { id: msg.id, ok: false, error: "could not download audio" }),
+  });
+  await h.send({ action: "crawlReset", courseId: "84" });
+  await h.send({ action: "crawlPage", courseId: "84", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "84" });
+  await until(() => h.store["crawl:84"].status === "done" && h.store["crawl:84"].transcribeNote);
+  assert.match(h.store["bundle:84"].markdown, /1 video has no transcript yet/);
+  assert.doesNotMatch(h.store["bundle:84"].markdown, /still being turned into text/);
+});
+
+test("finishing the reading does not erase what the video pass just wrote", async () => {
+  const h = harness({ onNative: () => {} });
+  await h.send({ action: "crawlReset", courseId: "83" });
+  h.store["crawl:83"] = Object.assign({}, h.store["crawl:83"], { pages: [videoPage()] });
+  let once = true;
+  Object.defineProperty(h.store, "tx:1098115072", { configurable: true, enumerable: true, get: () => {
+    if (once) { once = false; h.store["crawl:83"] = Object.assign({}, h.store["crawl:83"], { transcribeError: "written by the pass" }); }
+    return undefined;
+  } });
+  await h.send({ action: "crawlDone", courseId: "83" });
+  assert.equal(h.store["crawl:83"].transcribeError, "written by the pass");
+});
+
+test("deleting a course also deletes why its videos failed", async () => {
+  const h = harness();
+  h.store["crawl:85"] = { courseId: "85", status: "done", pages: [videoPage()] };
+  h.store["txerr:1098115072"] = { name: "x", title: "t", fix: "f" };
+  await h.send({ action: "crawlClear", courseId: "85" });
+  assert.equal(h.store["txerr:1098115072"], undefined);
+});
+
+test("a version 10 reader is asked to update after the extension updates", async () => {
+  const opened = [];
+  const h = harness({ extra: { tabs: { create: (o) => opened.push(o.url) } }, onNative: (msg, reply) => reply({ id: msg.id, ok: true, version: 10 }) });
+  h.fireInstalled({ reason: "update", previousVersion: "0.19.0" });
+  await until(() => opened.length);
+  assert.match(opened[0], /setup\/index\.html#install$/);
+});
+
+test("a YouTube page: the words are made in the background, then handed over", async () => {
+  const asked = [];
+  const h = harness({ onNative: (msg, reply) => { asked.push(msg); reply({ id: msg.id, ok: true, text: "Hello class.", source: "youtube-captions" }); } });
+  const url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+  assert.equal((await h.send({ action: "webVideo", url })).state, "working");
+  await until(() => h.store["tx:yt_dQw4w9WgXcQ"]);
+  const r = await h.send({ action: "webVideo", url });
+  assert.deepEqual([r.state, r.text], ["done", "Hello class."]);
+  assert.equal(asked.length, 1);
+  assert.equal((await h.send({ action: "webVideo", url: "https://example.com/" })).state, "none");
+});
+
+test("a YouTube page: a failure is told once with its fix, then can be tried again", async () => {
+  const h = harness({ onNative: (msg, reply) => reply({ id: msg.id, ok: false, error: "could not download audio: ERROR: Private video" }) });
+  const url = "https://youtu.be/dQw4w9WgXcQ";
+  await h.send({ action: "webVideo", url });
+  await until(() => h.store["txerr:yt_dQw4w9WgXcQ"]);
+  const r = await h.send({ action: "webVideo", url });
+  assert.equal(r.state, "error");
+  assert.match(r.title, /private/i);
+  // "Already told" is stored: an MV3 worker restarted in between must still retry.
+  assert.equal(h.store["txerr:yt_dQw4w9WgXcQ"].told, true);
+  assert.ok(h.store["txerr:yt_dQw4w9WgXcQ"].steps);
+  assert.equal((await h.send({ action: "webVideo", url })).state, "working");
+});
+
+test("a video that failed on a network hiccup is tried again by itself", async () => {
+  let calls = 0;
+  const h = harness({
+    onNative: (msg, reply) => {
+      if (msg.cmd !== "transcript") return reply({ id: msg.id, ok: true });
+      calls += 1;
+      if (calls === 1) return reply({ id: msg.id, ok: false, error: "could not download audio: connection timed out" });
+      reply({ id: msg.id, ok: true, text: "Second try.", source: "whisper:small" });
+    },
+  });
+  await h.send({ action: "crawlReset", courseId: "83" });
+  await h.send({ action: "crawlPage", courseId: "83", page: videoPage() });
+  await h.send({ action: "crawlDone", courseId: "83" });
+  await until(() => h.store["tx:1098115072"], 6000);
+  assert.equal(calls, 2);
+  assert.equal(h.store["txerr:1098115072"], undefined);
 });

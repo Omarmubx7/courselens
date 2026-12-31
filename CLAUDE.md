@@ -42,6 +42,6 @@ The pieces only make sense together:
 
 - **Do not read or modify** `secrets/` (contains a session cookie), `private/`, real captures, or `tools/transcripts/` (owner's reference prototype). `samples/` is sanitized test input; do not edit it.
 - **Never add host permissions** beyond the HTU sites without asking. Other universities and Google Drive are optional permissions requested at runtime.
-- **Versioning:** recent commits bump the version in `extension/manifest.json` with each user-visible change (for example, 0.15.2 → 0.15.3). Do the same.
+- **Versioning (every change set, in `extension/manifest.json`, `MAJOR.MINOR.PATCH`):** PATCH for fixes and wording (0.19.0 → 0.19.1); MINOR for a new button, feature or permission (0.19.1 → 0.20.0, PATCH back to 0); MAJOR stays 0 until the store release is declared stable as 1.0.0. Never reuse a number that was built or shared. Then add a heading for it in `docs/PHASES.md`, run `npm test` and `npm run package`. Raise `HELPER_VERSION` (host.py), `HELPER_REQUIRED` (sw.js) and `REQUIRED` (setup/helper.js) together, and only when students must run the helper setup again; `tools/transcriber/host.py` and `extension/install/host.py` stay identical.
 - **`promo/` is a separate HyperFrames video project** with its own `promo/CLAUDE.md`. Follow that file for work under `promo/`, not the extension rules. Its avatar and voice rules live in the user's global CLAUDE.md.
 - `docs/PHASES.md` holds the task checklist: check off a task there when it is done.

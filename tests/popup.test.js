@@ -80,7 +80,7 @@ function popup(opts) {
     },
   };
   w.setInterval = () => 0; // the slow-step clock would keep the test process alive
-  ["extension/lib/site.js", "extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/lib/updates.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
+  ["extension/lib/site.js", "extension/lib/video-list.js", "extension/lib/transcripts.js", "extension/lib/errors.js", "extension/lib/terms.js", "extension/lib/bundle.js", "extension/lib/planner.js", "extension/lib/ai-sites.js", "extension/lib/progress.js", "extension/lib/updates.js", "extension/popup/popup.js"].forEach((f) => w.eval(read(f)));
   const download = [];
   w.HTMLAnchorElement.prototype.click = function () { download.push(this.download); };
   return { w, dom, channel, storageListeners, download, blobs, text: (id) => w.document.getElementById(id).textContent };
@@ -384,6 +384,13 @@ test("opening the popup retries transcripts for videos that have none", async ()
   assert.match(p.text("txgo"), /1 missing/);
 });
 
+test("a cached vimeo-captions transcript counts as missing, so Whisper re-runs it", async () => {
+  const p = popup({ crawl: { ...CRAWL }, local: { "tx:1": { text: "phonetic english nonsense", source: "vimeo-captions" } } });
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("txgo").style.display, "");
+  assert.match(p.text("txgo"), /1 missing/);
+});
+
 test("a manual stop is not auto-retried", async () => {
   const sent = [];
   const p = popup({ crawl: { ...CRAWL, transcribeNote: "Stopped by you; re-crawl to finish the rest." } });
@@ -404,8 +411,11 @@ test("setup button opens the install step in a tab", async () => {
 
 test("semester planner button appears once a course is captured and copies all courses + SIS", async () => {
   const sis = { path: "/Schedule.aspx", title: "My Schedule", savedAt: "2026-12-05T08:00:00Z", md: "# SIS: My Schedule\n\n| Day | Course |\n|---|---|\n| Sun | Networking |\n" };
+  // A date far enough in the future that the test never rot: the planner only
+  // lists deadlines from 14 days ago onward, so a hard-coded past date fails
+  // once real time passes it.
   const other = { courseId: "8348", courseTitle: "Business Process Support", status: "done",
-    pages: [{ type: "assignment", title: "Activity 1", markdown: "", deadlines: ["Due: Thursday, 10 December 2026, 11:59 PM"] }] };
+    pages: [{ type: "assignment", title: "Activity 1", markdown: "", deadlines: ["Due: Thursday, 8 January 2099, 11:59 PM"] }] };
   const p = popup({ local: { "crawl:8356": CRAWL, "crawl:8348": other, "sis:/schedule.aspx": sis } });
   await tick(p.w); await tick(p.w);
   const btn = p.w.document.getElementById("plan");
@@ -917,4 +927,101 @@ test("a short university name becomes its eLearning address", () => {
   assert.equal(Site.fromShortName("moodle.abc.edu"), "moodle.abc.edu");
   assert.equal(Site.detectUni("https://elearning.htu.edu.jo/my/"), "");
   assert.equal(Site.detectUni("https://elearning.zu.edu.jo/my/"), "https://elearning.zu.edu.jo");
+});
+
+test("an HTU course copy carries the HTU rules, though the saved crawl has no course address", async () => {
+  const home = { type: "course_home", source_url: "https://elearning.htu.edu.jo/course/view.php?id=8356", markdown: "Hi.", videos: [], attachments: [], deadlines: [] };
+  const p = popup({ crawl: { ...CRAWL, pages: [home, ...CRAWL.pages] } });
+  await tick(p.w);
+  p.w.document.getElementById("go").click();
+  await tick(p.w);
+  const out = p.channel.find((c) => c[0] === "clip")[1];
+  assert.match(out, /PACK:packs\/htu-core\.md/);
+  assert.match(out, /PACK:packs\/pearson-criteria\.md/);
+  assert.doesNotMatch(out, /generic-core/);
+});
+
+test("a video that failed is named with its reason and what to do", async () => {
+  const p = popup({ local: { "txerr:1": { name: "Key Concepts", title: "The video is private", fix: "Ask your lecturer." } } });
+  await tick(p.w);
+  await tick(p.w);
+  assert.equal(p.w.document.getElementById("videoErrors").style.display, "");
+  assert.equal(p.text("videoErrors"), "Key Concepts: The video is private. Ask your lecturer.");
+});
+
+test("The star button opens the repository on GitHub", async () => {
+  const p = popup();
+  await tick(p.w);
+  p.w.document.getElementById("star").onclick();
+  const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
+  assert.deepEqual(opened, ["https://github.com/Omarmubx7/courselens"]);
+});
+
+test("The payment choices stay folded under the coffee button, then PayPal opens in a new tab", async () => {
+  const p = popup();
+  await tick(p.w);
+  const note = p.w.document.getElementById("supportNote");
+  assert.equal(note.hidden, true);
+  p.w.document.getElementById("support").onclick({ preventDefault() {} });
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /CliQ[\s\S]*Arab Bank, Jordan[\s\S]*Mubx/);
+  p.w.document.getElementById("paypal").onclick({ preventDefault() {} });
+  const opened = p.channel.filter((c) => c[0] === "tabs.create").map((c) => c[1].url);
+  assert.deepEqual(opened, ["https://www.paypal.com/ncp/payment/PYM5UH4KYAL6N"]);
+});
+
+const webPopup = (url, reply) => {
+  const p = popup({ url });
+  p.w.chrome.scripting.executeScript = async (inj) => (inj.func ? [{ result: { title: "A page", url, markdown: "Body text." } }] : []);
+  const send = p.w.chrome.runtime.sendMessage;
+  p.w.chrome.runtime.sendMessage = async (msg) => (msg.action === "webVideo" ? reply : send(msg));
+  return p;
+};
+const clip = (p) => p.channel.filter((c) => c[0] === "clip").map((c) => c[1]).pop();
+
+test("any website offers Copy this page; a course page does not need it", async () => {
+  const p = webPopup("https://example.com/a");
+  await tick(p.w);
+  const b = p.w.document.getElementById("webcopy");
+  assert.equal(b.style.display, "");
+  await b.onclick();
+  await tick(p.w);
+  assert.equal(clip(p), "# A page\n\nSource: https://example.com/a\n\nBody text.\n");
+  const course = popup();
+  await tick(course.w);
+  assert.equal(course.w.document.getElementById("webcopy").style.display, "none");
+  const inner = popup({ url: "chrome://extensions" });
+  await tick(inner.w);
+  assert.equal(inner.w.document.getElementById("webcopy").style.display, "none");
+});
+
+test("on YouTube the copy carries what is said, or says it is still being made", async () => {
+  const url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+  const done = webPopup(url, { state: "done", text: "Hello class." });
+  await tick(done.w);
+  await done.w.document.getElementById("webcopy").onclick();
+  await tick(done.w);
+  assert.match(clip(done), /## What is said in the video\n\nHello class\./);
+  const wait = webPopup(url, { state: "working" });
+  await tick(wait.w);
+  await wait.w.document.getElementById("webcopy").onclick();
+  await tick(wait.w);
+  assert.match(clip(wait), /Body text\./);
+  assert.match(wait.text("s"), /press Copy this page again/);
+});
+
+test("failed videos with the same problem share one card, with steps and a Try again button", async () => {
+  const bad = (name) => ({ name, title: "The video is private", fix: "Ask your lecturer.", steps: ["Ask your lecturer to open it.", "Press Try again."], action: "retry" });
+  const p = popup({ local: { "txerr:1": bad("Key Concepts") } });
+  await tick(p.w);
+  await tick(p.w);
+  const list = p.w.document.getElementById("videoErrors");
+  assert.equal(list.querySelectorAll("ol li").length, 2);
+  const button = list.querySelector("button");
+  assert.equal(button.textContent, "Try again");
+  const sent = [];
+  const send = p.w.chrome.runtime.sendMessage;
+  p.w.chrome.runtime.sendMessage = async (msg) => { sent.push(msg.action); return send(msg); };
+  await button.onclick();
+  assert.ok(sent.includes("transcribeStart"));
 });

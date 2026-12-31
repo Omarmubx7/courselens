@@ -4,20 +4,20 @@
 /* Same look as the landing site (site/src/styles/main.css): paper, ink, one red. */
 @font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
 @font-face{font-family:"JetBrains Mono";src:url(fonts/mono.woff2) format("woff2");font-weight:100 800}
-:root{--paper:#f2f3f5;--ink:#121216;--muted:#6b6b75;--line:#d9d9df;--red:#d22334;--deep:#a3132a}
+:root{--paper:#0b0b0d;--ink:#121216;--muted:#6b6b75;--line:#d9d9df;--red:#e5323f;--deep:#a3132a;--on:#f6f4f2;--soft:#b9b6bc;--rule:#ffffff1f}
 *{box-sizing:border-box;margin:0}
-body{width:1280px;height:800px;overflow:hidden;font:17px/1.5 "Archivo",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+body{width:1280px;height:800px;overflow:hidden;font:17px/1.5 "Archivo",system-ui,sans-serif;color:var(--on);background:radial-gradient(1100px 700px at 82% 108%,#4a0b15,transparent 70%),var(--paper)}
 .shot{display:none;position:relative;height:800px;overflow:hidden}
-.bridge{position:absolute;left:380px;bottom:-110px;width:1000px;opacity:.1;z-index:0}
+.bridge{position:absolute;left:380px;bottom:-110px;width:1000px;opacity:.16;z-index:0}
 .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:56px;height:100%;padding:0 80px}
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin-bottom:26px}
-.brand img{width:32px;height:32px}
+.brand img{width:36px;height:36px}
 h1{font-size:60px;line-height:.98;font-weight:820;font-stretch:84%;letter-spacing:-.03em;margin-bottom:24px}
 h1 span{color:var(--red)}
-.lead{font-size:20px;color:#3a3a44;max-width:500px;margin-bottom:26px}
-ul{list-style:none;padding:0;max-width:500px;border-top:1px solid var(--line)}
-li{padding:11px 0;border-bottom:1px solid var(--line);font-size:16px;color:#2a2a33}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 70px rgba(18,18,22,.10)}
+.lead{font-size:20px;color:var(--soft);max-width:500px;margin-bottom:26px}
+ul{list-style:none;padding:0;max-width:500px;border-top:1px solid var(--rule)}
+li{padding:11px 0;border-bottom:1px solid var(--rule);font-size:16px;color:#e6e3e8}
+.card{color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 70px rgba(18,18,22,.10)}
 .popup{width:340px;overflow:hidden}
 .popup iframe{width:340px;height:420px;border:0;display:block}
 .doc{width:560px;padding:26px 28px;font-size:14px}
@@ -30,7 +30,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 .coach{border-left:3px solid var(--red);padding:9px 13px;background:#fbeef0;border-radius:0 10px 10px 0;font-size:14px}
 .mono{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:#3a3a44;line-height:1.7}
 .panel{width:560px;padding:24px}
-.panel textarea{width:100%;height:76px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font:13px "JetBrains Mono",monospace;padding:10px;resize:none}
+.panel textarea{width:100%;height:76px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:#f2f3f5;font:13px "JetBrains Mono",monospace;padding:10px;resize:none}
 .btn{display:block;text-align:center;padding:12px;border-radius:99px;font-weight:700;color:#fff;margin-top:12px;background:var(--red)}
 .status{font-size:13.5px;color:var(--muted);margin-top:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:560px}
@@ -46,7 +46,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 #tile-440x280 .bridge{width:440px;left:0;bottom:-47px}
 .og{height:630px;padding:0 90px;gap:20px}
 .og img{width:110px;height:110px}.og h2{font-size:92px}.og p{font-size:44px;font-weight:760;font-stretch:88%;letter-spacing:-.02em}
-.og p.sub{font-size:24px;font-weight:400;font-stretch:100%;letter-spacing:0;color:#3a3a44;max-width:760px}
+.og p.sub{font-size:24px;font-weight:400;font-stretch:100%;letter-spacing:0;color:var(--soft);max-width:760px}
 #og-1200x630 .bridge{width:1100px;left:300px;bottom:-200px}
 #icon-180{background:transparent}
 </style></head>
@@ -63,7 +63,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="1-course-ready"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
+    <div class="brand"><img src="icons/logo-512.png" alt="">CourseLens</div>
     <h1>Let your AI<br><span>see your course.</span></h1>
     <p class="lead">CourseLens reads your Moodle eLearning for you, videos included, and briefs your AI to be your tutor.</p>
     <ul><li>Reads it page by page, in your own signed-in browser.</li><li>PDF, Word, PowerPoint and video transcripts become text.</li><li>Then your AI is your tutor. Copy, paste, ask.</li></ul>
@@ -73,7 +73,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="2-criteria-examiner"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
+    <div class="brand"><img src="icons/logo-512.png" alt="">CourseLens</div>
     <h1>Every requirement,<br><span>checked one by one.</span></h1>
     <p class="lead">The requirements and marking criteria from your assignment brief, in one table. Your AI coaches you through each one, and never writes your work.</p>
     <ul><li>Ask it to check your draft like an examiner.</li><li>Honest verdicts, with the one fix that matters most.</li></ul>
@@ -95,7 +95,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="3-video-transcripts"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
+    <div class="brand"><img src="icons/logo-512.png" alt="">CourseLens</div>
     <h1>Every lecture video,<br><span>as text.</span></h1>
     <p class="lead">CourseLens finds the videos in your course and turns what was said into text, so your AI knows the lecture, not only the slides.</p>
     <ul><li>Captions are used when the video has them.</li><li>Runs on your own computer. Nothing is uploaded.</li></ul>
@@ -112,7 +112,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="4-semester-plan"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
+    <div class="brand"><img src="icons/logo-512.png" alt="">CourseLens</div>
     <h1>Every deadline,<br><span>one plan.</span></h1>
     <p class="lead">All your courses in date order, with the days left, and each brief's requirements next to it.</p>
     <ul><li>What you still have to hand in comes first.</li><li>One click: Copy semester plan for AI.</li></ul>
@@ -129,7 +129,7 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 
 <section class="shot" id="5-private"><div class="wrap">
   <div>
-    <div class="brand"><img src="icons/logo.svg" alt="">CourseLens</div>
+    <div class="brand"><img src="icons/logo-512.png" alt="">CourseLens</div>
     <h1>Your courses stay<br><span>on your computer.</span></h1>
     <p class="lead">No account, no server, no tracking. It reads only what you can already see, in your own browser.</p>
   </div>
@@ -142,21 +142,21 @@ th{font-size:12px;font-weight:600;color:var(--muted)}
 </div></section>
 
 <section class="shot" id="og-1200x630" data-w="1200" data-h="630"><div class="tile og">
-  <div class="row"><img src="icons/logo.svg" alt=""><h2>CourseLens</h2></div>
+  <div class="row"><img src="icons/logo-512.png" alt=""><h2>CourseLens</h2></div>
   <p>Let your AI <span>see your course.</span></p>
   <p class="sub">A free browser extension. It reads your Moodle course and briefs your AI to be your tutor.</p>
 </div></section>
 
 <section class="shot" id="marquee-1400x560" data-w="1400" data-h="560"><div class="tile og" style="height:560px">
-  <div class="row"><img src="icons/logo.svg" alt=""><h2>CourseLens</h2></div>
+  <div class="row"><img src="icons/logo-512.png" alt=""><h2>CourseLens</h2></div>
   <p>Let your AI <span>see your course.</span></p>
   <p class="sub">Reads your Moodle eLearning for you, videos included, then briefs Claude, ChatGPT or Gemini to be your tutor.</p>
 </div></section>
 
-<section class="shot" id="icon-180" data-w="180" data-h="180"><img src="icons/logo.svg" alt="" style="width:180px;height:180px;display:block"></section>
+<section class="shot" id="icon-180" data-w="180" data-h="180"><img src="icons/logo-512.png" alt="" style="width:180px;height:180px;display:block"></section>
 
 <section class="shot" id="tile-440x280" data-w="440" data-h="280"><div class="tile">
-  <div class="row"><img src="icons/logo.svg" alt=""><h2>CourseLens</h2></div>
+  <div class="row"><img src="icons/logo-512.png" alt=""><h2>CourseLens</h2></div>
   <p>Let your AI <span>see your course.</span></p>
 </div></section>
 

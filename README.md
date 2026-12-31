@@ -452,20 +452,18 @@ You may fork under the [MIT license](LICENSE). Do not use HTU's or Pearson's nam
 
 Some lectures are embedded videos without captions. The extension asks a local helper to get the spoken text. The helper runs **your** `yt-dlp` and Whisper. Nothing is uploaded and there are no keys.
 
-1. Check the tools. These must work in a terminal:
+1. Check that Python is there (the installer adds everything else):
    ```powershell
    python --version
-   python -m yt_dlp --version
-   python -c "import whisper"
    ```
 2. Load the extension and copy its ID from `chrome://extensions`.
 3. (Recommended) Open the popup, choose **Transcript helper setup**, and follow the page. It lists exactly what will be installed (Python packages, ffmpeg, the native host) and gives you the right installer for your OS. You run it once. Nothing installs automatically.
 4. Reload the extension and crawl a course again. The first run downloads the Whisper model. Transcripts are cached in `tools/transcriber/cache/`, so later crawls are fast.
 5. Check the host without Chrome:
    ```powershell
-   python tools\transcriber\selftest.py ping
+   tools\transcriber\venv\Scripts\python.exe tools\transcriber\selftest.py ping
    ```
-   You can also use **Check my installation** on the setup page.
+   The packages live in the helper's own environment, so check with its Python: `tools\transcriber\venv\Scripts\python.exe` on Windows, `tools/transcriber/venv/bin/python` on macOS/Linux. (If Windows could not make one, plain `python` is the right one.) If you installed from the setup page, use **Check my installation** there instead.
 
 The default model is `small`. Set `HTU_WHISPER_MODEL=base` (faster) or `medium` (better, especially for Arabic) in the environment before Chrome starts. Whisper detects the spoken language, so Arabic lectures come out in Arabic.
 
@@ -478,7 +476,7 @@ Every error says what broke and how to fix it. Hover over the status line or pro
 | You see | Fix |
 |---|---|
 | Transcript helper not installed | `powershell -ExecutionPolicy Bypass -File tools\transcriber\install.ps1 -ExtensionId <extension-id>`, then reload the extension |
-| Transcript helper is broken | `python tools\transcriber\selftest.py ping`. If that fails, run `pip install -U yt-dlp openai-whisper` and check that `ffmpeg` is on your PATH |
+| Transcript helper is broken | Run the helper setup again: it rebuilds its private environment if needed and updates yt-dlp |
 | Session expired / HTTP 401 or 403 | Sign in to the eLearning site again, open the course, then press **Re-crawl** |
 | Page not found (404) | The activity is hidden or moved. Tell your lecturer the link is broken |
 | HTTP 5xx | The eLearning site is down. Wait, then press **Resume**. If it persists, contact your university IT |

@@ -62,6 +62,21 @@ test("a reinstall keeps the copies of the extension that were already allowed", 
   assert.match(readText("extension/install/install.sh"), /before \+ new\["allowed_origins"\]/);
 });
 
+// Linux distributions and Homebrew refuse "pip install" outside a private environment.
+test("installers keep the packages in a private environment", () => {
+  const sh = readText("tools/transcriber/install.sh");
+  assert.match(sh, /python3 -m venv/);
+  assert.doesNotMatch(sh, /--user |python3 -m pip/);
+  assert.match(readText("tools/transcriber/host.sh"), /venv\/bin\/python/);
+  // A half-installed environment is never picked up.
+  assert.match(sh, /pip install openai-whisper\n[^\n]*\ntouch "\$VENV\/\.ready"/);
+  assert.match(readText("tools/transcriber/host.sh"), /venv\/\.ready/);
+  assert.match(readText("tools/transcriber/install.ps1"), /-m venv/);
+  for (const [, copy] of pairs.filter(([src]) => src.endsWith(".sh"))) {
+    assert.ok(!readText(copy).includes("\r"), copy + " has Windows line endings");
+  }
+});
+
 test("install.ps1 keeps the Chrome registry registration and no-admin scope", () => {
   const s = readText("tools/transcriber/install.ps1");
   assert.match(s, /HKCU:\\Software\\Google\\Chrome\\NativeMessagingHosts/);

@@ -24,7 +24,9 @@ rm -rf "$HERE/bin"
 echo "transcript cache kept at $HERE/cache (delete it yourself if unwanted)"
 
 if [ "${1:-}" = "--purge" ]; then
-  python3 -m pip uninstall -y openai-whisper yt-dlp imageio-ffmpeg || true
+  rm -rf "$HERE/venv"
+  # Installs from before the private environment used the user's own Python.
+  python3 -m pip uninstall -y openai-whisper yt-dlp imageio-ffmpeg 2>/dev/null || true
   rm -rf "$HOME/.cache/whisper"
   echo "Python packages and Whisper models removed."
 fi

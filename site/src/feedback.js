@@ -1,7 +1,6 @@
 const form = document.getElementById("form");
 const button = document.getElementById("send");
 const result = document.getElementById("result");
-
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));

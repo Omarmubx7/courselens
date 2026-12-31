@@ -38,6 +38,7 @@
   async function askStore() {
     const manifest = chrome.runtime.getManifest ? chrome.runtime.getManifest() : null;
     if (!manifest || !manifest.update_url || !chrome.runtime.requestUpdateCheck) return;
+    // Finding one starts the download; onUpdateAvailable (sw.js) says when it is ready.
     try { await chrome.runtime.requestUpdateCheck(); } catch (e) { /* the browser's own check still runs */ }
   }
 

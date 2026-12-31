@@ -53,6 +53,36 @@
     return out;
   }
 
+  // Broken PDF ToUnicode CMaps map Arabic glyphs to Presentation Forms mixed with
+  // ASCII symbols/digits. Detecting them routes the page to EasyOCR instead of
+  // shipping silent gibberish as clean extracted text.
+  const PRES_RE = /[\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+  const STD_AR_RE = /[\u0600-\u06FF]/g;
+  const PUA_REPL_RE = /[\uE000-\uF8FF\uFFFD]/g;
+  const GLUED_RE = /[\uFB50-\uFDFF\uFE70-\uFEFF][A-Za-z0-9%&*+^~`|\\@]|[A-Za-z0-9%&*+^~`|\\@][\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+
+  function isGarbledPage(text) {
+    const t = String(text || "").replace(/\s+/g, " ").trim();
+    if (t.length < 40) return false;
+    const nospace = t.replace(/\s+/g, "");
+    if ((nospace.match(PUA_REPL_RE) || []).length / Math.max(1, nospace.length) > 0.05) return true;
+    const pres = (t.match(PRES_RE) || []).length;
+    const arTotal = pres + (t.match(STD_AR_RE) || []).length;
+    if (pres >= 10 && arTotal > 0) {
+      const ratio = pres / arTotal;
+      if (ratio > 0.35 && ((t.match(GLUED_RE) || []).length >= 3 || ratio > 0.5)) return true;
+    }
+    return false;
+  }
+
+  function garbled(pageTexts) {
+    const out = [];
+    (pageTexts || []).forEach((t, i) => {
+      if (isGarbledPage(t)) out.push(i + 1);
+    });
+    return out;
+  }
+
   // Page numbers with almost no words (diagram, screenshot). Page 1 is a title.
   function thin(pageTexts) {
     const out = [];
@@ -110,11 +140,12 @@
     }
     const base = pdfMarkdown(pageTexts, o);
     const thinPages = thin(pageTexts);
+    const garbledPages = garbled(pageTexts);
     const pageCount = doc.numPages;
     if (doc.destroy) await doc.destroy(); // give the memory back before the next file
-    return { markdown: base.markdown, pages: base.pages, pageCount, truncated: base.truncated || pageCount > o.maxPages, thinPages };
+    return { markdown: base.markdown, pages: base.pages, pageCount, truncated: base.truncated || pageCount > o.maxPages, thinPages, garbledPages };
   }
 
-  globalThis.HTPdf = { extractPdf, pdfMarkdown, joinItems, thin };
-  if (typeof module !== "undefined" && module.exports) module.exports = { pdfMarkdown, joinItems, thin };
+  globalThis.HTPdf = { extractPdf, pdfMarkdown, joinItems, thin, garbled, isGarbledPage };
+  if (typeof module !== "undefined" && module.exports) module.exports = { pdfMarkdown, joinItems, thin, garbled, isGarbledPage };
 })();

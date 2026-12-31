@@ -165,6 +165,22 @@
     render();
   }
 
+  // Shown wherever the installer is offered: what it does, and the code itself.
+  function trustBox() {
+    const code = h("div", {});
+    const read = h("details", {
+      ontoggle: async () => {
+        if (!read.open || code.childNodes.length) return;
+        try {
+          for (const [name, text] of Object.entries(await HTHelper.sources())) code.append(h("h3", { dir: "ltr" }, name), h("pre", { dir: "ltr" }, text));
+        } catch (err) { console.error("sources:", err); code.textContent = t("failed"); }
+      },
+    }, h("summary", {}, t("trustRead")), code);
+    return h("section", { class: "trust" }, h("h2", {}, t("trustQ")),
+      h("ul", {}, ...["trust1", "trust2", "trust3"].map((k) => h("li", {}, t(k)))),
+      read, h("a", { href: "https://github.com/Omarmubx7/courselens", target: "_blank", rel: "noopener" }, t("trustSrc")));
+  }
+
   function installScreen() {
     const st = HTHelper.state.status;
     const oops = problem && h("p", { class: "problem", role: "alert" }, t(problem));
@@ -234,12 +250,21 @@
     return { nodes: [form], focus: input };
   }
 
+  // A star first; the coffee and feedback links stay small.
+  function backBox() {
+    const link = (key, href, cls) => h("a", { href, class: cls, target: "_blank", rel: "noopener" }, t(key));
+    return h("section", { class: "back" }, h("h2", {}, t("backQ")),
+      link("backStar", "https://github.com/Omarmubx7/courselens", "star"),
+      h("p", {}, link("backCoffee", "https://www.paypal.com/ncp/payment/PYM5UH4KYAL6N"), link("backFb", "https://courselens.mubx.dev/feedback")));
+  }
+
   function doneScreen() {
     const el = btn("openEl", openElearning, "", "openElearning");
     return {
       nodes: [h("h1", {}, t("doneQ")),
         h("ol", { class: "todo" }, ...[HTHelper.isFirefox ? "pinF" : "pinC", "done2", "done3"].map((k) => h("li", {}, t(k)))),
-        h("div", { class: "nav" }, el, btn("settings", () => go("home"), "link", "settings"))],
+        h("div", { class: "nav" }, el, btn("settings", () => go("home"), "link", "settings")),
+        backBox()],
       focus: el,
     };
   }
@@ -278,6 +303,7 @@
     $("uiLang").lang = ui === "ar" ? "en" : "ar";
     const s = SCREENS[step]();
     screen.replaceChildren(...s.nodes.filter(Boolean));
+    if (step === "install" && HTHelper.state.status !== "ready") screen.append(trustBox());
     // The answer has the keyboard, so Enter moves on.
     (s.focus || screen).focus({ preventScroll: true });
     $("advanced").hidden = step !== "home";

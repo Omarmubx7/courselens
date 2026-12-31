@@ -311,7 +311,7 @@ function heroState() {
     return { title: "Course ready", sub: line + ". It gets the newest fixes by itself when you open the course page again.", go: "Copy course for AI", act: "course", save: true };
   }
   const gap = missingNote();
-  if (gap) return { title: partial ? "Course partly captured" : "Pages ready, some words missing", sub: line + ". " + gap + (broken ? " " + broken : " Press the button above to try them again."), go: "Copy course for AI", act: "course", save: true };
+  if (gap) return { title: partial ? "Course partly captured" : "Pages ready, some words missing", sub: line + ". " + gap + (broken ? " " + broken : " Use the button below to try them again."), go: "Copy course for AI", act: "course", save: true };
   return { title: partial ? "Course partly captured" : "Course ready", sub: line, go: "Copy course for AI", act: "course", save: true };
 }
 
@@ -331,6 +331,13 @@ function renderHero() {
   renderSite(st);
   $("heroTitle").textContent = st.title;
   $("heroSub").textContent = st.sub;
+  // Any other website: copy it in one press.
+  const web = /^https?:/.test((current.tab && current.tab.url) || "") && (st.act === "open" || st.act === "adduni");
+  $("webcopy").style.display = web ? "" : "none";
+  document.body.dataset.web = !web ? "" : st.act === "open" ? "1" : "adduni";
+  if (web && st.act === "open") {
+    $("heroSub").textContent = "Copy this page for your AI, or open a course to capture all of it.";
+  }
   $("go").textContent = pending.has("go") ? "Copying…" : st.go;
   $("go").disabled = !!st.disabled || pending.has("go");
   $("save").style.display = st.save ? "" : "none";
@@ -354,6 +361,48 @@ function renderHero() {
 }
 
 // Said wherever the course is offered, so nobody copies it thinking it is whole.
+// The one press that goes with each kind of problem.
+const FIX_BUTTON = { retry: "Try again", setup: "Set up the video reader", reload: "Refresh the page" };
+function fixVideo(action) {
+  if (action === "setup") return chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") });
+  if (action === "reload") return chrome.tabs.reload(current.tab.id);
+  return exclusive("txgo", async () => {
+    try { await startTranscripts(false); } catch (e) { fail(e); }
+  });
+}
+
+// Why each missing video has no words, and what to do about it.
+async function showVideoErrors(c, have) {
+  const keys = HTTranscripts.collect(HTBundle.chosen(c).pages).filter((v) => !have[v.id]).map((v) => "txerr:" + v.id);
+  const found = keys.length ? await chrome.storage.local.get(keys) : {};
+  const rows = keys.map((k) => found[k]).filter(Boolean);
+  const list = $("videoErrors");
+  list.textContent = "";
+  // One card per problem, however many videos share it.
+  const groups = new Map();
+  rows.forEach((r) => { if (!groups.has(r.title)) groups.set(r.title, []); groups.get(r.title).push(r); });
+  groups.forEach((same) => {
+    const r = same[0];
+    const li = document.createElement("li");
+    const b = document.createElement("b");
+    const names = same.slice(0, 3).map((x) => x.name).join(", ") + (same.length > 3 ? " and " + (same.length - 3) + " more" : "");
+    b.textContent = names + ": " + r.title + ". ";
+    li.append(b);
+    if (r.steps) {
+      const ol = document.createElement("ol");
+      r.steps.forEach((step) => ol.append(Object.assign(document.createElement("li"), { textContent: step })));
+      li.append(ol);
+    } else li.append(r.fix);
+    if (FIX_BUTTON[r.action]) {
+      const button = Object.assign(document.createElement("button"), { type: "button", textContent: FIX_BUTTON[r.action] });
+      button.onclick = () => fixVideo(r.action);
+      li.append(button);
+    }
+    list.append(li);
+  });
+  list.style.display = rows.length ? "" : "none";
+}
+
 function missingNote() {
   const videos = current.missing || 0;
   const pictures = current.crawl ? HTProgress.missing(current.crawl).pictures : 0;
@@ -365,7 +414,9 @@ async function countMissing() {
   const c = current.crawl;
   if (!c || !(c.pages || []).length) { current.missing = 0; return 0; }
   const total = HTTranscripts.collect(HTBundle.chosen(c).pages).length;
-  current.missing = total - Object.keys(await cachedTranscripts(c)).length;
+  const have = await cachedTranscripts(c);
+  current.missing = total - Object.keys(have).length;
+  await showVideoErrors(c, have);
   return current.missing;
 }
 
@@ -440,8 +491,12 @@ async function courseMarkdown() {
   const c = current.crawl;
   const withPack = $("pack").checked;
   const stored = await storedBundle(current.courseId);
-  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || ""), c.homeUrl) : "";
-  return { md: HTBundle.bundleMarkdown(c, { pack, transcripts: await cachedTranscripts(c), ocr: await cachedOcr(c) }), stored };
+  const pack = withPack ? await packText(HTBundle.courseCode(c.courseTitle || ""), HTBundle.homeUrl(c)) : "";
+  const keys = HTTranscripts.collect(c.pages).map((v) => "txerr:" + v.id);
+  const errs = keys.length ? await chrome.storage.local.get(keys) : {};
+  const videoErrors = {};
+  Object.keys(errs).forEach((k) => { videoErrors[k.slice(6)] = errs[k]; });
+  return { md: HTBundle.bundleMarkdown(Object.assign({}, c, { videoErrors }), { pack, transcripts: await cachedTranscripts(c), ocr: await cachedOcr(c) }), stored };
 }
 
 $("go").onclick = () => {
@@ -527,6 +582,32 @@ $("save").onclick = () => {
     } catch (e) { fail(e); }
   });
 };
+
+// --- Any website --------------------------------------------------------------
+async function readPage() {
+  const target = { tabId: current.tab.id };
+  try {
+    await chrome.scripting.executeScript({ target, files: ["lib/html2md.js", "content/page.js"] });
+    const [hit] = await chrome.scripting.executeScript({ target, func: () => globalThis.HTPage.read() });
+    return hit.result;
+  } catch (e) {
+    throw userError("Your browser does not let extensions read this page (browser pages, the add-on store and PDF files are closed to them).");
+  }
+}
+$("webcopy").onclick = () => exclusive("webcopy", async () => {
+  try {
+    const page = await readPage();
+    const video = await chrome.runtime.sendMessage({ action: "webVideo", url: page.url });
+    let md = "# " + page.title + "\n\nSource: " + page.url + "\n\n" + page.markdown + "\n";
+    let note = "";
+    if (video && video.state === "done") md += "\n## What is said in the video\n\n" + video.text + "\n";
+    if (video && video.state === "working") note = " The video's words are being made: press Copy this page again in a few minutes to get them.";
+    if (video && video.state === "busy") note = " Another video is still being read: try this one when it is done.";
+    if (video && video.state === "error") note = " The video's words are missing: " + video.title + ". " + video.fix;
+    await navigator.clipboard.writeText(md);
+    copied("Copied this page (" + humanSize(md.length) + "). Paste it into your AI chat (" + PASTE + ")." + note);
+  } catch (e) { fail(e); }
+});
 
 // --- Microsoft Teams ----------------------------------------------------------
 const TEAMS_FILES = ["vendor/pdfjs/pdf.min.js", "lib/pdf.js", "lib/office.js", "lib/filetext.js", "lib/progress.js", "lib/pagebar.js", "lib/html2md.js", "lib/auto-rule.js", "content/teams.js"];
@@ -722,7 +803,10 @@ async function cachedTranscripts(crawl) {
   if (!videos.length) return {};
   const data = await chrome.storage.local.get(videos.map((v) => "tx:" + v.id));
   const out = {};
-  videos.forEach((v) => { const rec = data["tx:" + v.id]; if (rec && rec.text) out[v.id] = rec; });
+  // Same rule as the service worker: cached Vimeo auto-captions are garbage for
+  // Arabic lectures, so they count as missing and Whisper re-runs them (the
+  // popup's "missing video" count and fresh bundles must not resurrect them).
+  videos.forEach((v) => { const rec = data["tx:" + v.id]; if (rec && rec.text && rec.source !== "vimeo-captions") out[v.id] = rec; });
   return out;
 }
 
@@ -974,7 +1058,8 @@ $("bundle").onclick = () => exclusive("bundle", async () => {
       : (c.transcriptCount || (stored && stored.transcripts) || 0);
     await countMissing();
     const gap = missingNote();
-    status("Saved " + howMuch() + " as a file: " + plural(HTBundle.chosen(c).pages.length, "page") + ", " + plural(tx, "transcript") + ", " + humanSize(md.length) + "." + (gap ? " " + gap : ""));
+    status("Saved " + howMuch() + " as a file: " + plural(HTBundle.chosen(c).pages.length, "page") + ", " + plural(tx, "transcript") + ", " + humanSize(md.length) + "." + (gap ? " " + gap : "") +
+      " Wait for the download to finish before you attach it. A file ending in .crdownload is not finished: open your browser's Downloads and press Keep.");
   } catch (e) { fail(e); }
 });
 
@@ -984,6 +1069,28 @@ function showHelperUpdate(outdated) {
 }
 chrome.storage.local.get("helperOutdated", (d) => showHelperUpdate(!!(d && d.helperOutdated)));
 $("helperUpd").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("setup/index.html#install") }); };
+
+// Both halves of a mismatch get a line: a downloaded update waiting to start,
+// and a video reader newer than this extension.
+function showUpdateReady(version) {
+  const ready = !!version && HTUpdates.newer(version, VERSION);
+  $("updateReady").textContent = ready ? "CourseLens " + version + " is ready. Update now (takes a second)" : "";
+  $("updateReady").style.display = ready ? "inline-block" : "none";
+}
+function showReaderNewer(newer) {
+  $("readerNewer").style.display = newer ? "inline-block" : "none";
+}
+chrome.storage.local.get(["updateReady", "readerNewer"], (d) => {
+  showUpdateReady(d && d.updateReady);
+  showReaderNewer(!!(d && d.readerNewer));
+});
+$("updateReady").onclick = (e) => { e.preventDefault(); chrome.runtime.reload(); };
+$("readerNewer").onclick = async (e) => {
+  e.preventDefault();
+  await HTUpdates.askStore(); // a store copy shows "Update now" if the store has it
+  const d = await chrome.storage.local.get("updateReady");
+  if (!d.updateReady || !HTUpdates.newer(d.updateReady, VERSION)) chrome.tabs.create({ url: HTUpdates.RELEASES });
+};
 
 // Store installs update by themselves. A copy installed by hand cannot, so once
 // a day it asks GitHub for the newest version number and says if there is one.
@@ -1003,6 +1110,8 @@ setInterval(() => { if (current.crawl && current.crawl.status === "transcribing"
 // Live progress: the service worker writes the course and its progress as pages/transcripts arrive.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.helperOutdated) showHelperUpdate(!!changes.helperOutdated.newValue);
+  if (area === "local" && changes.updateReady) showUpdateReady(changes.updateReady.newValue);
+  if (area === "local" && changes.readerNewer) showReaderNewer(!!changes.readerNewer.newValue);
   if (area === "local" && Object.keys(changes).some((k) => k.startsWith("crawl:") && !k.endsWith(":" + current.courseId))) {
     refreshPlanCount().catch(() => {});
   }
@@ -1090,6 +1199,17 @@ $("newhere").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: ch
 // First weeks: point new students to the 1-minute setup until it's done.
 Promise.resolve(chrome.storage.local.get("onboarded")).then((d) => { if (!(d && d.onboarded)) $("newhere").style.display = "block"; }).catch(() => {});
 Promise.resolve(chrome.storage.sync.get("profile")).then((d) => { current.ais = window.HTAiSites ? HTAiSites.chosen(d && d.profile) : []; }).catch(() => {});
+// Optional tips. Money is handled on PayPal or in the bank app, never here.
+$("star").onclick = () => chrome.tabs.create({ url: "https://github.com/Omarmubx7/courselens" });
+$("support").onclick = (e) => {
+  e.preventDefault();
+  const open = $("supportNote").hidden;
+  $("supportNote").hidden = !open;
+  $("support").setAttribute("aria-expanded", String(open));
+  // The popup is at most 600px tall: bring the opened choices into view.
+  if (open && $("supportNote").scrollIntoView) $("supportNote").scrollIntoView({ block: "nearest" });
+};
+$("paypal").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: "https://www.paypal.com/ncp/payment/PYM5UH4KYAL6N" }); };
 $("fb").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: "https://courselens.mubx.dev/feedback" + (VERSION ? "?v=" + VERSION : "") }); };
 
 $("opt").onclick = () => chrome.runtime.openOptionsPage();
